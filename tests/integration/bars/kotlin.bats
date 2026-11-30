@@ -423,3 +423,153 @@ EOF
   [[ "$ktlint_pos" -lt "$exposed_pos" ]]
   [[ "$exposed_pos" -lt "$serial_pos" ]]
 }
+
+# ── Slot 3: Kotlin Multiplatform, Android, Jetpack Compose ───────────────────
+
+@test "kotlin: renders when root uses version-catalog Kotlin plugin aliases" {
+  cat > "$FAKE_PROJ/build.gradle.kts" <<'EOF'
+plugins {
+    alias(libs.plugins.android.application) apply false
+    alias(libs.plugins.kotlin.android) apply false
+}
+EOF
+  bar_run kotlin "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Kotlin"* ]] || return 1
+  [[ "$BAR_OUTPUT" == *"Android"* ]] || return 1
+}
+
+@test "kotlin: renders Android from com.android.application in app module" {
+  cat > "$FAKE_PROJ/build.gradle.kts" <<'EOF'
+plugins {
+    kotlin("android") version "2.0.21" apply false
+}
+EOF
+  mkdir -p "$FAKE_PROJ/app"
+  cat > "$FAKE_PROJ/app/build.gradle.kts" <<'EOF'
+plugins {
+    id("com.android.application")
+    kotlin("android")
+}
+EOF
+  bar_run kotlin "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Android"* ]] || return 1
+}
+
+@test "kotlin: renders Android from com.android.library in a Groovy module" {
+  cat > "$FAKE_PROJ/build.gradle.kts" <<'EOF'
+plugins {
+    kotlin("android") version "2.0.21" apply false
+}
+EOF
+  mkdir -p "$FAKE_PROJ/lib"
+  printf "plugins {\n    id 'com.android.library'\n}\n" > "$FAKE_PROJ/lib/build.gradle"
+  bar_run kotlin "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Android"* ]] || return 1
+}
+
+@test "kotlin: no Android, Compose or Multiplatform for a JVM project" {
+  cat > "$FAKE_PROJ/build.gradle.kts" <<'EOF'
+plugins {
+    kotlin("jvm") version "1.9.22"
+}
+EOF
+  bar_run kotlin "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" != *"Android"* ]] || return 1
+  [[ "$BAR_OUTPUT" != *"Compose"* ]] || return 1
+  [[ "$BAR_OUTPUT" != *"Multiplatform"* ]] || return 1
+}
+
+@test "kotlin: renders Jetpack Compose from buildFeatures compose = true in app module" {
+  cat > "$FAKE_PROJ/build.gradle.kts" <<'EOF'
+plugins {
+    kotlin("android") version "1.9.22" apply false
+}
+EOF
+  mkdir -p "$FAKE_PROJ/app"
+  cat > "$FAKE_PROJ/app/build.gradle.kts" <<'EOF'
+android {
+    buildFeatures {
+        compose = true
+    }
+}
+EOF
+  bar_run kotlin "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Jetpack Compose"* ]] || return 1
+}
+
+@test "kotlin: renders Jetpack Compose from androidx.compose in the version catalog" {
+  cat > "$FAKE_PROJ/build.gradle.kts" <<'EOF'
+plugins {
+    alias(libs.plugins.kotlin.android) apply false
+}
+EOF
+  mkdir -p "$FAKE_PROJ/gradle"
+  cat > "$FAKE_PROJ/gradle/libs.versions.toml" <<'EOF'
+[libraries]
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+EOF
+  bar_run kotlin "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Jetpack Compose"* ]] || return 1
+}
+
+@test "kotlin: renders Jetpack Compose from the Kotlin Compose compiler plugin" {
+  cat > "$FAKE_PROJ/build.gradle.kts" <<'EOF'
+plugins {
+    kotlin("jvm") version "2.0.21"
+    id("org.jetbrains.kotlin.plugin.compose") version "2.0.21"
+}
+EOF
+  bar_run kotlin "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Jetpack Compose"* ]] || return 1
+}
+
+@test "kotlin: renders Kotlin Multiplatform from kotlin(multiplatform)" {
+  cat > "$FAKE_PROJ/build.gradle.kts" <<'EOF'
+plugins {
+    kotlin("multiplatform") version "2.0.21"
+}
+EOF
+  bar_run kotlin "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Kotlin Multiplatform"* ]] || return 1
+}
+
+@test "kotlin: renders Kotlin Multiplatform from catalog alias in shared module" {
+  cat > "$FAKE_PROJ/build.gradle.kts" <<'EOF'
+plugins {
+    alias(libs.plugins.kotlinMultiplatform) apply false
+}
+EOF
+  mkdir -p "$FAKE_PROJ/shared"
+  cat > "$FAKE_PROJ/shared/build.gradle.kts" <<'EOF'
+plugins {
+    alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.androidLibrary)
+}
+EOF
+  bar_run kotlin "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Kotlin Multiplatform"* ]] || return 1
+  [[ "$BAR_OUTPUT" == *"Android"* ]] || return 1
+}
+
+@test "kotlin: slot 3 order is Multiplatform, Android, Compose, then Ktor, before add-ons" {
+  cat > "$FAKE_PROJ/build.gradle.kts" <<'EOF'
+plugins {
+    kotlin("multiplatform") version "2.0.21"
+    id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose") version "2.0.21"
+}
+dependencies {
+    implementation("io.ktor:ktor-client-core:2.3.7")
+    implementation("io.insert-koin:koin-core:3.5.3")
+}
+EOF
+  bar_run kotlin "$FAKE_PROJ"
+  local labels=(Gradle "Kotlin Multiplatform" Android "Jetpack Compose" Ktor Koin)
+  local prev=-1 pos l
+  for l in "${labels[@]}"; do
+    pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo "$l" | head -1 | cut -d: -f1)
+    [[ -n "$pos" ]] || { echo "missing: $l"; return 1; }
+    [[ "$pos" -gt "$prev" ]] || { echo "out of order: $l"; return 1; }
+    prev=$pos
+  done
+}

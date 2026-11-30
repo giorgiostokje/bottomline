@@ -9,13 +9,28 @@ SIGNAL_DIR="${BOTTOMLINE_SIGNAL_DIR:-$PROJ}"
 # shellcheck source=lib/helpers.sh
 source "$BOTTOMLINE_LIB/helpers.sh"
 
+# Module build files one level down (app/build.gradle.kts, shared/build.gradle.kts, …)
+# and the version catalog: Android and multiplatform projects declare their
+# plugins and dependencies there, not in the root build file.
+_module_files=()
+for _mf in "$SIGNAL_DIR"/*/build.gradle.kts "$SIGNAL_DIR"/*/build.gradle; do
+  [[ -f "$_mf" ]] && _module_files+=("$_mf")
+done
+unset _mf
+_catalog="$SIGNAL_DIR/gradle/libs.versions.toml"
+
 bl_bar_init kotlin "#e8dff5" "#7f52ff" '["#1a0a3d","#2d1b6e"]' \
-  "$SIGNAL_DIR/build.gradle.kts" "$SIGNAL_DIR/gradle/wrapper/gradle-wrapper.properties"
+  "$SIGNAL_DIR/build.gradle.kts" "$SIGNAL_DIR/gradle/wrapper/gradle-wrapper.properties" \
+  "$_catalog" ${_module_files[@]+"${_module_files[@]}"}
 
 # Hard guard: AFTER cache block
 [[ ! -f "$SIGNAL_DIR/build.gradle.kts" ]] && exit 0
-# Secondary guard: must actually use the Kotlin plugin (not just Kotlin DSL for a Java project)
-grep -qE 'kotlin\(|org\.jetbrains\.kotlin' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null || exit 0
+# Secondary guard: must actually use the Kotlin plugin (not just Kotlin DSL for a Java project).
+# Version-catalog aliases count too: alias(libs.plugins.kotlin.android), libs.plugins.kotlinMultiplatform.
+grep -qE 'kotlin\(|org\.jetbrains\.kotlin|libs\.plugins\.[A-Za-z.]*[kK]otlin' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null || exit 0
+
+# Every build file of the project: root first, then the modules.
+_all_build_files=("$SIGNAL_DIR/build.gradle.kts" ${_module_files[@]+"${_module_files[@]}"})
 
 bl_icon_set IC_KOTLIN  $'\xee\x9c\xb2' '🎯'  # U+E732  nf-dev-kotlin
 bl_icon_set IC_GRADLE  $'\xef\x80\x93' '🐘'  # U+F013  nf-fa-cog
@@ -26,6 +41,9 @@ bl_icon_set IC_DI      $'\xef\x83\xac' '💉'  # U+F0EC  nf-fa-exchange (DI)
 bl_icon_set IC_FP      $'\xef\x84\xa1' 'λ'   # U+F121  nf-fa-code (FP)
 bl_icon_set IC_DB      $'\xef\x87\x80' '🗄'   # U+F1C0  nf-fa-database
 bl_icon_set IC_SERIAL  $'\xef\x83\xa2' '⟨⟩'  # U+F0E2  nf-fa-code (serialization)
+bl_icon_set IC_ANDROID $'\xef\x85\xbb' '🤖'  # U+F17B  nf-fa-android
+bl_icon_set IC_COMPOSE $'\xef\x87\xbc' '🎨'  # U+F1FC  nf-fa-paint_brush
+bl_icon_set IC_KMP     $'\xef\x83\xa8' '🔀'  # U+F0E8  nf-fa-sitemap (multiplatform)
 
 # ── Slot 1: Kotlin version ────────────────────────────────────────────────────
 kotlin_version=$(grep -m1 -oE 'kotlin\([^)]*\)\s+version\s+"[0-9][0-9.]*"' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
@@ -57,6 +75,19 @@ grep -q 'org\.springframework\.boot' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null 
 
 # Ktor takes priority if both present
 $has_ktor && has_spring=false
+
+# Kotlin Multiplatform, Android and Jetpack Compose: plugin ids, catalog aliases,
+# buildFeatures { compose = true } and androidx.compose deps, in any build file.
+has_kmp=false has_android=false has_compose=false
+grep -qE 'kotlin\("multiplatform"\)|org\.jetbrains\.kotlin\.multiplatform|libs\.plugins\.(jetbrains\.)?kotlin(\.m|M)ultiplatform' \
+  "${_all_build_files[@]}" 2>/dev/null && has_kmp=true
+grep -qE 'com\.android\.(application|library)|libs\.plugins\.android(\.a|A)pplication|libs\.plugins\.android(\.l|L)ibrary' \
+  "${_all_build_files[@]}" 2>/dev/null && has_android=true
+if grep -qE 'compose[[:space:]]*(=[[:space:]]*)?true|androidx\.compose|org\.jetbrains\.kotlin\.plugin\.compose|kotlin\("plugin\.compose"\)|libs\.plugins\.([A-Za-z.]*[cC]ompose(\.c|C)ompiler|kotlin\.compose)' \
+     "${_all_build_files[@]}" 2>/dev/null \
+   || grep -qE 'androidx\.compose|org\.jetbrains\.kotlin\.plugin\.compose' "$_catalog" 2>/dev/null; then
+  has_compose=true
+fi
 
 # ── Slot 4: Add-ons ───────────────────────────────────────────────────────────
 has_koin=false has_arrow=false
@@ -122,6 +153,9 @@ bl_version_seg "$IC_KOTLIN" Kotlin "$kotlin_version"
 bl_version_seg "$IC_GRADLE" Gradle "$gradle_version"
 
 # ── Slot 3: Framework ─────────────────────────────────────────────────────────
+$has_kmp     && bl_seg "$IC_KMP" "Kotlin Multiplatform"
+$has_android && bl_seg "$IC_ANDROID" Android
+$has_compose && bl_seg "$IC_COMPOSE" "Jetpack Compose"
 $has_ktor  && bl_version_seg "$IC_WEB" Ktor "$ktor_version"
 $has_spring && bl_version_seg "$IC_WEB" "Spring Boot" "$spring_version"
 
