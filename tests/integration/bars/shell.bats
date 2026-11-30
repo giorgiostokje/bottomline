@@ -182,3 +182,29 @@ teardown() { teardown_fake_proj; }
   bar_run shell "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/scripts"
   [[ "$BAR_OUTPUT" == *"ShellSpec"* ]] || false
 }
+
+# ── Fix round 4 ───────────────────────────────────────────────────────────────
+
+@test "shell: no shfmt for a generic [*.{js,sh}] section with indent_style only" {
+  command -v shfmt > /dev/null 2>&1 && skip "shfmt installed on this machine"
+  printf '#!/bin/bash\n' > "$FAKE_PROJ/foo.sh"
+  printf 'root = true\n[*.{js,sh}]\nindent_style = space\n' > "$FAKE_PROJ/.editorconfig"
+  bar_run shell "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"bash"* ]] || false
+  [[ "$BAR_OUTPUT" != *"shfmt"* ]] || false
+}
+
+@test "shell: renders shfmt for a shfmt-only key in a generic section" {
+  printf '#!/bin/bash\n' > "$FAKE_PROJ/foo.sh"
+  printf '[*]\nswitch_case_indent = true\n' > "$FAKE_PROJ/.editorconfig"
+  bar_run shell "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"shfmt"* ]] || false
+}
+
+@test "shell: renders shfmt from .editorconfig at the project root (SIGNAL_DIR subdirectory)" {
+  mkdir -p "$FAKE_PROJ/scripts"
+  printf '#!/bin/bash\n' > "$FAKE_PROJ/scripts/foo.sh"
+  printf '[*]\nbinary_next_line = true\n' > "$FAKE_PROJ/.editorconfig"
+  bar_run shell "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/scripts"
+  [[ "$BAR_OUTPUT" == *"shfmt"* ]] || false
+}

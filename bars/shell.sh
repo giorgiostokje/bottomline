@@ -10,7 +10,9 @@ SIGNAL_DIR="${BOTTOMLINE_SIGNAL_DIR:-$PROJ}"
 # shellcheck source=lib/helpers.sh
 source "$BOTTOMLINE_LIB/helpers.sh"
 
-bl_bar_init shell "#c8e8b0" "#4eb144" '["#0b1a06","#18330e"]'
+bl_bar_init shell "#c8e8b0" "#4eb144" '["#0b1a06","#18330e"]' \
+  "$SIGNAL_DIR/.shellspec" "$PROJ/.shellspec" "$SIGNAL_DIR/.editorconfig" "$PROJ/.editorconfig" \
+  "$SIGNAL_DIR/.shellcheckrc" "$PROJ/.shellcheckrc"
 
 # Hard guard: exit silently when no shell scripts exist in SIGNAL_DIR.
 _has_sh=false
@@ -89,14 +91,18 @@ fi
 unset _f
 
 # ── shfmt (slot 6, static analysis: formatter) ───────────────────────────────
-# Binary on PATH, or an .editorconfig that configures shell files.
+# Binary on PATH, or an .editorconfig with a shfmt-only key, or a section
+# for shell files only ([*.sh], [*.{sh,bash}]). A generic section that
+# also matches other files ([*], [*.{js,sh}]) with common keys
+# (indent_style) is not a shfmt signal.
 has_shfmt=false
 if command -v shfmt > /dev/null 2>&1; then
   has_shfmt=true
 elif _ec=$(bl_config_path .editorconfig) && \
-     grep -qsE '^[[:space:]]*shell_variant[[:space:]]*=|^\[.*[.{,](sh|bash)[],}]' "$_ec"; then
+     grep -qsE '^[[:space:]]*(shell_variant|binary_next_line|switch_case_indent|space_redirects|keep_padding|function_next_line)[[:space:]]*=|^\[\*\.((sh|bash)|\{(sh|bash)(,(sh|bash))*\})\][[:space:]]*$' "$_ec"; then
   has_shfmt=true
 fi
+unset _ec
 
 # ── make ──────────────────────────────────────────────────────────────────────
 has_make=false
