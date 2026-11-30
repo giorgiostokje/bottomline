@@ -83,14 +83,16 @@ rubocop_version=''
 sorbet_version=''
 
 if [[ -f "$lock" ]]; then
-  grep -Eq '^[[:space:]]+rspec(-core)?[[:space:]]' "$lock" 2>/dev/null && has_rspec=true
-  grep -Eq '^[[:space:]]+minitest[[:space:]]' "$lock" 2>/dev/null && has_minitest=true
-  grep -Eq '^[[:space:]]+factory_bot(_rails)?[[:space:]]' "$lock" 2>/dev/null && has_factory_bot=true
-  grep -Eq '^[[:space:]]+sorbet(-runtime)?[[:space:]]' "$lock" 2>/dev/null && has_sorbet=true
-  grep -Eq '^[[:space:]]+sidekiq[[:space:]]' "$lock" 2>/dev/null && has_sidekiq=true
-  grep -Eq '^[[:space:]]+devise[[:space:]]' "$lock" 2>/dev/null && has_devise=true
-  grep -Eq '^[[:space:]]+brakeman[[:space:]]' "$lock" 2>/dev/null && has_brakeman=true
-  rubocop_version=$(awk '/^[[:space:]]+rubocop[[:space:]]+\(/{gsub(/[()]/,"",$2); print $2; exit}' "$lock" 2>/dev/null)
+  # Spec lines only (4-space indent): a gem that is just another gem's
+  # dependency (6-space indent) is not in use by the project itself.
+  grep -Eq '^    rspec(-core)? ' "$lock" 2>/dev/null && has_rspec=true
+  grep -Eq '^    minitest ' "$lock" 2>/dev/null && has_minitest=true
+  grep -Eq '^    factory_bot(_rails)? ' "$lock" 2>/dev/null && has_factory_bot=true
+  grep -Eq '^    sorbet(-runtime)? ' "$lock" 2>/dev/null && has_sorbet=true
+  grep -Eq '^    sidekiq ' "$lock" 2>/dev/null && has_sidekiq=true
+  grep -Eq '^    devise ' "$lock" 2>/dev/null && has_devise=true
+  grep -Eq '^    brakeman ' "$lock" 2>/dev/null && has_brakeman=true
+  rubocop_version=$(awk '/^    rubocop \(/{gsub(/[()]/,"",$2); print $2; exit}' "$lock" 2>/dev/null)
 fi
 
 grep -qiE "gem ['\"]brakeman['\"]" "$SIGNAL_DIR/Gemfile" 2>/dev/null && has_brakeman=true

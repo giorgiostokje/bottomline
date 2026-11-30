@@ -297,3 +297,69 @@ teardown() { teardown_fake_proj; }
   bar_run ruby "$FAKE_PROJ"
   [[ "$BAR_OUTPUT" == *"Brakeman v6.1.2 | Sidekiq v7.2.0 | Solid Queue v1.1.0 | GoodJob v4.1.0 | Devise v4.9.0"* ]]
 }
+
+# ── Spec lines only: a gem that is only another gem's dependency is not shown ─
+
+@test "ruby: no RSpec when it is only a dependency of another gem" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    rspec-rails (6.1.0)\n      rspec-core (~> 3.13)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+  [[ "$BAR_OUTPUT" != *"RSpec"* ]]
+}
+
+@test "ruby: no Minitest when it is only a dependency of another gem" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    activesupport (7.1.3)\n      minitest (>= 5.1)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+  [[ "$BAR_OUTPUT" != *"Minitest"* ]]
+}
+
+@test "ruby: no factory_bot when it is only a dependency of another gem" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    factory_bot_instrumentation (1.0.0)\n      factory_bot (~> 6.4)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+  [[ "$BAR_OUTPUT" != *"factory_bot"* ]]
+}
+
+@test "ruby: no Sorbet when it is only a dependency of another gem" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    tapioca (0.13.0)\n      sorbet-runtime (>= 0.5)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+  [[ "$BAR_OUTPUT" != *"Sorbet"* ]]
+}
+
+@test "ruby: no Sidekiq when it is only a dependency of another gem" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    sidekiq-cron (1.12.0)\n      sidekiq (>= 6)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+  [[ "$BAR_OUTPUT" != *"Sidekiq"* ]]
+}
+
+@test "ruby: no Devise when it is only a dependency of another gem" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    devise-jwt (0.11.0)\n      devise (~> 4.0)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+  [[ "$BAR_OUTPUT" != *"Devise"* ]]
+}
+
+@test "ruby: no Brakeman when it is only a dependency of another gem" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    rails_best_practices (1.23.0)\n      brakeman (>= 6)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+  [[ "$BAR_OUTPUT" != *"Brakeman"* ]]
+}
+
+@test "ruby: no RuboCop when it is only a dependency of another gem" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    rubocop-rails (2.24.0)\n      rubocop (>= 1.33.0)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+  [[ "$BAR_OUTPUT" != *"RuboCop"* ]]
+}
