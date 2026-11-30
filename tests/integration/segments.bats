@@ -528,3 +528,24 @@ _pc_json() { printf '{"prompt_cache":{"caching_observed":true,%s}}' "$1"; }
   )
   [ "$shipped" = "$fallback" ]
 }
+
+@test "model: an ESC sequence in display_name is not rendered" {
+  bl_run '{"model":{"display_name":"Opus\u001b[2J\u001b]52;c;SGVsbG8=\u0007"}}' "$(_only model)"
+  [[ "$BL_OUTPUT_RAW" != *$'\e[2J'* ]] || false
+  [[ "$BL_OUTPUT_RAW" != *$'\e]52'* ]] || false
+  [[ "$BL_OUTPUT_RAW" != *$'\a'* ]] || false
+  [[ "$BL_OUTPUT" == *"Opus[2J]52;c;SGVsbG8="* ]] || false
+}
+
+@test "inline bar: an ESC sequence in file content is not rendered" {
+  printf 'hello\033[2Jworld\n' > "$HOME/inline.txt"
+  bl_run '{}' "{\"segments\":{\"enabled\":[]},\"bars\":[{\"segments\":[{\"file\":\"$HOME/inline.txt\"}]}]}"
+  [[ "$BL_OUTPUT_RAW" != *$'\e[2J'* ]] || false
+  [[ "$BL_OUTPUT" == *"hello[2Jworld"* ]] || false
+}
+
+@test "inline bar: ansi true keeps escapes in file content" {
+  printf 'hello\033[31mworld\n' > "$HOME/inline.txt"
+  bl_run '{}' "{\"segments\":{\"enabled\":[]},\"bars\":[{\"segments\":[{\"file\":\"$HOME/inline.txt\",\"ansi\":true}]}]}"
+  [[ "$BL_OUTPUT_RAW" == *$'hello\e[31mworld'* ]] || false
+}

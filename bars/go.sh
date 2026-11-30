@@ -141,6 +141,7 @@ fi
 
 # ── Segments (canonical slot order) ───────────────────────────────────────────
 # Slot 1: Runtime
+bl_clean_to go_version "$go_version"
 go_seg="${FG_ACCENT}${IC_GO} ${FG_TEXT}Go"
 [[ -n "$go_version" ]] && go_seg+=" ${N}${FG_ACCENT}v${go_version}"
 $is_workspace && go_seg+=" ${FG_ACCENT}${IC_WORKSPACE}${FG_TEXT} workspace"

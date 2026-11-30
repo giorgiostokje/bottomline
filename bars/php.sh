@@ -209,6 +209,7 @@ fi
 
 if [[ -n "$livewire_version" && -n "$flux_version" ]]; then
   local_pro=''
+  bl_clean_to flux_version "$flux_version"
   [[ "$flux_pro" == "true" ]] && local_pro=" ${FG_ACCENT}${IC_PRO}"
   add_seg "${FG_ACCENT}${IC_FLUX} ${FG_TEXT}Flux ${N}${FG_ACCENT}v${flux_version}${local_pro}"
 fi
@@ -270,6 +271,9 @@ fi
   && bl_version_seg "$IC_LINT" Rector "$rector_version"
 
 # ── Flock local URL ───────────────────────────────────────────────────────────
+bl_clean_to flock_url "$flock_url" 2048
+bl_clean_to herd_site "$herd_site"
+herd_url=${herd_url:+https://${herd_site}.test}
 if [[ -n "$flock_url" ]]; then
   add_seg "${FG_ACCENT}${IC_FLOCK} ${FG_TEXT}$(link "$flock_url" "${flock_url#*://}")"
 fi

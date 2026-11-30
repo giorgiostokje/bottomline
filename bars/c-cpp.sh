@@ -232,6 +232,9 @@ if ! $has_spdlog; then
 fi
 
 # ── Slot 1: Runtime ───────────────────────────────────────────────────────────
+# Values read from project files go through bl_clean before a raw add_seg.
+bl_clean_to lang_standard "$lang_standard"
+bl_clean_to build_version "$build_version"
 lang_seg="${FG_ACCENT}${IC_CPLUSPLUS} ${FG_TEXT}${lang}"
 [[ -n "$lang_standard" ]] && lang_seg+=" ${N}${FG_ACCENT}${lang_standard}"
 add_seg "$lang_seg"

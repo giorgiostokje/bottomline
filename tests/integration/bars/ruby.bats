@@ -363,3 +363,13 @@ teardown() { teardown_fake_proj; }
   [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]] || false
   [[ "$BAR_OUTPUT" != *"RuboCop"* ]] || false
 }
+
+@test "ruby: an ESC sequence in .ruby-version is not rendered (bl_seg)" {
+  printf "source 'https://rubygems.org'\n" > "$FAKE_PROJ/Gemfile"
+  printf '3.3.0\033]52;c;SGVsbG8=\007\033[2J\n' > "$FAKE_PROJ/.ruby-version"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT_RAW" != *$'\e]52'* ]] || false
+  [[ "$BAR_OUTPUT_RAW" != *$'\e[2J'* ]] || false
+  [[ "$BAR_OUTPUT_RAW" != *$'\a'* ]] || false
+  [[ "$BAR_OUTPUT" == *"Ruby v3.3.0]52;c;SGVsbG8=[2J"* ]] || false
+}

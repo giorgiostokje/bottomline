@@ -223,6 +223,7 @@ $has_pyright    && pyright_version=$(pkg_version "pyright")
 $has_basedpyright && basedpyright_version=$(pkg_version "basedpyright")
 
 # ── Python runtime ────────────────────────────────────────────────────────────
+bl_clean_to py_version "$py_version"
 python_seg="${FG_ACCENT}${IC_PYTHON} ${FG_TEXT}Python"
 [[ -n "$py_version" ]] && python_seg+=" ${N}${FG_ACCENT}v${py_version}"
 [[ -n "$tool_label" ]] && python_seg+=" ${FG_ACCENT}[${FG_TEXT}${tool_icon}${tool_label}${FG_ACCENT}]"

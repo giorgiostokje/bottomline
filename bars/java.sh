@@ -167,6 +167,7 @@ if $has_gradle; then
 fi
 
 # ── Build tool ────────────────────────────────────────────────────────────────
+bl_clean_to java_version "$java_version"
 if $has_maven; then
   java_seg="${FG_ACCENT}${IC_MAVEN} ${FG_TEXT}Maven"
   [[ -n "$java_version" ]] && java_seg+=" ${N}${FG_ACCENT}(Java ${java_version})"

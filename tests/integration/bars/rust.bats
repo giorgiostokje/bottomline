@@ -186,3 +186,13 @@ teardown() { teardown_fake_proj; }
   bar_run rust "$FAKE_PROJ"
   [[ "$BAR_OUTPUT" == *"Bevy"*"proptest"*"sqlx"* ]] || false
 }
+
+@test "rust: an ESC sequence in the toolchain channel is not rendered (bl_clean)" {
+  printf '[package]\nname = "myapp"\n' > "$FAKE_PROJ/Cargo.toml"
+  printf '[toolchain]\nchannel = "nightly\033[2J\033]52;c;SGVsbG8=\007"\n' > "$FAKE_PROJ/rust-toolchain.toml"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT_RAW" != *$'\e[2J'* ]] || false
+  [[ "$BAR_OUTPUT_RAW" != *$'\e]52'* ]] || false
+  [[ "$BAR_OUTPUT_RAW" != *$'\a'* ]] || false
+  [[ "$BAR_OUTPUT" == *"nightly[2J]52;c;SGVsbG8="* ]] || false
+}

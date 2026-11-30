@@ -207,12 +207,14 @@ fi
 if (( stash_count > 0 )); then
   stash_label='stash'
   (( stash_count != 1 )) && stash_label='stashes'
+  bl_clean_to stash_count "$stash_count"
   add_seg "${FG_ACCENT}${IC_STASH} ${FG_ACCENT}${stash_count} ${FG_TEXT}${stash_label}"
 fi
 
 # Ahead/behind — only shown when tracking a remote and not fully in sync
 if $has_upstream && (( ahead > 0 || behind > 0 )); then
   ab_seg=''
+  bl_clean_to ahead "$ahead"; bl_clean_to behind "$behind"
   if (( ahead > 0 )); then
     ab_seg+="${FG_ACCENT}↑${FG_TEXT}${ahead}"
   fi

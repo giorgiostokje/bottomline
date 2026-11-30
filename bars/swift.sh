@@ -141,6 +141,7 @@ if $has_package_swift; then
   grep -qi 'firebase' "$SIGNAL_DIR/Package.swift" 2>/dev/null && has_firebase=true
 
   # Slot 1: Runtime
+  bl_clean_to tools_version "$tools_version"
   swift_seg="${FG_ACCENT}${IC_SWIFT} ${FG_TEXT}Swift"
   [[ -n "$tools_version" ]] && swift_seg+=" ${N}${FG_ACCENT}tools v${tools_version}"
   add_seg "$swift_seg"

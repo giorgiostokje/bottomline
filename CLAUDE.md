@@ -175,6 +175,8 @@ Never write raw byte literals into config JSON, and never write hex codepoint st
 
 `bl_version_seg` is an alias for `bl_seg` kept for backward compatibility — existing call sites need no change.
 
+**Untrusted text:** file-, git-, API- and payload-derived values pass through `bl_clean` / `bl_clean_to` (`lib/ansi.sh`), which strips control characters so a value cannot inject terminal escapes. `bl_seg`, `bl_data_seg` and `bl_version_seg` apply it to label/primary/version/qualifier; a raw `add_seg` site that interpolates such a value must call `bl_clean_to` on it first. Never apply it to icons or to escapes a helper adds itself.
+
 ### `bl_version_seg` empty-icon behavior
 
 When `BOTTOMLINE_ICON_TYPE=none`, `bl_version_seg` (lib/helpers.sh) drops the icon entirely — no leading `FG_ACCENT` escape, no space. The pre-refactor inline pattern preserved both, producing a dangling escape and a leading space. The cleaner output is intentional.
