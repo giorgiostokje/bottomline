@@ -234,3 +234,70 @@ teardown() { teardown_fake_proj; }
   [[ "$BAR_OUTPUT" == *"Rector"* ]]
   [[ "$BAR_OUTPUT" == *"1.2.0"* ]]
 }
+
+# ── Flock local URL ──────────────────────────────────────────────────────────
+# _mock_flock PROJ_DIR URL: puts a fake `flock` on $_bin whose `flock sites`
+# lists PROJ_DIR at URL (the table format of Flock 1.0), plus an unrelated site.
+_mock_flock() {
+  _bin=$(mktemp -d)
+  cat > "$_bin/flock" <<EOF
+#!/bin/sh
+[ "\$1" = sites ] || exit 64
+printf '%-12s  %-3s  %-34s  %-17s  %s\n' SITE PHP URL ROOT PATH
+printf '%-12s  %-3s  %-34s  %-17s  %s\n' other 8.5 https://other.test 'public (detected)' /elsewhere/other
+printf '%-12s  %-3s  %-34s  %-17s  %s\n' served 8.5 '$2' 'public (detected)' '$1'
+EOF
+  chmod +x "$_bin/flock"
+}
+
+@test "php: renders Flock URL for the site whose path is the project" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  _mock_flock "$FAKE_PROJ" https://feature-x.my-app.test
+  PATH="$_bin:$PATH" bar_run php "$FAKE_PROJ"
+  rm -rf "$_bin"
+  [[ "$BAR_OUTPUT" == *"feature-x.my-app.test"* ]]
+  [[ "$BAR_OUTPUT" != *"other.test"* ]]
+  [[ "$BAR_OUTPUT_RAW" == *"https://feature-x.my-app.test"* ]]
+}
+
+@test "php: matches a Flock site whose path contains spaces" {
+  local proj="$FAKE_PROJ/My Sites/app"
+  mkdir -p "$proj"
+  printf '{"name":"test/app"}\n' > "$proj/composer.json"
+  _mock_flock "$proj" http://app.test
+  PATH="$_bin:$PATH" bar_run php "$proj"
+  rm -rf "$_bin"
+  [[ "$BAR_OUTPUT" == *"app.test"* ]]
+  [[ "$BAR_OUTPUT_RAW" == *"http://app.test"* ]]
+}
+
+@test "php: Flock URL suppresses the Herd URL" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  _mock_flock "$FAKE_PROJ" https://flock-site.test
+  printf '#!/bin/sh\nexit 0\n' > "$_bin/herd"
+  chmod +x "$_bin/herd"
+  PATH="$_bin:$PATH" bar_run php "$FAKE_PROJ"
+  rm -rf "$_bin"
+  [[ "$BAR_OUTPUT" == *"flock-site.test"* ]]
+  [[ "$BAR_OUTPUT" != *"$(basename "$FAKE_PROJ").test"* ]]
+}
+
+@test "php: no Flock URL when Flock does not serve the project" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  _mock_flock /elsewhere/served https://served.test
+  PATH="$_bin:$PATH" bar_run php "$FAKE_PROJ"
+  rm -rf "$_bin"
+  [[ "$BAR_OUTPUT" != *".test"* ]]
+}
+
+@test "php: ignores a flock binary that is not Flock (util-linux flock)" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  _bin=$(mktemp -d)
+  printf '#!/bin/sh\necho "flock: bad file descriptor number: %%s" "$1" >&2\nexit 64\n' > "$_bin/flock"
+  chmod +x "$_bin/flock"
+  PATH="$_bin:$PATH" bar_run php "$FAKE_PROJ"
+  rm -rf "$_bin"
+  [[ "$BAR_OUTPUT" == *"PHP"* ]]
+  [[ "$BAR_OUTPUT" != *".test"* ]]
+  [[ "$BAR_OUTPUT" != *"flock"* ]]
+}

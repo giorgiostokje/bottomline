@@ -417,7 +417,7 @@ Segments: current branch (or detached HEAD / tag), linked worktree name, dirty/c
 
 **Signal:** `composer.json`
 
-PHP runtime version, then packages from `composer.lock`: frameworks (Laravel, Lumen, Symfony, CakePHP, Slim), Laravel stack add-ons (Octane, Boost, Reverb, Livewire, Flux, Inertia with frontend detection), Filament, and Laravel Herd `.test` URL (clickable). Built-in palette: purple tones.
+PHP runtime version, then packages from `composer.lock`: frameworks (Laravel, Lumen, Symfony, CakePHP, Slim), Laravel stack add-ons (Octane, Boost, Reverb, Livewire, Flux, Inertia with frontend detection), Filament, and the local `.test` URL (clickable) from Flock (`flock sites`) or Laravel Herd. Built-in palette: purple tones.
 
 #### `javascript` — JavaScript / Node.js ecosystem
 

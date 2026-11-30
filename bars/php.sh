@@ -28,6 +28,7 @@ bl_icon_set IC_FLUX     $'\xef\x84\xa1' '✨'  # U+F121  nf-fa-code
 bl_icon_set IC_INERTIA  $'\xef\x84\xa4' '🚀'  # U+F124  nf-fa-location-arrow
 bl_icon_set IC_FILAMENT $'\xef\x80\x85' '⭐'  # U+F005  nf-fa-star
 bl_icon_set IC_HERD     $'\xef\x82\xac' '🌐'  # U+F0AC  nf-fa-globe
+bl_icon_set IC_FLOCK    $'\xef\x82\xac' '🌐'  # U+F0AC  nf-fa-globe  (local URL, as Herd)
 bl_icon_set IC_TEST     $'\xef\x81\x80' '🧪'  # U+F040  nf-fa-pencil
 bl_icon_set IC_PHPSTAN  $'\xef\x80\x8c' '🔍'  # U+F00C  nf-fa-check
 bl_icon_set IC_CSFIXER  $'\xef\x80\xb1' '🔧'  # U+F031  nf-fa-font
@@ -111,11 +112,25 @@ fi
 # PHP-CS-Fixer config fallback
 [[ -z "$csfixer_version" ]] && { [[ -f "$PROJ/.php-cs-fixer.php" || -f "$PROJ/.php-cs-fixer.dist.php" ]] && csfixer_version='present'; }
 
+# Flock: `flock sites` lists every linked and parked site and every git worktree
+# of one, with its URL and path. Take the URL of the row whose PATH is this
+# project. Columns are found by header position, so a path with spaces matches.
+# The header check skips util-linux flock(1), which has the same binary name.
+flock_url=''
+if command -v flock > /dev/null 2>&1; then
+  flock_url=$(flock sites 2>/dev/null | awk -v proj="$PROJ" '
+    NR == 1 { if ($1 != "SITE") exit; u = index($0, " URL "); p = index($0, " PATH"); next }
+    u && p {
+      path = substr($0, p + 1); sub(/[ \t]+$/, "", path)
+      if (path == proj) { split(substr($0, u + 1), a, " "); print a[1]; exit }
+    }')
+fi
+
 # Herd: derive local URL from project directory name.
 # Herd secures all .test sites with a local certificate, so HTTPS is correct.
 herd_site=''
 herd_url=''
-if command -v herd > /dev/null 2>&1; then
+if [[ -z "$flock_url" ]] && command -v herd > /dev/null 2>&1; then
   herd_site=$(basename "$PROJ")
   herd_url="https://${herd_site}.test"
 fi
@@ -205,6 +220,11 @@ fi
 # ── Rector (slot 6 — end) ──────────────────────────────────────────────────
 [[ -n "$rector_version" ]] \
   && bl_version_seg "$IC_LINT" Rector "$rector_version"
+
+# ── Flock local URL ───────────────────────────────────────────────────────────
+if [[ -n "$flock_url" ]]; then
+  add_seg "${FG_ACCENT}${IC_FLOCK} ${FG_TEXT}$(link "$flock_url" "${flock_url#*://}")"
+fi
 
 # ── Herd local URL ────────────────────────────────────────────────────────────
 if [[ -n "$herd_url" ]]; then
