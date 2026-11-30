@@ -76,6 +76,27 @@ teardown() { teardown_fake_home; }
   [[ "$BL_OUTPUT" != *"Swift"* ]]
 }
 
+@test "auto_bars: root-level *.xcodeproj directory detected" {
+  local proj_dir; proj_dir=$(mktemp -d)
+  mkdir -p "$proj_dir/App.xcodeproj"
+  printf 'PBXProject\n' > "$proj_dir/App.xcodeproj/project.pbxproj"
+  local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
+  bl_run "$json" '{"auto_bars":{"enabled":true},"segments":{"enabled":[]}}'
+  rm -rf "$proj_dir"
+  [[ "$BL_OUTPUT" == *"Swift"* ]]
+}
+
+@test "auto_bars: nested *.xcodeproj directory detected at depth 1 with search_depth=1" {
+  local proj_dir; proj_dir=$(mktemp -d)
+  mkdir -p "$proj_dir/ios/App.xcodeproj"
+  printf 'PBXProject\n' > "$proj_dir/ios/App.xcodeproj/project.pbxproj"
+  local user_cfg='{"auto_bars":{"enabled":true,"search_depth":1},"segments":{"enabled":[]}}'
+  local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
+  bl_run "$json" "$user_cfg"
+  rm -rf "$proj_dir"
+  [[ "$BL_OUTPUT" == *"Swift"* ]]
+}
+
 # ── Pruning ───────────────────────────────────────────────────────────────────
 
 @test "auto_bars: node_modules is pruned during subdir search" {

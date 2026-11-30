@@ -10,7 +10,8 @@
 
 # _bl_find_in_subdirs <cdir> <sig_glob> <max_depth>
 # Returns the directory containing the shallowest (then lexically first) file
-# matching sig_glob within subdirectories of cdir, up to max_depth levels deep.
+# or directory (e.g. *.xcodeproj) matching sig_glob within subdirectories of
+# cdir, up to max_depth levels deep.
 # Prunes .git, node_modules, vendor, .build, target, Pods, DerivedData, dist,
 # build, .venv so large/noisy dirs are never traversed.
 # Prints the parent directory and returns 0 on success; returns 1 if no match.
@@ -23,7 +24,7 @@ _bl_find_in_subdirs() {
                   -o -name "target"  -o -name "Pods"         \
                   -o -name "DerivedData" -o -name "dist"     \
                   -o -name "build"   -o -name ".venv" \) -prune \) \
-    -o -type f -name "$sig" -print 2>/dev/null \
+    -o \( -type f -o -type d \) -name "$sig" -print 2>/dev/null \
     | awk 'BEGIN{mind=999}{d=gsub("/","/",$0); if(d<mind||(d==mind&&$0<best)){mind=d;best=$0}} END{if(best)print best}')
   [[ -n "$found" ]] && dirname "$found" && return 0
   return 1
