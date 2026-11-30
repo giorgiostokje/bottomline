@@ -411,87 +411,87 @@ The `auto_bars.scripts` array maps bar names to the signal files that trigger th
 
 **Signal:** `.git`
 
-Segments: current branch (or detached HEAD / tag), linked worktree name, dirty/clean status with `+lines -lines`, stash count, ahead/behind tracking branch, last commit author and age.
+Segments: current branch (or detached HEAD / tag), linked worktree name, operation in progress (rebase or am with step N/M, merge, cherry-pick, revert, bisect), conflict count, dirty/clean status with `+lines -lines`, stash count, ahead/behind tracking branch, last commit author and age.
 
 #### `php` — PHP ecosystem
 
 **Signal:** `composer.json`
 
-PHP runtime version, then packages from `composer.lock`: frameworks (Laravel, Lumen, Symfony, CakePHP, Slim), Laravel stack add-ons (Octane, Boost, Reverb, Livewire, Flux, Inertia with frontend detection), Filament, and the local `.test` URL (clickable) from Flock (`flock sites`) or Laravel Herd. Built-in palette: purple tones.
+PHP runtime version, then packages from `composer.lock`: frameworks (Laravel, Lumen, Symfony, CakePHP, Slim), Laravel stack add-ons (Octane, Boost, Reverb, Horizon, Pulse, Sanctum, Folio, Livewire, Flux, Volt, Inertia), Filament, testing (Pest suppresses PHPUnit; Dusk, Infection, Codeception, Behat), static analysis and formatting (Larastan suppresses PHPStan, Psalm, Pint suppresses PHP CS Fixer, PHP_CodeSniffer), Doctrine, Rector, and the local `.test` URL (clickable) from Flock (`flock sites`) or Laravel Herd. Built-in palette: purple tones.
 
 #### `javascript` — JavaScript / Node.js ecosystem
 
-**Signal:** `package.json`
+**Signal:** `package.json`, `deno.json`, `deno.jsonc`, `deno.lock`
 
-Installed versions from `node_modules` for: Next.js, React, Remix, Expo, React Native, Nuxt, Vue, SvelteKit, Svelte, Angular, Astro, Electron, Vite (suppressed when implied by meta-framework), SolidJS, Preact, Fastify, NestJS, Express, Hono, TypeScript. Built-in palette: yellow tones.
+Runtimes (Node, Bun, Deno), package manager, monorepo tools (Turborepo, Nx), then installed versions from `node_modules` for: Next.js, React, Remix, React Router, TanStack Start, Expo, React Native, Nuxt, Vue, SvelteKit, Svelte, Angular, Astro, Electron, SolidJS, Preact, Qwik, Fastify, NestJS, Express, Hono, Elysia, Koa, Vite (suppressed when implied by a meta-framework), TypeScript, add-ons (shadcn/ui, TanStack Query, tRPC, Inertia), testing (Jest, Vitest, Testing Library, Storybook, Playwright, Cypress), linters and formatters (Oxlint, ESLint, Prettier, Biome), ORMs (Prisma, Drizzle, TypeORM, Mongoose, Kysely) and styling (Tailwind CSS, MUI, DaisyUI, UnoCSS). Built-in palette: yellow tones.
 
 #### `go` — Go ecosystem
 
-**Signal:** `go.mod` — Go version, workspace flag when `go.work` is present. Built-in palette: cyan tones.
+**Signal:** `go.mod` — Go version, workspace flag when `go.work` is present, framework (Gin, Echo, Fiber, chi), templ, gRPC, Cobra, testing (Ginkgo suppresses testify), golangci-lint, data packages (GORM, ent, sqlc, pgx, golang-migrate suppresses goose), buf. Built-in palette: cyan tones.
 
 #### `shell` — Shell / Bash ecosystem
 
-**Signal:** `.shellcheckrc` (also activates when any `.sh` file exists at the project root)
+**Signal:** `.shellcheckrc` (the bar renders only when a `.sh` file exists at the project root)
 
-Target shell (reads `shell=` from `.shellcheckrc`; defaults to `bash`), running Bash version, ShellCheck version when on `PATH`. Built-in palette: green tones.
+Target shell (reads `shell=` from `.shellcheckrc`; defaults to `bash`), running Bash version, testing (bats, ShellSpec, bashunit, shUnit2), ShellCheck version when on `PATH`, shfmt, make. Built-in palette: green tones.
 
 #### `python` — Python ecosystem
 
 **Signal:** `pyproject.toml`, `requirements.txt`, `Pipfile`, `setup.py`
 
-Python runtime, package manager (uv/Poetry/PDM/Hatch/Pipenv), detected framework with version (Django, FastAPI, or Flask). Built-in palette: yellow accent on dark blue.
+Python runtime, package manager (uv/Poetry/PDM/Hatch/Pipenv), detected framework with version (Django, FastAPI, or Flask), add-ons (Pydantic, HTTPX, Django REST Framework, Django Ninja), pytest, static analysis (ruff suppresses isort, flake8 and pylint; black, mypy, basedpyright suppresses pyright), Celery, SQLAlchemy, Alembic. Built-in palette: yellow accent on dark blue.
 
 #### `rust` — Rust ecosystem
 
-**Signal:** `Cargo.toml` — Rust, edition, workspace flag. Built-in palette: orange-red tones.
+**Signal:** `Cargo.toml` — Rust toolchain channel, edition, workspace flag, frameworks (Actix Web, axum, Rocket, warp, Leptos, Dioxus, Tauri, Bevy, Clap), Tokio, Tonic, testing (nextest, insta, proptest, mockall, Criterion), Clippy, sqlx, diesel, SeaORM. Built-in palette: orange-red tones.
 
 #### `ruby` — Ruby ecosystem
 
-**Signal:** `Gemfile` — Ruby version, framework from `Gemfile.lock` (Rails, Sinatra, Hanami). Built-in palette: red tones.
+**Signal:** `Gemfile` — Ruby version, Bundler, framework from `Gemfile.lock` (Rails, Sinatra, Hanami), add-ons (Hotwire, ViewComponent, GraphQL, Pundit), testing (RSpec, Minitest, factory_bot), Sorbet, static analysis (Standard suppresses RuboCop, erb_lint, Brakeman), job backends (Sidekiq, Solid Queue, GoodJob), Devise, Rake. Built-in palette: red tones.
 
 #### `java` — Java ecosystem
 
 **Signal:** `pom.xml`, `build.gradle`, `build.gradle.kts`
 
-Build tool (Maven or Gradle) with Java version, framework (Spring Boot, Quarkus, Micronaut) with version. Built-in palette: orange tones.
+Build tool (Maven or Gradle) with Java version, framework (Spring Boot, Quarkus, Micronaut) with version, testing (JUnit 5 suppresses JUnit 4, TestNG, Mockito, AssertJ, Testcontainers, ArchUnit, JaCoCo), static analysis (Checkstyle, SpotBugs, PMD, Error Prone, Spotless), Lombok, Hibernate, migrations (Flyway suppresses Liquibase). Built-in palette: orange tones.
 
 #### `swift` — Swift ecosystem
 
-**Signal:** `Package.swift` or `*.xcodeproj` — Swift tools version and packages from `Package.resolved` for SPM projects; compiler version and XCTest targets for Xcode projects. Built-in palette: red-orange tones.
+**Signal:** `Package.swift` or `*.xcodeproj` — Swift tools version and packages from `Package.resolved` for SPM projects; compiler version and test targets for Xcode projects. Package managers (SwiftPM, CocoaPods, Carthage), testing (Quick and Swift Testing suppress XCTest; Nimble, SnapshotTesting), SwiftLint, SwiftFormat. Built-in palette: red-orange tones.
 
 #### `elixir` — Elixir ecosystem
 
-**Signal:** `mix.exs` — Elixir version, Phoenix version from `mix.lock`. Built-in palette: purple tones.
+**Signal:** `mix.exs` — Elixir and Erlang/OTP versions, frameworks from `mix.lock` (Phoenix, Ash, Nerves), add-ons (LiveView, Ecto, Oban, Absinthe, Broadway, Req), ExUnit, Credo, Dialyxir, Sobelow, Styler. Built-in palette: purple tones.
 
 #### `salesforce` — Salesforce ecosystem
 
 **Signal:** `sfdx-project.json`
 
-SF CLI version, default target org with sandbox indicator, source API version, and namespace. Org resolved from project `.sf/config.json` → project `.sfdx/sfdx-config.json` → global `~/.sf/config.json`. Built-in palette: Salesforce Lightning cloud blue.
+SF CLI version, default target org with sandbox indicator, source API version, namespace, LWC Jest, and tooling (Code Analyzer, PMD, ESLint for LWC, Prettier Apex). Org resolved from project `.sf/config.json` → project `.sfdx/sfdx-config.json` → global `~/.sf/config.json`. Built-in palette: Salesforce Lightning cloud blue.
 
 #### `c-cpp` — C / C++ ecosystem
 
-**Signal:** `CMakeLists.txt`, `meson.build`, `configure.ac`
+**Signal:** `CMakeLists.txt`, `meson.build`, `configure.ac`, `xmake.lua`, or a Bazel workspace (`MODULE.bazel`, `WORKSPACE`, `WORKSPACE.bazel`) that contains C/C++
 
-Language variant (C, C++, or C/C++) with C++ standard, build system (CMake, Meson, or Autotools), package managers (Conan, vcpkg), testing framework (GoogleTest, Catch2, doctest, Boost.Test, CTest), static analysis/formatting (clang-tidy, cppcheck, clang-format). Built-in palette: steel blue tones.
+Language variant (C, C++, or C/C++) with C++ standard, build system (CMake, Meson, or Autotools, plus Bazel and xmake), Qt, package managers (Conan, vcpkg), testing framework (GoogleTest, Catch2, doctest, Boost.Test, CTest, Benchmark), static analysis/formatting (clang-tidy, cppcheck, clang-format), nlohmann/json, spdlog. Built-in palette: steel blue tones.
 
 #### `dart` — Dart / Flutter ecosystem
 
 **Signal:** `pubspec.yaml`
 
-Dart SDK constraint and package name, Flutter indicator, testing (`flutter_test` suppresses `test`), lint package (very_good_analysis, flutter_lints, lints), state management (Riverpod, BLoC, Provider), Dio HTTP client. Built-in palette: Dart brand blue.
+Dart SDK constraint and package name, Flutter indicator with the FVM-pinned version, Melos, state management (Riverpod, BLoC, Provider), Dio, go_router, get_it, testing (`flutter_test` suppresses `test`; Mocktail), lint package (very_good_analysis, flutter_lints, lints), Freezed, Drift. Built-in palette: Dart brand blue.
 
 #### `dotnet` — .NET ecosystem
 
-**Signal:** `global.json`, `Directory.Build.props`, `Directory.Build.targets`, `*.csproj`, `*.sln`
+**Signal:** `global.json`, `Directory.Build.props`, `Directory.Build.targets`, `*.csproj`, `*.fsproj`, `*.sln`
 
-.NET SDK version, target framework, framework (Blazor, ASP.NET Core, MAUI), testing (xUnit, NUnit, MSTest), static analysis (StyleCop, SonarAnalyzer), EF Core ORM. Built-in palette: .NET brand purple.
+.NET SDK version, target framework, language (C#, F#) with LangVersion, framework (Blazor, ASP.NET Core, MAUI, Avalonia, WPF, WinForms, .NET Aspire, Orleans), add-ons (gRPC, SignalR), testing (xUnit, NUnit, MSTest, bUnit, FluentAssertions, Moq, NSubstitute, Testcontainers), static analysis (StyleCop, SonarAnalyzer), FluentValidation, MediatR, data (EF Core, Dapper), Serilog. Built-in palette: .NET brand purple.
 
 #### `kotlin` — Kotlin ecosystem
 
 **Signal:** `build.gradle.kts` (must reference the Kotlin plugin)
 
-Kotlin version, Gradle wrapper version, framework (Ktor or Spring Boot), testing (Kotest suppresses JUnit 5), MockK, static analysis (Detekt, ktlint). Built-in palette: Kotlin purple.
+Kotlin version, Gradle wrapper version, platform (Kotlin Multiplatform, Android, Jetpack Compose), framework (Ktor or Spring Boot), add-ons (Koin, Arrow), testing (Kotest suppresses JUnit 5), MockK, static analysis (Detekt, ktlint), Exposed, kotlinx-serialization. Reads the root build file, module build files one level down, and `gradle/libs.versions.toml`. Built-in palette: Kotlin purple.
 
 #### `linear` — Linear project management
 
@@ -507,13 +507,13 @@ No auto-detection signal — configure via `/bottomline:configure`. Requires a p
 { "bars": [{ "script": "linear", "refresh_minutes": 15, "params": { "team": "ENG" } }] }
 ```
 
-Default segments: `cycle` (sprint name and progress), `in_progress`, `review`, `assigned`. Opt-in via `params.segments`: `priority`, `overdue`, `due_soon` (configurable via `params.due_soon_days`, default 3), `cycle_days`, `blocked`, `mentions`. Falls back to stale cached data when offline.
+Default segments: `label`, `branch_issue` (the issue named in the current git branch, such as `feat/ENG-123-foo`, with its state), `cycle` (sprint name and progress), `in_progress`, `review`, `assigned`. Opt-in via the bar's `segments` array: `team`, `priority`, `overdue`, `due_soon` (configurable via `params.due_soon_days`, default 3), `cycle_days`, `blocked`, `mentions`. Falls back to stale cached data when offline.
 
 #### `lua` — Lua ecosystem
 
-**Signal:** `.luarc.json`, `.luarc.jsonc`, `.lua-version`, `*.rockspec`
+**Signal:** `.luarc.json`, `.luarc.jsonc`, `.lua-version`, `*.rockspec`, or a Lua module tree (`lua/*.lua`, `lua/*/init.lua`, `plugin/*.lua`)
 
-Lua version (from `.lua-version`, `.luarc.json`, or the `lua` binary), LuaRocks, framework (LÖVE, OpenResty, Lapis), testing (Busted suppresses LuaUnit), static analysis/formatting (Luacheck, StyLua). Built-in palette: steel blue tones.
+Lua version (from `.lua-version`, `.luarc.json`, or the `lua` binary), LuaRocks, framework (LÖVE, OpenResty, Lapis, Neovim plugin), testing (Busted suppresses LuaUnit), static analysis/formatting (Luacheck, selene, LuaLS, StyLua). Built-in palette: steel blue tones.
 
 #### `random-facts`
 

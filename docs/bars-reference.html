@@ -517,7 +517,7 @@ flush "$_bar_gradient"</code></pre>
     <tr>
       <td><strong>2</strong></td>
       <td>Package manager</td>
-      <td>Maven, Gradle, Poetry, PDM, Hatch, pnpm, yarn, bun, npm, Cargo (implicit in Rust — usually omitted).</td>
+      <td>Maven, Gradle, Poetry, PDM, Hatch, pnpm, yarn, bun, npm, Bundler, SwiftPM, CocoaPods, Cargo (implicit in Rust — usually omitted). Monorepo tools (Turborepo, Nx, Melos) follow the package manager.</td>
       <td>When independently detectable.</td>
     </tr>
     <tr>
@@ -554,7 +554,7 @@ flush "$_bar_gradient"</code></pre>
   <tbody>
     <tr><td>PHP</td><td>PHPUnit</td><td>Pest</td><td>Pest detected → show Pest only.</td></tr>
     <tr><td>Dart</td><td><code>test</code></td><td><code>flutter_test</code></td><td>Flutter app → show <code>flutter_test</code> only.</td></tr>
-    <tr><td>Swift</td><td>XCTest</td><td>Quick / Swift Testing</td><td>Quick present → show Quick, suppress XCTest.</td></tr>
+    <tr><td>Swift</td><td>XCTest</td><td>Quick / Swift Testing</td><td>Quick present → show Quick, suppress XCTest. Swift Testing also suppresses XCTest. Applies to SPM and Xcode projects. Nimble is a matcher library, shown beside Quick or XCTest.</td></tr>
     <tr><td>Go</td><td>testify</td><td>Ginkgo</td><td>Ginkgo present → show Ginkgo, suppress testify.</td></tr>
     <tr><td>Java</td><td>JUnit 4</td><td>JUnit 5</td><td>Both present → show JUnit 5 only.</td></tr>
   </tbody>
@@ -630,7 +630,7 @@ flush "$_bar_gradient"</code></pre>
 <!-- ───────────────────────────────────────────────────────── C/C++ -->
 <div class="bar-card" id="bar-c-cpp">
 <h3>C/C++ <code>bars/c-cpp.sh</code></h3>
-<p>Renders for projects with <code>CMakeLists.txt</code>, <code>meson.build</code>, or <code>configure.ac</code>. Language (C, C++, or C/C++) is inferred from <code>CMakeLists.txt</code> project declarations or source file extensions.</p>
+<p>Renders for projects with <code>CMakeLists.txt</code>, <code>meson.build</code>, <code>configure.ac</code>, or <code>xmake.lua</code>, or a Bazel workspace (<code>MODULE.bazel</code>, <code>WORKSPACE</code>, <code>WORKSPACE.bazel</code>) that shows C/C++ (<code>rules_cc</code> / <code>cc_*</code> rules in the root Bazel files, or C/C++ sources within three levels of the root). Language (C, C++, or C/C++) is inferred from <code>CMakeLists.txt</code> project declarations or source file extensions.</p>
 
 <div class="palette">
   <div class="swatch-row"><span class="swatch" style="background:#dce8f0"></span><span>text #dce8f0</span></div>
@@ -642,10 +642,13 @@ flush "$_bar_gradient"</code></pre>
 <table>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
-    <tr><td>1 Runtime</td><td>C / C++ / C/C++ [standard]</td><td><code>CMakeLists.txt</code> <code>project()</code> languages + <code>CMAKE_CXX_STANDARD</code>; falls back to source file extensions.</td></tr>
-    <tr><td>2 Build system</td><td>CMake vX / Meson / Autotools</td><td>Presence of <code>CMakeLists.txt</code>, <code>meson.build</code>, <code>configure.ac</code>. CMake takes precedence. Version from <code>cmake_minimum_required</code>.</td></tr>
+    <tr><td>1 Runtime</td><td>C / C++ / C/C++ [standard]</td><td><code>CMakeLists.txt</code> <code>project()</code> languages + <code>CMAKE_CXX_STANDARD</code> / <code>CMAKE_C_STANDARD</code>; falls back to source file extensions in <code>src/</code>.</td></tr>
+    <tr><td>2 Build system</td><td>CMake vX / Meson / Autotools</td><td>Presence of <code>CMakeLists.txt</code>, <code>meson.build</code>, <code>configure.ac</code>. CMake takes precedence. Version from <code>cmake_minimum_required</code> or <code>meson_version</code>.</td></tr>
+    <tr><td>2 Build system</td><td>Bazel [version]</td><td>Bazel workspace with C/C++ (see above). Version from <code>.bazelversion</code>. Shown beside CMake/Meson in dual-build repos.</td></tr>
+    <tr><td>2 Build system</td><td>xmake [version]</td><td><code>xmake.lua</code>. Version from <code>set_xmakever</code>.</td></tr>
+    <tr><td>3 Framework</td><td>Qt [version]</td><td><code>find_package(Qt5/Qt6</code> in CMake (major version), <code>qt/&lt;version&gt;</code> in a conanfile, <code>qtbase</code>/<code>qt5</code> in <code>vcpkg.json</code>, Qt rules in <code>xmake.lua</code>, or a <code>*.pro</code> file.</td></tr>
     <tr><td>4 Add-ons</td><td>Conan / vcpkg</td><td><code>conanfile.txt</code>, <code>conanfile.py</code>, or <code>vcpkg.json</code>. Both shown when present.</td></tr>
-    <tr><td>5 Testing</td><td>GoogleTest / Catch2 / doctest / Boost.Test / CTest / Benchmark</td><td>Grep <code>CMakeLists.txt</code> or <code>meson.build</code>. CTest shown only as fallback when no higher-level framework found. Benchmark from CMake, conanfile, or vcpkg.json.</td></tr>
+    <tr><td>5 Testing</td><td>GoogleTest / Catch2 / doctest / Boost.Test / CTest / Benchmark</td><td>Grep <code>CMakeLists.txt</code> (or <code>meson.build</code> for GoogleTest, Catch2, doctest). CTest shown only as fallback when no higher-level framework found. Benchmark from CMake or a conanfile.</td></tr>
     <tr><td>6 Tooling</td><td>clang-tidy / cppcheck / clang-format / nlohmann/json / spdlog</td><td><code>.clang-tidy</code>, <code>find_program(CLANG_TIDY</code> in CMake, <code>cppcheck</code> reference in CMake or <code>.cppcheck</code> file, <code>.clang-format</code> file. nlohmann/json and spdlog from CMake, conanfile, or vcpkg.json.</td></tr>
   </tbody>
 </table>
@@ -670,6 +673,14 @@ flush "$_bar_gradient"</code></pre>
           <span style="color:#4a8db7">&#xF013;</span>
           <span style="color:#dce8f0">&nbsp;CMake</span>
           <span style="color:#4a8db7">&nbsp;v3.28</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#4a8db7">&#xF108;</span>
+          <span style="color:#dce8f0">&nbsp;Qt</span>
+          <span style="color:#4a8db7">&nbsp;6</span>
         </span>
         <span class="seg-sep">&#xE0B4;</span>
       </div>
@@ -715,10 +726,14 @@ flush "$_bar_gradient"</code></pre>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
     <tr><td>1 Runtime</td><td>Go vX.Y [workspace]</td><td><code>go.mod</code> first <code>go</code> directive; <code>go.work</code> for workspace flag.</td></tr>
-    <tr><td>3 Framework</td><td>Gin / echo / Fiber / chi / Cobra</td><td>Grep <code>go.mod</code> for import path.</td></tr>
-    <tr><td>5 Testing</td><td>Ginkgo / testify</td><td>Grep <code>go.mod</code>. Ginkgo suppresses testify.</td></tr>
-    <tr><td>6 Tooling</td><td>golangci-lint</td><td>Binary on PATH or <code>.golangci.{yml,yaml,toml}</code>.</td></tr>
-    <tr><td>6 Tooling</td><td>GORM / ent / sqlc</td><td>Grep <code>go.mod</code> for <code>gorm.io/gorm</code>, <code>entgo.io/ent</code>; <code>sqlc.yaml</code>/<code>sqlc.yml</code> or go.mod dep.</td></tr>
+    <tr><td>3 Framework</td><td>Gin / Echo / Fiber / chi [version]</td><td>Grep <code>go.mod</code> for import path. First match wins.</td></tr>
+    <tr><td>3 Framework</td><td>templ [version]</td><td>Direct (not <code>// indirect</code>) <code>github.com/a-h/templ</code> requirement in <code>go.mod</code>.</td></tr>
+    <tr><td>3 Framework</td><td>gRPC [version]</td><td>Direct <code>google.golang.org/grpc</code> requirement in <code>go.mod</code>; indirect requirements (pulled in by cloud SDKs) are ignored.</td></tr>
+    <tr><td>3 Framework</td><td>Cobra [version]</td><td>Grep <code>go.mod</code> for <code>github.com/spf13/cobra</code>.</td></tr>
+    <tr><td>5 Testing</td><td>Ginkgo / testify [version]</td><td>Grep <code>go.mod</code>. Ginkgo suppresses testify.</td></tr>
+    <tr><td>6 Tooling</td><td>golangci-lint [version]</td><td>Binary on PATH (version from <code>golangci-lint --version</code>) or <code>.golangci.{yml,yaml,toml}</code>.</td></tr>
+    <tr><td>6 Tooling</td><td>GORM / ent / sqlc / pgx</td><td>Grep <code>go.mod</code> for <code>gorm.io/gorm</code>, <code>entgo.io/ent</code>; <code>sqlc.yaml</code>/<code>sqlc.yml</code> or go.mod dep; direct <code>github.com/jackc/pgx</code> requirement.</td></tr>
+    <tr><td>6 Tooling</td><td>golang-migrate / goose</td><td>Direct <code>github.com/golang-migrate/migrate</code> or <code>github.com/pressly/goose</code> requirement. golang-migrate suppresses goose (same migration job).</td></tr>
     <tr><td>6 Tooling</td><td>buf</td><td><code>buf.yaml</code> or <code>buf.gen.yaml</code>.</td></tr>
   </tbody>
 </table>
@@ -742,6 +757,13 @@ flush "$_bar_gradient"</code></pre>
         <span class="seg-inner">
           <span style="color:#29bcd8">&#xF0EC;</span>
           <span style="color:#c8e8f4">&nbsp;Gin</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#29bcd8">&#xF022;</span>
+          <span style="color:#c8e8f4">&nbsp;gRPC</span>
         </span>
         <span class="seg-sep">&#xE0B4;</span>
       </div>
@@ -786,13 +808,15 @@ flush "$_bar_gradient"</code></pre>
 <table>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
-    <tr><td>1 Runtime</td><td>Rust YYYY [workspace]</td><td><code>Cargo.toml</code> <code>edition</code> key; <code>[workspace]</code> section for workspace flag.</td></tr>
-    <tr><td>3 Framework</td><td>Actix Web / axum / Rocket / warp</td><td>Grep <code>Cargo.toml</code> for dep key.</td></tr>
+    <tr><td>1 Runtime</td><td>Rust [channel] · [edition] [workspace]</td><td>Toolchain channel from <code>rust-toolchain.toml</code> <code>channel</code> or the legacy <code>rust-toolchain</code> file (a numeric channel shows as <code>vX.Y</code>); <code>Cargo.toml</code> <code>edition</code> key; <code>[workspace]</code> section for workspace flag.</td></tr>
+    <tr><td>3 Framework</td><td>Actix Web / axum / Rocket / warp</td><td>Grep <code>Cargo.toml</code> for dep key. First match wins. Version from <code>Cargo.lock</code>.</td></tr>
+    <tr><td>3 Framework</td><td>Leptos / Dioxus / Tauri / Bevy</td><td><code>Cargo.toml</code> dependency (<code>name = </code>, <code>name.workspace = true</code>, or a <code>[dependencies.name]</code> table). Shown beside a web framework; all present are shown.</td></tr>
     <tr><td>3 Framework</td><td>Clap</td><td>Grep <code>Cargo.toml</code> for <code>clap</code> dep key.</td></tr>
     <tr><td>4 Add-ons</td><td>Tokio, Tonic</td><td>Grep <code>Cargo.toml</code>. Tonic shown after Tokio.</td></tr>
     <tr><td>5 Testing</td><td>nextest</td><td><code>Cargo.lock</code> dep, <code>.config/nextest.toml</code>, or <code>cargo-nextest</code> binary.</td></tr>
+    <tr><td>5 Testing</td><td>insta / proptest / mockall / Criterion</td><td><code>Cargo.toml</code> dependency (any table, dev-dependencies included). Shown after nextest.</td></tr>
     <tr><td>6 Tooling</td><td>Clippy</td><td><code>rust-toolchain.toml</code> component list or <code>cargo-clippy</code> binary.</td></tr>
-    <tr><td>6 Tooling</td><td>sqlx / diesel / SeaORM</td><td>Grep <code>Cargo.toml</code>. SeaORM shown after Diesel.</td></tr>
+    <tr><td>6 Tooling</td><td>sqlx / diesel / SeaORM</td><td>Grep <code>Cargo.toml</code>. SeaORM shown after diesel.</td></tr>
   </tbody>
 </table>
 
@@ -848,6 +872,13 @@ flush "$_bar_gradient"</code></pre>
       </div>
       <div class="seg">
         <span class="seg-inner">
+          <span style="color:#d05a38">&#xF040;</span>
+          <span style="color:#f0ddd8">&nbsp;insta</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
           <span style="color:#d05a38">&#xF00C;</span>
           <span style="color:#f0ddd8">&nbsp;Clippy</span>
         </span>
@@ -881,13 +912,17 @@ flush "$_bar_gradient"</code></pre>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
     <tr><td>1 Runtime</td><td>Python vX.Y [uv/Poetry/PDM/Hatch/Pipenv]</td><td>Version: <code>.python-version</code> → <code>pyproject.toml requires-python</code> → <code>.tool-versions</code>. Tool: <code>uv.lock</code> or <code>[tool.uv]</code> (highest priority), then <code>[tool.poetry]</code> / <code>[tool.pdm]</code> / <code>[tool.hatch]</code> in pyproject.toml, or Pipfile.</td></tr>
-    <tr><td>3 Framework</td><td>Django vX / FastAPI vX / Flask vX</td><td>Grep all dep sources (pyproject.toml + requirements.txt + Pipfile). Only one framework shown. Version from poetry.lock, Pipfile.lock, uv.lock, or requirements.txt.</td></tr>
+    <tr><td>3 Framework</td><td>Django vX / FastAPI vX / Flask vX</td><td>Grep all dep sources (pyproject.toml + requirements.txt + Pipfile). Only one framework shown (Django → FastAPI → Flask). Version from poetry.lock, Pipfile.lock, uv.lock, or requirements.txt.</td></tr>
     <tr><td>4 Add-ons</td><td>Pydantic, HTTPX</td><td>Dep in pyproject.toml, requirements.txt, or Pipfile.</td></tr>
-    <tr><td>5 Testing</td><td>pytest</td><td>Dep in lockfile/pyproject, <code>pytest.ini</code>, or <code>pytest</code> binary.</td></tr>
+    <tr><td>4 Add-ons</td><td>Django REST Framework / Django Ninja [version]</td><td><code>djangorestframework</code> / <code>django-ninja</code> dep. Only checked when Django is detected.</td></tr>
+    <tr><td>5 Testing</td><td>pytest</td><td>Dep in lockfile/pyproject or <code>pytest.ini</code>.</td></tr>
     <tr><td>6 Tooling</td><td>ruff</td><td>Dep in lockfile/pyproject, <code>ruff.toml</code>, or <code>.ruff.toml</code>.</td></tr>
     <tr><td>6 Tooling</td><td>black</td><td>Dep in lockfile/pyproject or <code>[tool.black]</code> in pyproject.toml.</td></tr>
     <tr><td>6 Tooling</td><td>isort</td><td>Dep in lockfile/pyproject or <code>[tool.isort]</code> in pyproject.toml. Suppressed when ruff is present.</td></tr>
+    <tr><td>6 Tooling</td><td>flake8</td><td>Dep in lockfile/pyproject, <code>.flake8</code>, or <code>[flake8]</code> in <code>setup.cfg</code>. Suppressed when ruff is present.</td></tr>
+    <tr><td>6 Tooling</td><td>pylint</td><td>Dep in lockfile/pyproject, <code>.pylintrc</code> / <code>pylintrc</code>, or <code>[tool.pylint…]</code> in pyproject.toml. Suppressed when ruff is present.</td></tr>
     <tr><td>6 Tooling</td><td>mypy</td><td>Dep in lockfile/pyproject, <code>mypy.ini</code>, or <code>.mypy.ini</code>.</td></tr>
+    <tr><td>6 Tooling</td><td>pyright / basedpyright</td><td>Dep in lockfile/pyproject, <code>pyrightconfig.json</code> or <code>[tool.pyright]</code>; <code>[tool.basedpyright]</code>. basedpyright suppresses pyright.</td></tr>
     <tr><td>6 Tooling</td><td>Celery</td><td>Dep in lockfile/pyproject.</td></tr>
     <tr><td>6 Tooling</td><td>SQLAlchemy</td><td>Dep in lockfile/pyproject. Suppressed when Django is present.</td></tr>
     <tr><td>6 Tooling</td><td>Alembic</td><td>Dep in lockfile/pyproject. Shown after SQLAlchemy.</td></tr>
@@ -927,6 +962,13 @@ flush "$_bar_gradient"</code></pre>
       </div>
       <div class="seg">
         <span class="seg-inner">
+          <span style="color:#ffd740">&#xF0EC;</span>
+          <span style="color:#c8dff0">&nbsp;Django REST Framework</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
           <span style="color:#ffd740">&#xF040;</span>
           <span style="color:#c8dff0">&nbsp;pytest</span>
         </span>
@@ -956,13 +998,6 @@ flush "$_bar_gradient"</code></pre>
       <div class="seg">
         <span class="seg-inner">
           <span style="color:#ffd740">&#xF1C0;</span>
-          <span style="color:#c8dff0">&nbsp;SQLAlchemy</span>
-        </span>
-        <span class="seg-sep">&#xE0B4;</span>
-      </div>
-      <div class="seg">
-        <span class="seg-inner">
-          <span style="color:#ffd740">&#xF1C0;</span>
           <span style="color:#c8dff0">&nbsp;Alembic</span>
         </span>
         <span class="seg-sep">&#xE0B4;</span>
@@ -975,7 +1010,7 @@ flush "$_bar_gradient"</code></pre>
 <!-- ───────────────────────────────────────────────────────── JAVASCRIPT -->
 <div class="bar-card" id="bar-javascript">
 <h3>JavaScript / Node.js <code>bars/javascript.sh</code></h3>
-<p>Renders for any project with a <code>package.json</code>. Parses all <code>dependencies</code> + <code>devDependencies</code> in a single <code>jq</code> pass.</p>
+<p>Renders for any project with a <code>package.json</code>, or a Deno project (<code>deno.json</code>, <code>deno.jsonc</code>, or <code>deno.lock</code>). Parses all <code>dependencies</code> + <code>devDependencies</code> in a single <code>jq</code> pass.</p>
 
 <div class="palette">
   <div class="swatch-row"><span class="swatch" style="background:#f5f0c8"></span><span>text #f5f0c8</span></div>
@@ -987,13 +1022,18 @@ flush "$_bar_gradient"</code></pre>
 <table>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
-    <tr><td>1 Runtime</td><td>Node vX.Y</td><td><code>.nvmrc</code> → <code>.node-version</code> → <code>engines.node</code> in package.json.</td></tr>
-    <tr><td>2 Pkg mgr</td><td>pnpm / yarn / bun / npm</td><td>Lockfile presence: <code>pnpm-lock.yaml</code> / <code>yarn.lock</code> / <code>bun.lock{b}</code> / <code>package-lock.json</code>.</td></tr>
-    <tr><td>3 Framework</td><td>Next.js / React / Remix / Expo / React Native / Nuxt / Vue / SvelteKit / Svelte / Angular / Astro / Electron / SolidJS / Preact / Fastify / NestJS / Express / Hono / Vite</td><td>Package.json dep key. NestJS suppresses Express. Vite suppressed when implied by Nuxt, SvelteKit, or Astro. Versions read from <code>node_modules/{pkg}/package.json</code>.</td></tr>
-    <tr><td>4 Add-ons</td><td>shadcn/ui / TanStack Query / tRPC / Inertia.js</td><td><code>components.json</code> for shadcn/ui. Dep key for others.</td></tr>
-    <tr><td>6 Language</td><td>TypeScript</td><td><code>typescript</code> dep key.</td></tr>
+    <tr><td>1 Runtime</td><td>Node vX.Y</td><td><code>.nvmrc</code> → <code>.node-version</code> → <code>engines.node</code> in package.json. Shown only when a version is found.</td></tr>
+    <tr><td>1 Runtime</td><td>Bun [version]</td><td><code>bun.lock</code>, <code>bun.lockb</code>, or <code>packageManager: "bun@x"</code>. Version from <code>.bun-version</code>, then <code>packageManager</code>.</td></tr>
+    <tr><td>1 Runtime</td><td>Deno</td><td><code>deno.json</code>, <code>deno.jsonc</code>, or <code>deno.lock</code>.</td></tr>
+    <tr><td>2 Pkg mgr</td><td>pnpm / yarn / bun / npm</td><td>Lockfile presence: <code>pnpm-lock.yaml</code> / <code>yarn.lock</code> / <code>bun.lock{b}</code> / <code>package-lock.json</code>; else <code>packageManager: "bun@x"</code>.</td></tr>
+    <tr><td>2 Monorepo</td><td>Turborepo / Nx</td><td><code>turbo</code> / <code>nx</code> dep key, or <code>turbo.json</code> / <code>nx.json</code>. Shown after the package manager.</td></tr>
+    <tr><td>3 Framework</td><td>Next.js / React / Remix / React Router / TanStack Start / Expo / React Native / Nuxt / Vue / SvelteKit / Svelte / Angular / Astro / Electron / SolidJS / Preact / Qwik / Fastify / NestJS / Express / Hono / Elysia / Koa / Vite</td><td>Package.json dep key (<code>@react-router/dev</code> for React Router v7, <code>@tanstack/react-start</code> or <code>@tanstack/start</code>, <code>@builder.io/qwik</code>). Bare React suppressed by Next.js, Remix, React Router and TanStack Start. Expo suppresses React Native; Nuxt suppresses Vue; SvelteKit suppresses Svelte. NestJS suppresses Express. Vite suppressed when implied by Nuxt, SvelteKit, Astro, React Router, TanStack Start, or Qwik. Versions read from <code>node_modules/{pkg}/package.json</code>.</td></tr>
+    <tr><td>6 Language</td><td>TypeScript</td><td><code>typescript</code> dep key. Rendered after the frameworks, before the add-ons.</td></tr>
+    <tr><td>4 Add-ons</td><td>shadcn/ui / TanStack Query / tRPC / Inertia</td><td><code>components.json</code> for shadcn/ui. Dep key for others (<code>@tanstack/react-query</code>, <code>@trpc/server</code> or <code>@trpc/client</code>, <code>@inertiajs/react</code> or <code>@inertiajs/vue3</code>).</td></tr>
     <tr><td>5 Testing</td><td>Jest / Vitest / Testing Library / Storybook / Playwright / Cypress</td><td>Package.json dep keys. Testing Library: any <code>@testing-library/*</code> dep.</td></tr>
-    <tr><td>6 Tooling</td><td>Oxlint / ESLint / Prettier / Biome / Prisma / Drizzle / Tailwind CSS / MUI / DaisyUI / UnoCSS</td><td>Dep key or config file (<code>.eslintrc*</code>, <code>eslint.config.*</code>, <code>.prettierrc*</code>, <code>biome.json</code>). DaisyUI only shown with Tailwind. Sub-order: static analysis → ORM/DB → styling.</td></tr>
+    <tr><td>6 Tooling</td><td>Oxlint / ESLint / Prettier / Biome</td><td>Dep key or config file (<code>.eslintrc*</code>, <code>eslint.config.{js,mjs}</code>, <code>.prettierrc*</code>, <code>prettier.config.js</code>, <code>biome.json</code>).</td></tr>
+    <tr><td>6 Tooling</td><td>Prisma / Drizzle / TypeORM / Mongoose / Kysely</td><td>Dep key (<code>prisma</code> or <code>@prisma/client</code>, <code>drizzle-orm</code>, <code>typeorm</code>, <code>mongoose</code>, <code>kysely</code>).</td></tr>
+    <tr><td>6 Tooling</td><td>Tailwind CSS / MUI / DaisyUI / UnoCSS</td><td>Dep key. DaisyUI only shown with Tailwind. Sub-order: static analysis → ORM/DB → styling.</td></tr>
   </tbody>
 </table>
 
@@ -1016,6 +1056,13 @@ flush "$_bar_gradient"</code></pre>
         <span class="seg-inner">
           <span style="color:#f7df1e">&#xF4AE;</span>
           <span style="color:#f5f0c8">&nbsp;pnpm</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#f7df1e">&#xF4AE;</span>
+          <span style="color:#f5f0c8">&nbsp;Turborepo</span>
         </span>
         <span class="seg-sep">&#xE0B4;</span>
       </div>
@@ -1085,7 +1132,7 @@ flush "$_bar_gradient"</code></pre>
 <!-- ───────────────────────────────────────────────────────── LUA -->
 <div class="bar-card" id="bar-lua">
 <h3>Lua <code>bars/lua.sh</code></h3>
-<p>Renders for projects with <code>.luarc.json</code>, <code>.luarc.jsonc</code>, <code>.lua-version</code>, or a <code>*.rockspec</code> file at the root. Detects LÖVE, OpenResty, and Lapis frameworks.</p>
+<p>Renders for projects with <code>.luarc.json</code>, <code>.luarc.jsonc</code>, <code>.lua-version</code>, a <code>*.rockspec</code> file, or a Lua module tree (<code>lua/*.lua</code>, <code>lua/*/init.lua</code>, <code>plugin/*.lua</code>, the layout of a Neovim plugin) at the root. Detects LÖVE, OpenResty, Lapis, and Neovim plugins.</p>
 
 <div class="palette">
   <div class="swatch-row"><span class="swatch" style="background:#c8d8e8"></span><span>text #c8d8e8</span></div>
@@ -1097,11 +1144,13 @@ flush "$_bar_gradient"</code></pre>
 <table>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
-    <tr><td>1 Runtime</td><td>Lua vX.Y</td><td><code>.lua-version</code> file → <code>runtime.version</code> in <code>.luarc.json</code> → <code>lua</code> binary.</td></tr>
-    <tr><td>2 Package manager</td><td>LuaRocks vX.Y</td><td><code>luarocks</code> binary or <code>*.rockspec</code> at root. Version shown when binary available.</td></tr>
-    <tr><td>3 Framework</td><td>LÖVE / OpenResty / Lapis</td><td><code>conf.lua</code> → <code>nginx.conf</code> with Lua directives → <code>config.moon</code>/<code>config.lua</code> with <code>lapis</code>. First match wins.</td></tr>
-    <tr><td>5 Testing</td><td>Busted / LuaUnit</td><td><code>busted</code> binary or rockspec dep. Busted suppresses LuaUnit.</td></tr>
-    <tr><td>6 Tooling</td><td>Luacheck / StyLua</td><td>Binary on PATH, <code>.luacheckrc</code>, or rockspec dep (Luacheck); binary or <code>.stylua.toml</code> (StyLua).</td></tr>
+    <tr><td>1 Runtime</td><td>Lua X.Y</td><td><code>.lua-version</code> file → <code>runtime.version</code> in <code>.luarc.json</code> → <code>lua -v</code>.</td></tr>
+    <tr><td>2 Package manager</td><td>LuaRocks [version]</td><td><code>luarocks</code> binary or <code>*.rockspec</code> at root. Version shown when binary available.</td></tr>
+    <tr><td>3 Framework</td><td>LÖVE / OpenResty / Lapis / Neovim plugin</td><td><code>conf.lua</code> → <code>nginx.conf</code> with Lua directives → <code>config.moon</code>/<code>config.lua</code> with <code>lapis</code> → Neovim plugin (a <code>lua/</code> dir plus a <code>plugin/</code> dir, a project dir named <code>*.nvim</code>, or a rockspec that names <code>neovim</code>/<code>nvim</code>). First match wins.</td></tr>
+    <tr><td>5 Testing</td><td>Busted / LuaUnit</td><td><code>busted</code> binary or rockspec dep; <code>luaunit</code> rockspec dep. Busted suppresses LuaUnit.</td></tr>
+    <tr><td>6 Tooling</td><td>Luacheck / selene</td><td>Luacheck: binary on PATH, <code>.luacheckrc</code>, or rockspec dep. selene: <code>selene.toml</code>.</td></tr>
+    <tr><td>6 Tooling</td><td>LuaLS</td><td><code>.luarc.json</code> or <code>.luarc.jsonc</code> (the lua-language-server config).</td></tr>
+    <tr><td>6 Tooling</td><td>StyLua</td><td><code>stylua</code> binary or <code>.stylua.toml</code>.</td></tr>
   </tbody>
 </table>
 
@@ -1144,6 +1193,13 @@ flush "$_bar_gradient"</code></pre>
       </div>
       <div class="seg">
         <span class="seg-inner">
+          <span style="color:#5b9bd5">&#xF02E;</span>
+          <span style="color:#c8d8e8">&nbsp;LuaLS</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
           <span style="color:#5b9bd5">&#xF00C;</span>
           <span style="color:#c8d8e8">&nbsp;StyLua</span>
         </span>
@@ -1170,13 +1226,17 @@ flush "$_bar_gradient"</code></pre>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
     <tr><td>1 Runtime</td><td>Ruby vX.Y</td><td><code>.ruby-version</code> or <code>ruby -e 'print RUBY_VERSION'</code>.</td></tr>
+    <tr><td>2 Package manager</td><td>Bundler [version]</td><td>The <code>BUNDLED WITH</code> section of <code>Gemfile.lock</code>.</td></tr>
     <tr><td>3 Framework</td><td>Rails vX / Sinatra vX / Hanami vX</td><td>Grep Gemfile for <code>gem 'rails'</code> etc. Versions from Gemfile.lock.</td></tr>
-    <tr><td>5 Testing</td><td>RSpec / Minitest / factory_bot</td><td>Grep Gemfile.lock for <code>rspec</code> / <code>minitest</code> / <code>factory_bot</code>.</td></tr>
-    <tr><td>6 Tooling</td><td>Sorbet</td><td>Grep Gemfile.lock for <code>sorbet</code> or <code>sorbet-runtime</code>.</td></tr>
-    <tr><td>6 Tooling</td><td>RuboCop vX</td><td>Grep Gemfile.lock for locked version, or <code>.rubocop.yml</code> presence.</td></tr>
+    <tr><td>4 Add-ons</td><td>Hotwire</td><td><code>turbo-rails</code> or <code>stimulus-rails</code> locked in Gemfile.lock. One segment, no version.</td></tr>
+    <tr><td>4 Add-ons</td><td>ViewComponent / GraphQL / Pundit [version]</td><td><code>view_component</code>, <code>graphql</code>, <code>pundit</code> locked in Gemfile.lock.</td></tr>
+    <tr><td>5 Testing</td><td>RSpec / Minitest / factory_bot</td><td>Gemfile.lock spec lines for <code>rspec</code>/<code>rspec-core</code> / <code>minitest</code> / <code>factory_bot</code>/<code>factory_bot_rails</code>. A gem that is only another gem's dependency does not count.</td></tr>
+    <tr><td>6 Tooling</td><td>Sorbet</td><td>Gemfile.lock spec line for <code>sorbet</code> or <code>sorbet-runtime</code>.</td></tr>
+    <tr><td>6 Tooling</td><td>Standard / RuboCop vX</td><td>Standard: <code>standard</code> locked in Gemfile.lock or <code>.standard.yml</code>. RuboCop: locked version, or <code>.rubocop.yml</code> presence. Standard wraps RuboCop: Standard detected → RuboCop not shown.</td></tr>
+    <tr><td>6 Tooling</td><td>erb_lint</td><td><code>erb_lint</code> locked in Gemfile.lock, or <code>.erb-lint.yml</code> / <code>.erb_lint.yml</code>.</td></tr>
     <tr><td>6 Tooling</td><td>Brakeman</td><td>Grep Gemfile.lock or Gemfile for <code>brakeman</code>.</td></tr>
-    <tr><td>6 Tooling</td><td>Sidekiq</td><td>Grep Gemfile.lock.</td></tr>
-    <tr><td>6 Tooling</td><td>Devise</td><td>Grep Gemfile.lock.</td></tr>
+    <tr><td>6 Tooling</td><td>Sidekiq / Solid Queue / GoodJob</td><td>Gemfile.lock spec lines for <code>sidekiq</code>, <code>solid_queue</code>, <code>good_job</code>. All present are shown.</td></tr>
+    <tr><td>6 Tooling</td><td>Devise</td><td>Gemfile.lock spec line.</td></tr>
     <tr><td>6 Tooling</td><td>Rake</td><td><code>Rakefile</code> presence.</td></tr>
   </tbody>
 </table>
@@ -1201,6 +1261,13 @@ flush "$_bar_gradient"</code></pre>
           <span style="color:#e05060">&#xE73B;</span>
           <span style="color:#f5d0d0">&nbsp;Rails&nbsp;</span>
           <span style="color:#e05060">v7.2</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#e05060">&#xF0E7;</span>
+          <span style="color:#f5d0d0">&nbsp;Hotwire</span>
         </span>
         <span class="seg-sep">&#xE0B4;</span>
       </div>
@@ -1283,12 +1350,15 @@ flush "$_bar_gradient"</code></pre>
   <tbody>
     <tr><td>1 Runtime</td><td>PHP X.Y</td><td><code>php -r 'echo PHP_MAJOR_VERSION…'</code> binary call.</td></tr>
     <tr><td>3 Framework</td><td>Laravel vX / Lumen vX / Symfony vX / CakePHP vX / Slim vX</td><td>composer.lock package names.</td></tr>
-    <tr><td>4 Add-ons</td><td>Octane / Boost / Reverb / Livewire / Flux [Pro] / Inertia / Filament</td><td>composer.lock. Flux Pro shows a trophy icon. Boost shows a warning when <code>boost.json</code> exists but <code>claude_code</code> agent is absent.</td></tr>
+    <tr><td>4 Add-ons</td><td>Octane / Boost / Reverb / Horizon / Pulse / Sanctum / Folio / Livewire / Flux [Pro] / Volt / Inertia / Filament</td><td>composer.lock (<code>laravel/horizon</code>, <code>laravel/pulse</code>, <code>laravel/sanctum</code>, <code>laravel/folio</code>, <code>livewire/volt</code>, <code>inertiajs/inertia-laravel</code> or <code>inertiajs/inertia-symfony</code>, …). Flux is shown only with Livewire; Flux Pro shows a trophy icon. Boost shows a warning when <code>boost.json</code> exists but <code>claude_code</code> agent is absent.</td></tr>
     <tr><td>5 Testing</td><td>Pest vX / PHPUnit vX</td><td>composer.lock. Pest suppresses PHPUnit.</td></tr>
-    <tr><td>6 Tooling</td><td>Larastan vX / PHPStan vX</td><td>composer.lock or <code>phpstan.{neon,dist.neon}</code>. Larastan (<code>nunomaduro/larastan</code>) suppresses PHPStan when both are present.</td></tr>
+    <tr><td>5 Testing</td><td>Dusk / Infection / Codeception / Behat [version]</td><td>composer.lock (<code>laravel/dusk</code>, <code>infection/infection</code>, <code>codeception/codeception</code>, <code>behat/behat</code>). Different jobs from Pest/PHPUnit (browser, mutation, acceptance/BDD): each one present is shown.</td></tr>
+    <tr><td>6 Tooling</td><td>Larastan vX / PHPStan vX</td><td>composer.lock or <code>phpstan.{neon,dist.neon}</code>. Larastan (<code>larastan/larastan</code> or <code>nunomaduro/larastan</code>) suppresses PHPStan when both are present.</td></tr>
+    <tr><td>6 Tooling</td><td>Psalm [version]</td><td>composer.lock <code>vimeo/psalm</code>, or <code>psalm.xml</code> / <code>psalm.xml.dist</code>.</td></tr>
     <tr><td>6 Tooling</td><td>Pint vX / PHP CS Fixer vX</td><td>composer.lock or <code>.php-cs-fixer.{php,dist.php}</code>. Pint (<code>laravel/pint</code>) suppresses PHP CS Fixer when both are present.</td></tr>
+    <tr><td>6 Tooling</td><td>PHP_CodeSniffer [version]</td><td>composer.lock <code>squizlabs/php_codesniffer</code>, or <code>phpcs.xml</code>, <code>phpcs.xml.dist</code>, <code>.phpcs.xml</code>, <code>.phpcs.xml.dist</code>.</td></tr>
     <tr><td>6 Tooling</td><td>Doctrine vX</td><td>composer.lock <code>doctrine/orm</code>. Suppressed when Laravel is detected.</td></tr>
-    <tr><td>6 Tooling</td><td>Rector vX</td><td>composer.lock <code>rector/rector</code>. End of slot 6.</td></tr>
+    <tr><td>6 Tooling</td><td>Rector vX</td><td>composer.lock <code>rector/rector</code>.</td></tr>
     <tr><td>6 Tooling</td><td>Flock URL (site.test)</td><td><code>flock sites</code> → URL of the linked or parked site, or git worktree, whose path is the project. Suppresses the Herd URL.</td></tr>
     <tr><td>6 Tooling</td><td>Herd URL (site.test)</td><td><code>herd</code> binary on PATH → derives URL from project dirname.</td></tr>
   </tbody>
@@ -1314,6 +1384,14 @@ flush "$_bar_gradient"</code></pre>
           <span style="color:#9898e0">&#xE73F;</span>
           <span style="color:#ddd6f3">&nbsp;Laravel&nbsp;</span>
           <span style="color:#9898e0">v11.0</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#9898e0">&#xF1DA;</span>
+          <span style="color:#ddd6f3">&nbsp;Horizon</span>
+          <span style="color:#9898e0">&nbsp;v5.29.1</span>
         </span>
         <span class="seg-sep">&#xE0B4;</span>
       </div>
@@ -1385,15 +1463,14 @@ flush "$_bar_gradient"</code></pre>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
     <tr><td>1 Runtime</td><td>Swift tools vX.Y <em>(SPM)</em></td><td>First line of Package.swift: <code>// swift-tools-version: X.Y</code>.</td></tr>
-    <tr><td>1 Runtime</td><td>Swift vX.Y <em>(Xcode)</em></td><td><code>swift --version</code> compiler output.</td></tr>
-    <tr><td>3 Framework</td><td>Vapor vX</td><td><code>Package.resolved</code> pin identity <code>vapor</code>, or grep <code>Package.swift</code>.</td></tr>
-    <tr><td>3 Framework</td><td>Hummingbird</td><td><code>Package.resolved</code> pin identity <code>hummingbird</code>.</td></tr>
-    <tr><td>4 Add-ons</td><td>TCA (The Composable Architecture) / Firebase</td><td>TCA: <code>composable.architecture</code> in Package.swift. Firebase: <code>firebase</code> in Package.swift.</td></tr>
-    <tr><td>5 Testing</td><td>Quick / Swift Testing / XCTest <em>(SPM)</em></td><td>Package.resolved for Quick and Swift Testing. XCTest: <code>.testTarget</code> in Package.swift. Layering: Quick suppresses XCTest; Swift Testing also suppresses XCTest.</td></tr>
-    <tr><td>5 Testing</td><td>XCTest <em>(Xcode)</em></td><td><code>unit-test</code> or <code>ui-testing</code> product type in <code>project.pbxproj</code>.</td></tr>
+    <tr><td>1 Runtime</td><td>Swift X.Y <em>(Xcode)</em></td><td><code>swift --version</code> compiler output.</td></tr>
+    <tr><td>2 Package manager</td><td>SwiftPM / CocoaPods [version] / Carthage</td><td>SwiftPM: <code>Package.swift</code>, or Swift package references in <code>project.pbxproj</code>. CocoaPods: <code>Podfile</code> or <code>Podfile.lock</code> (version from its <code>COCOAPODS:</code> line). Carthage: <code>Cartfile</code> or <code>Cartfile.resolved</code>. All present are shown.</td></tr>
+    <tr><td>3 Framework</td><td>Vapor vX <em>(SPM)</em></td><td><code>Package.resolved</code> pin identity <code>vapor</code>, or grep <code>Package.swift</code>.</td></tr>
+    <tr><td>3 Framework</td><td>Hummingbird <em>(SPM)</em></td><td><code>Package.resolved</code> pin identity <code>hummingbird</code>.</td></tr>
+    <tr><td>4 Add-ons</td><td>Alamofire vX / TCA / Firebase <em>(SPM)</em></td><td>Alamofire: Package.resolved pin. TCA: <code>composable.architecture</code> in Package.swift. Firebase: <code>firebase</code> in Package.swift.</td></tr>
+    <tr><td>5 Testing</td><td>Quick / Nimble / Swift Testing / XCTest / SnapshotTesting</td><td>Quick and Swift Testing: a <code>Package.resolved</code> pin (SPM: at the package root; Xcode: inside the project or a workspace next to it), or Quick in <code>Podfile.lock</code>. Nimble and SnapshotTesting: a <code>Package.resolved</code> pin or a pod in <code>Podfile.lock</code>; Nimble is a matcher library, shown beside Quick or XCTest. XCTest: <code>.testTarget</code> in Package.swift (SPM), or a <code>unit-test</code> / <code>ui-testing</code> product type in <code>project.pbxproj</code> (Xcode). Layering (SPM and Xcode): Quick suppresses XCTest; Swift Testing also suppresses XCTest.</td></tr>
     <tr><td>6 Tooling</td><td>SwiftLint</td><td><code>.swiftlint.{yml,yaml}</code> or <code>swiftlint</code> binary.</td></tr>
     <tr><td>6 Tooling</td><td>SwiftFormat</td><td><code>.swiftformat</code> or <code>swiftformat</code> binary.</td></tr>
-    <tr><td>6 Tooling</td><td>Alamofire</td><td>Package.resolved pin.</td></tr>
   </tbody>
 </table>
 
@@ -1409,6 +1486,13 @@ flush "$_bar_gradient"</code></pre>
           <span style="color:#f05138">&#xE755;</span>
           <span style="color:#f5ddd8">&nbsp;Swift&nbsp;</span>
           <span style="color:#f05138">tools v5.9</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#f05138">&#xF187;</span>
+          <span style="color:#f5ddd8">&nbsp;SwiftPM</span>
         </span>
         <span class="seg-sep">&#xE0B4;</span>
       </div>
@@ -1461,13 +1545,15 @@ flush "$_bar_gradient"</code></pre>
 <table>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
-    <tr><td>1/2 Build tool</td><td>Maven (Java X) / Gradle (Java X)</td><td>pom.xml or build.gradle presence. Java version from <code>&lt;java.version&gt;</code> / <code>maven.compiler.source</code> (Maven) or build script grep (Gradle).</td></tr>
+    <tr><td>1/2 Build tool</td><td>Maven (Java X) / Gradle (Java X)</td><td>pom.xml or build.gradle/build.gradle.kts presence; Maven wins when both exist. Java version from <code>&lt;java.version&gt;</code> / <code>maven.compiler.source</code> in pom.xml (Maven only).</td></tr>
     <tr><td>3 Framework</td><td>Spring Boot vX / Quarkus vX / Micronaut vX</td><td>Grep pom.xml/build.gradle for framework keywords + version extraction.</td></tr>
-    <tr><td>5 Testing</td><td>JUnit 5 / JUnit 4 / TestNG</td><td>Grep build files. JUnit 5 suppresses JUnit 4.</td></tr>
-    <tr><td>6 Tooling</td><td>Checkstyle</td><td>Grep build files for <code>checkstyle</code>.</td></tr>
-    <tr><td>6 Tooling</td><td>SpotBugs</td><td>Grep build files for <code>spotbugs</code>.</td></tr>
-    <tr><td>6 Tooling</td><td>PMD</td><td>Grep build files for <code>maven-pmd-plugin</code> or <code>net.sourceforge.pmd</code>.</td></tr>
-    <tr><td>6 Tooling</td><td>Lombok</td><td>Grep build files for <code>projectlombok</code>.</td></tr>
+    <tr><td>5 Testing</td><td>JUnit 5 / JUnit 4 / TestNG</td><td>Grep build files (<code>junit-jupiter</code>, <code>junit</code> artifact or <code>junit:junit:</code>, <code>testng</code>). JUnit 5 suppresses JUnit 4.</td></tr>
+    <tr><td>5 Testing</td><td>Mockito / AssertJ / Testcontainers / ArchUnit / JaCoCo</td><td>Grep build files for <code>mockito-core</code> or <code>mockito-junit-jupiter</code>, <code>assertj-core</code>, <code>org.testcontainers</code>, <code>archunit</code>, <code>jacoco</code>. All present are shown.</td></tr>
+    <tr><td>6 Tooling</td><td>Checkstyle / SpotBugs / PMD [version]</td><td>Grep build files for <code>checkstyle</code>, <code>spotbugs</code>, <code>maven-pmd-plugin</code> or <code>net.sourceforge.pmd</code>. Version from the Maven plugin or the Gradle line.</td></tr>
+    <tr><td>6 Tooling</td><td>Error Prone / Spotless [version]</td><td>Grep build files for <code>errorprone</code> / <code>error_prone_core</code>, <code>spotless</code>.</td></tr>
+    <tr><td>6 Tooling</td><td>Lombok [version]</td><td>Grep build files for <code>projectlombok</code>.</td></tr>
+    <tr><td>6 Tooling</td><td>Hibernate</td><td>Grep build files for <code>hibernate-core</code> or <code>spring-boot-starter-data-jpa</code>.</td></tr>
+    <tr><td>6 Tooling</td><td>Flyway / Liquibase</td><td>Grep build files for <code>flyway-core</code> / <code>liquibase-core</code>. Flyway suppresses Liquibase (same migration job).</td></tr>
   </tbody>
 </table>
 
@@ -1503,6 +1589,20 @@ flush "$_bar_gradient"</code></pre>
       </div>
       <div class="seg">
         <span class="seg-inner">
+          <span style="color:#ed8b00">&#xF040;</span>
+          <span style="color:#f5e4c0">&nbsp;AssertJ</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#ed8b00">&#xF040;</span>
+          <span style="color:#f5e4c0">&nbsp;Testcontainers</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
           <span style="color:#ed8b00">&#xF00C;</span>
           <span style="color:#f5e4c0">&nbsp;Checkstyle</span>
         </span>
@@ -1523,7 +1623,7 @@ flush "$_bar_gradient"</code></pre>
 <!-- ───────────────────────────────────────────────────────── KOTLIN -->
 <div class="bar-card" id="bar-kotlin">
 <h3>Kotlin <code>bars/kotlin.sh</code></h3>
-<p>Renders for projects with a <code>build.gradle.kts</code> that contains a Kotlin plugin declaration (<code>kotlin(</code> or <code>org.jetbrains.kotlin</code>). Pure Java projects using Kotlin DSL for Gradle config are not triggered.</p>
+<p>Renders for projects with a <code>build.gradle.kts</code> whose root build file applies the Kotlin plugin (<code>kotlin(</code>, <code>org.jetbrains.kotlin</code>, or a version-catalog alias such as <code>libs.plugins.kotlin.android</code>). Pure Java projects using Kotlin DSL for Gradle config are not triggered. Detection reads the root build file, the module build files one level down (<code>app/build.gradle.kts</code>, …), and <code>gradle/libs.versions.toml</code>; a version comes from the build files first, then from the catalog.</p>
 
 <div class="palette">
   <div class="swatch-row"><span class="swatch" style="background:#e8dff5"></span><span>text #e8dff5</span></div>
@@ -1535,11 +1635,14 @@ flush "$_bar_gradient"</code></pre>
 <table>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
-    <tr><td>1 Runtime</td><td>Kotlin vX.Y</td><td>Grep <code>build.gradle.kts</code> for <code>kotlin("jvm") version</code>, <code>org.jetbrains.kotlin.jvm</code> version, or <code>kotlin_version</code> variable.</td></tr>
+    <tr><td>1 Runtime</td><td>Kotlin vX.Y</td><td>Build files: <code>kotlin("jvm") version</code>, <code>id("org.jetbrains.kotlin.…") version</code>, or <code>kotlin_version</code> variable; then the catalog's Kotlin plugin entry or its <code>kotlin</code> version key.</td></tr>
     <tr><td>2 Build tool</td><td>Gradle vX.Y</td><td>Always shown (bar requires <code>build.gradle.kts</code>). Version from <code>gradle/wrapper/gradle-wrapper.properties</code>.</td></tr>
-    <tr><td>3 Framework</td><td>Ktor vX / Spring Boot vX</td><td>Grep <code>build.gradle.kts</code> for <code>io.ktor</code> or <code>org.springframework.boot</code>. Ktor takes precedence.</td></tr>
-    <tr><td>5 Testing</td><td>Kotest / JUnit 5 / MockK</td><td>Grep <code>build.gradle.kts</code>. Kotest suppresses JUnit 5. MockK shown alongside (different purpose).</td></tr>
-    <tr><td>6 Tooling</td><td>Detekt / ktlint</td><td>Grep <code>build.gradle.kts</code> for plugin references, or <code>.detekt.yml</code> / <code>detekt.yml</code> config file.</td></tr>
+    <tr><td>3 Framework</td><td>Kotlin Multiplatform / Android / Jetpack Compose</td><td>Plugin ids or catalog aliases in any build file (<code>org.jetbrains.kotlin.multiplatform</code>, <code>com.android.application</code>/<code>library</code>). Compose: <code>compose = true</code>, <code>androidx.compose</code> deps, or the Compose compiler plugin, in a build file or the catalog.</td></tr>
+    <tr><td>3 Framework</td><td>Ktor vX / Spring Boot vX</td><td><code>io.ktor</code> or <code>org.springframework.boot</code> in a build file or the catalog. Ktor takes precedence.</td></tr>
+    <tr><td>4 Add-ons</td><td>Koin / Arrow</td><td><code>io.insert-koin</code> / <code>io.arrow-kt</code> <code>arrow-core</code> in a build file or the catalog.</td></tr>
+    <tr><td>5 Testing</td><td>Kotest / JUnit 5 / MockK</td><td>Build files or catalog. Kotest suppresses JUnit 5. MockK shown alongside (different purpose).</td></tr>
+    <tr><td>6 Tooling</td><td>Detekt / ktlint</td><td>Plugin references in a build file or the catalog, or <code>.detekt.yml</code> / <code>detekt.yml</code> config file (Detekt).</td></tr>
+    <tr><td>6 Tooling</td><td>Exposed / kotlinx-serialization</td><td><code>org.jetbrains.exposed</code>; <code>kotlinx-serialization</code> or <code>plugin.serialization</code>.</td></tr>
   </tbody>
 </table>
 
@@ -1596,7 +1699,7 @@ flush "$_bar_gradient"</code></pre>
 <!-- ───────────────────────────────────────────────────────── DOTNET -->
 <div class="bar-card" id="bar-dotnet">
 <h3>.NET <code>bars/dotnet.sh</code></h3>
-<p>Renders for projects with <code>*.csproj</code>, <code>*.sln</code>, <code>global.json</code>, <code>Directory.Build.props</code>, or <code>Directory.Build.targets</code>.</p>
+<p>Renders for projects with <code>*.csproj</code>, <code>*.fsproj</code>, <code>*.sln</code>, <code>global.json</code>, <code>Directory.Build.props</code>, or <code>Directory.Build.targets</code>. Packages are read from the first <code>.csproj</code>, else the first <code>.fsproj</code>.</p>
 
 <div class="palette">
   <div class="swatch-row"><span class="swatch" style="background:#e8d9f5"></span><span>text #e8d9f5</span></div>
@@ -1609,12 +1712,18 @@ flush "$_bar_gradient"</code></pre>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
     <tr><td>1 Runtime</td><td>.NET vX.Y</td><td><code>global.json</code> sdk.version, then <code>dotnet --version</code> binary.</td></tr>
-    <tr><td>2 Target FW</td><td>net8.0 (etc.)</td><td><code>&lt;TargetFramework&gt;</code> from first <code>.csproj</code>.</td></tr>
-    <tr><td>3 Framework</td><td>Blazor / ASP.NET Core / MAUI</td><td>Grep <code>.csproj</code> for <code>Microsoft.AspNetCore.Components</code> / <code>Microsoft.AspNetCore</code> / <code>Microsoft.Maui</code>.</td></tr>
-    <tr><td>5 Testing</td><td>xUnit / NUnit / MSTest</td><td>Grep <code>.csproj</code> for <code>"xunit"</code> / <code>"NUnit"</code> / <code>"MSTest</code>.</td></tr>
-    <tr><td>6 Tooling</td><td>StyleCop</td><td>Grep <code>.csproj</code> for <code>StyleCop.Analyzers</code>.</td></tr>
-    <tr><td>6 Tooling</td><td>SonarAnalyzer</td><td>Grep <code>.csproj</code> for <code>SonarAnalyzer.CSharp</code>.</td></tr>
-    <tr><td>6 Tooling</td><td>EF Core</td><td>Grep <code>.csproj</code> for <code>Microsoft.EntityFrameworkCore</code>.</td></tr>
+    <tr><td>2 Target FW</td><td>net8.0 (etc.)</td><td><code>&lt;TargetFramework&gt;</code> from the project file.</td></tr>
+    <tr><td>1 Language</td><td>C# [LangVersion] / F# [LangVersion]</td><td>C# when a <code>.csproj</code> exists, F# when a <code>.fsproj</code> exists (both when both). Version from <code>&lt;LangVersion&gt;</code> in that project file. Rendered after the target framework.</td></tr>
+    <tr><td>3 Framework</td><td>Blazor / ASP.NET Core / MAUI</td><td>Grep the project file for <code>Microsoft.AspNetCore.Components</code> / <code>Microsoft.AspNetCore</code> / <code>Microsoft.Maui</code>. First match wins.</td></tr>
+    <tr><td>3 Framework</td><td>Avalonia vX / WPF / WinForms</td><td><code>Avalonia</code> package; <code>&lt;UseWPF&gt;true</code>; <code>&lt;UseWindowsForms&gt;true</code>.</td></tr>
+    <tr><td>3 Framework</td><td>.NET Aspire vX / Orleans vX</td><td><code>Aspire.Hosting</code>, <code>Aspire.AppHost.Sdk</code> or <code>&lt;IsAspireHost&gt;true</code>; <code>Microsoft.Orleans</code> packages.</td></tr>
+    <tr><td>4 Add-ons</td><td>gRPC / SignalR</td><td><code>Grpc.AspNetCore</code>; <code>Microsoft.AspNetCore.SignalR</code> or <code>.SignalR.Client</code>.</td></tr>
+    <tr><td>5 Testing</td><td>xUnit / NUnit / MSTest</td><td>Grep the project file for <code>"xunit"</code> / <code>"NUnit"</code> / <code>"MSTest</code>.</td></tr>
+    <tr><td>5 Testing</td><td>bUnit / FluentAssertions / Moq / NSubstitute / Testcontainers</td><td>Package references <code>bunit</code>, <code>FluentAssertions</code>, <code>Moq</code>, <code>NSubstitute</code>, <code>Testcontainers*</code>. All present are shown.</td></tr>
+    <tr><td>6 Tooling</td><td>StyleCop vX / SonarAnalyzer vX</td><td><code>StyleCop.Analyzers</code>; <code>SonarAnalyzer.CSharp</code>.</td></tr>
+    <tr><td>6 Tooling</td><td>FluentValidation / MediatR</td><td><code>FluentValidation</code> or <code>FluentValidation.AspNetCore</code>; <code>MediatR</code>.</td></tr>
+    <tr><td>6 Tooling</td><td>EF Core vX / Dapper</td><td><code>Microsoft.EntityFrameworkCore</code>; <code>Dapper</code>.</td></tr>
+    <tr><td>6 Tooling</td><td>Serilog</td><td><code>Serilog</code> package.</td></tr>
   </tbody>
 </table>
 
@@ -1636,6 +1745,13 @@ flush "$_bar_gradient"</code></pre>
       <div class="seg">
         <span class="seg-inner">
           <span style="color:#e8d9f5">net8.0</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#e8d9f5">C#</span>
+          <span style="color:#512BD4">&nbsp;12</span>
         </span>
         <span class="seg-sep">&#xE0B4;</span>
       </div>
@@ -1688,13 +1804,17 @@ flush "$_bar_gradient"</code></pre>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
     <tr><td>1 Runtime</td><td>Elixir vX.Y</td><td><code>elixir:</code> key in mix.exs, then <code>.tool-versions</code> (asdf/mise), then <code>.elixir-version</code>.</td></tr>
-    <tr><td>3 Framework</td><td>Phoenix vX</td><td>Grep mix.lock for <code>"phoenix"</code> key + version extraction.</td></tr>
+    <tr><td>1 Runtime</td><td>OTP X</td><td><code>erlang</code> line in <code>.tool-versions</code> (numeric versions only), else <code>erlang</code> in the <code>[tools]</code> table of <code>mise.toml</code> / <code>.mise.toml</code>.</td></tr>
+    <tr><td>3 Framework</td><td>Phoenix vX</td><td>Grep mix.lock for <code>"phoenix"</code> key + version extraction; falls back to <code>:phoenix</code> in mix.exs deps (no version).</td></tr>
+    <tr><td>3 Framework</td><td>Ash vX</td><td>mix.lock <code>"ash"</code> key.</td></tr>
+    <tr><td>3 Framework</td><td>Nerves [version]</td><td>mix.lock <code>"nerves"</code> key, else <code>{:nerves,</code> in mix.exs.</td></tr>
     <tr><td>4 Add-ons</td><td>LiveView vX</td><td>Grep mix.lock for <code>"phoenix_live_view"</code>.</td></tr>
     <tr><td>4 Add-ons</td><td>Ecto vX</td><td>Grep mix.lock for <code>"ecto_sql"</code>.</td></tr>
-    <tr><td>4 Add-ons</td><td>Oban vX</td><td>Grep mix.lock for <code>"oban"</code>.</td></tr>
+    <tr><td>4 Add-ons</td><td>Oban vX / Absinthe vX / Broadway vX / Req vX</td><td>mix.lock <code>"oban"</code>, <code>"absinthe"</code>, <code>"broadway"</code>, <code>"req"</code> keys.</td></tr>
     <tr><td>5 Testing</td><td>ExUnit</td><td>Presence of <code>test/</code> directory.</td></tr>
     <tr><td>6 Tooling</td><td>Credo vX</td><td>mix.lock <code>"credo"</code> key.</td></tr>
     <tr><td>6 Tooling</td><td>Dialyxir vX</td><td>mix.lock <code>"dialyxir"</code> key.</td></tr>
+    <tr><td>6 Tooling</td><td>Sobelow / Styler [version]</td><td>mix.lock <code>"sobelow"</code> / <code>"styler"</code> key, else <code>{:sobelow,</code> / <code>{:styler,</code> in mix.exs.</td></tr>
   </tbody>
 </table>
 
@@ -1710,6 +1830,14 @@ flush "$_bar_gradient"</code></pre>
           <span style="color:#a078d8">&#xF06D;</span>
           <span style="color:#e8d8f8">&nbsp;Elixir&nbsp;</span>
           <span style="color:#a078d8">v1.16</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#a078d8">&#xE7B1;</span>
+          <span style="color:#e8d8f8">&nbsp;OTP</span>
+          <span style="color:#a078d8">&nbsp;27</span>
         </span>
         <span class="seg-sep">&#xE0B4;</span>
       </div>
@@ -1780,12 +1908,16 @@ flush "$_bar_gradient"</code></pre>
 <table>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
-    <tr><td>1 Runtime</td><td>Dart vX.Y &lt;pkg-name&gt;</td><td>SDK version from <code>environment.sdk</code>; package name from <code>name:</code> in pubspec.yaml.</td></tr>
-    <tr><td>3 Framework</td><td>Flutter</td><td><code>sdk: flutter</code> in pubspec.yaml environment or dependency.</td></tr>
+    <tr><td>1 Runtime</td><td>Dart &gt;=X.Y.Z &lt;pkg-name&gt;</td><td>SDK constraint from <code>environment.sdk</code>; package name from <code>name:</code> in pubspec.yaml.</td></tr>
+    <tr><td>3 Framework</td><td>Flutter [version or channel]</td><td><code>sdk: flutter</code> in pubspec.yaml, or an FVM pin. Version (or channel, such as <code>stable</code>) from <code>.fvmrc</code> <code>flutter</code>, else legacy <code>.fvm/fvm_config.json</code> <code>flutterSdkVersion</code>.</td></tr>
+    <tr><td>2 Monorepo</td><td>Melos [version]</td><td><code>melos.yaml</code>, a <code>melos</code> dep, or a <code>melos:</code> key in pubspec.yaml. Rendered after Flutter.</td></tr>
+    <tr><td>4 Add-ons</td><td>Riverpod / BLoC / Provider</td><td>Dep keys in pubspec.yaml (first match: riverpod → bloc → provider).</td></tr>
+    <tr><td>4 Add-ons</td><td>Dio / go_router / get_it</td><td>Dep keys <code>dio</code>, <code>go_router</code>, <code>get_it</code> in pubspec.yaml. Versions from pubspec.lock, else the pubspec.yaml constraint.</td></tr>
     <tr><td>5 Testing</td><td>flutter_test / test</td><td>Presence as dep in pubspec.yaml. <code>flutter_test</code> suppresses <code>test</code>.</td></tr>
-    <tr><td>6 Tooling</td><td>very_good_analysis / flutter_lints / lints</td><td>Dep key in pubspec.yaml (priority order).</td></tr>
-    <tr><td>6 Tooling</td><td>Riverpod / BLoC / Provider</td><td>Dep keys in pubspec.yaml (first match: riverpod → bloc → provider).</td></tr>
-    <tr><td>6 Tooling</td><td>Dio</td><td>Dep key <code>dio</code> in pubspec.yaml.</td></tr>
+    <tr><td>5 Testing</td><td>Mocktail</td><td>Dep key <code>mocktail</code>.</td></tr>
+    <tr><td>6 Tooling</td><td>very_good_analysis / flutter_lints / lints</td><td>Dep key in pubspec.yaml (priority order, one shown).</td></tr>
+    <tr><td>6 Tooling</td><td>Freezed</td><td>Dep key <code>freezed_annotation</code> or <code>freezed</code>.</td></tr>
+    <tr><td>6 Tooling</td><td>Drift</td><td>Dep key <code>drift</code>.</td></tr>
   </tbody>
 </table>
 
@@ -1800,7 +1932,7 @@ flush "$_bar_gradient"</code></pre>
         <span class="seg-inner">
           <span style="color:#0175C2">&#xF219;</span>
           <span style="color:#c5e8ff">&nbsp;Dart&nbsp;</span>
-          <span style="color:#0175C2">v3.3&nbsp;</span>
+          <span style="color:#0175C2">&gt;=3.3.0&nbsp;</span>
           <span style="color:#c5e8ff">my_app</span>
         </span>
         <span class="seg-sep">&#xE0B4;</span>
@@ -1809,6 +1941,13 @@ flush "$_bar_gradient"</code></pre>
         <span class="seg-inner">
           <span style="color:#0175C2">&#xF10B;</span>
           <span style="color:#c5e8ff">&nbsp;Flutter</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#0175C2">&#xF129;</span>
+          <span style="color:#c5e8ff">&nbsp;Riverpod</span>
         </span>
         <span class="seg-sep">&#xE0B4;</span>
       </div>
@@ -1826,13 +1965,6 @@ flush "$_bar_gradient"</code></pre>
         </span>
         <span class="seg-sep">&#xE0B4;</span>
       </div>
-      <div class="seg">
-        <span class="seg-inner">
-          <span style="color:#0175C2">&#xF129;</span>
-          <span style="color:#c5e8ff">&nbsp;Riverpod</span>
-        </span>
-        <span class="seg-sep">&#xE0B4;</span>
-      </div>
     </div>
   </div>
 </div>
@@ -1841,7 +1973,7 @@ flush "$_bar_gradient"</code></pre>
 <!-- ───────────────────────────────────────────────────────── SHELL -->
 <div class="bar-card" id="bar-shell">
 <h3>Shell / Bash <code>bars/shell.sh</code></h3>
-<p>Renders when <code>*.sh</code> files exist at the project root. Also triggered via auto-detection by <code>.shellcheckrc</code>.</p>
+<p>Renders when <code>*.sh</code> files exist at the project root. Auto-detection triggers it via <code>.shellcheckrc</code>; the bar still needs a root <code>*.sh</code> file to render.</p>
 
 <div class="palette">
   <div class="swatch-row"><span class="swatch" style="background:#c8e8b0"></span><span>text #c8e8b0</span></div>
@@ -1853,9 +1985,11 @@ flush "$_bar_gradient"</code></pre>
 <table>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
-    <tr><td>1 Runtime</td><td>bash vX.Y (or target shell)</td><td>Target shell from <code>.shellcheckrc</code> <code>shell=</code> key (default: bash). Bash version from <code>$BASH_VERSION</code>.</td></tr>
+    <tr><td>1 Runtime</td><td>bash vX.Y (or target shell)</td><td>Target shell from <code>.shellcheckrc</code> <code>shell=</code> key (default: bash). Version from <code>$BASH_VERSION</code>.</td></tr>
     <tr><td>5 Testing</td><td>bats vX</td><td><code>bats</code> binary version, or any <code>*.bats</code> file found within 3 directory levels.</td></tr>
+    <tr><td>5 Testing</td><td>ShellSpec / bashunit / shUnit2</td><td>ShellSpec: <code>.shellspec</code> or <code>spec/*_spec.sh</code>. bashunit: <code>lib/bashunit</code> or <code>bashunit</code> binary. shUnit2: a <code>shunit2</code> file within 3 levels, or a root/<code>test/</code>/<code>tests/</code> script that sources it. No versions.</td></tr>
     <tr><td>6 Tooling</td><td>ShellCheck vX</td><td><code>shellcheck</code> binary.</td></tr>
+    <tr><td>6 Tooling</td><td>shfmt</td><td><code>shfmt</code> binary, or an <code>.editorconfig</code> that configures shell files (<code>shell_variant</code> or a <code>[*.sh]</code>-style section).</td></tr>
     <tr><td>6 Tooling</td><td>make</td><td><code>Makefile</code> presence at project root.</td></tr>
   </tbody>
 </table>
@@ -1893,6 +2027,13 @@ flush "$_bar_gradient"</code></pre>
       </div>
       <div class="seg">
         <span class="seg-inner">
+          <span style="color:#4eb144">&#xF00C;</span>
+          <span style="color:#c8e8b0">&nbsp;shfmt</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
           <span style="color:#4eb144">&#xF085;</span>
           <span style="color:#c8e8b0">&nbsp;make</span>
         </span>
@@ -1920,6 +2061,8 @@ flush "$_bar_gradient"</code></pre>
   <tbody>
     <tr><td>Branch</td><td>Current branch name</td><td>Warning color in detached HEAD state. Falls back to tag or short SHA.</td></tr>
     <tr><td>Worktree</td><td>Linked worktree name</td><td>Shown only when <code>.git</code> is a file (not a directory), indicating a linked worktree.</td></tr>
+    <tr><td>Operation</td><td>rebase N/M / am N/M / merge / cherry-pick / revert / bisect</td><td>Shown while an operation is in progress, read from marker files in the git dir (<code>rebase-merge/</code>, <code>rebase-apply/</code>, <code>MERGE_HEAD</code>, <code>CHERRY_PICK_HEAD</code>, <code>REVERT_HEAD</code>, <code>BISECT_LOG</code>); works in linked worktrees. Step N/M for rebase and am when readable. Warning state (qualifier in warning color, trailing ⚠).</td></tr>
+    <tr><td>Conflicts</td><td>N conflict(s)</td><td>Count of unmerged paths (porcelain codes DD, AU, UD, UA, DU, AA, UU). Hidden when zero. Danger state (qualifier in danger color, trailing 🛑).</td></tr>
     <tr><td>Changes</td><td>clean ✓ <em>or</em> +N -N</td><td>Always present. Counts changed files and line delta (tracked + untracked). Accent when clean, warning when dirty.</td></tr>
     <tr><td>Stash</td><td>N stash/stashes</td><td>Hidden when stash is empty.</td></tr>
     <tr><td>Ahead/behind</td><td>↑N ↓N</td><td>Hidden when no upstream or fully in sync. Behind count in warning color.</td></tr>
@@ -2016,6 +2159,48 @@ flush "$_bar_gradient"</code></pre>
 <div class="term" style="margin-top:8px">
   <div class="term-bar">
     <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
+    <span>my-project</span><span>rebase with conflicts</span>
+  </div>
+  <div class="term-body">
+    <div class="statusline" data-gradient='["#1a0c08","#2e1610"]'>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#f05033">&#xE0A0;</span>
+          <span style="color:#f0ddd8">&nbsp;feature/new-ui</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#f05033">&#xF071;</span>
+          <span style="color:#f0ddd8">&nbsp;rebase&nbsp;</span>
+          <span style="color:#f4a261">3/7&nbsp;⚠</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#f05033">&#xF00D;</span>
+          <span style="color:#f0ddd8">&nbsp;2&nbsp;</span>
+          <span style="color:#e05a4e">conflicts&nbsp;🛑</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#f05033">&#xF044;</span>
+          <span style="color:#f0ddd8">&nbsp;+12&nbsp;</span>
+          <span style="color:#f05033">-4</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="term" style="margin-top:8px">
+  <div class="term-bar">
+    <span class="dot dot-r"></span><span class="dot dot-y"></span><span class="dot dot-g"></span>
     <span>my-project</span><span>GitHub remote · gh detected</span>
   </div>
   <div class="term-body">
@@ -2067,7 +2252,7 @@ flush "$_bar_gradient"</code></pre>
 <!-- ───────────────────────────────────────────────────────── SALESFORCE -->
 <div class="bar-card" id="bar-salesforce">
 <h3>Salesforce <code>bars/salesforce.sh</code></h3>
-<p>Renders for projects with <code>sfdx-project.json</code>. No testing framework detection (Apex testing runs server-side; no client-side framework to detect).</p>
+<p>Renders for projects with <code>sfdx-project.json</code>. Testing covers LWC Jest only: Apex tests run on-platform and cannot be detected from project files.</p>
 
 <div class="palette">
   <div class="swatch-row"><span class="swatch" style="background:#c7e0f4"></span><span>text #c7e0f4</span></div>
@@ -2080,12 +2265,15 @@ flush "$_bar_gradient"</code></pre>
   <thead><tr><th>Segment</th><th>Content</th><th>Detection</th></tr></thead>
   <tbody>
     <tr><td>1 Runtime</td><td>Salesforce vX.Y</td><td>SF CLI version from <code>sf --version</code>.</td></tr>
-    <tr><td>2 Target org</td><td>Org alias [sandbox]</td><td><code>.sf/config.json</code> → <code>.sfdx/sfdx-config.json</code> → <code>~/.sf/config.json</code>. Sandbox flag when <code>sfdcLoginUrl</code> contains <code>test.salesforce.com</code>.</td></tr>
-    <tr><td>3 Username</td><td>user@org.salesforce.com</td><td>Alias resolved via <code>~/.sf/alias.json</code> or <code>~/.sfdx/{alias}.json</code>. Hidden when username equals alias.</td></tr>
+    <tr><td>2 Target org</td><td>Org alias [sandbox]</td><td><code>.sf/config.json</code> → <code>.sfdx/sfdx-config.json</code> → <code>~/.sf/config.json</code>. Sandbox flag when <code>sfdcLoginUrl</code> contains <code>test.salesforce.com</code>, or the org's auth file says <code>isSandbox</code>.</td></tr>
+    <tr><td>3 Username</td><td>user@org.salesforce.com</td><td>Alias resolved via <code>~/.sf/alias.json</code>, <code>~/.sfdx/alias.json</code>, or <code>~/.sfdx/{alias}.json</code>. Hidden when username equals alias.</td></tr>
     <tr><td>4 API version</td><td>API vXX</td><td><code>sourceApiVersion</code> from <code>sfdx-project.json</code>.</td></tr>
     <tr><td>5 Namespace</td><td>ns:&lt;ns&gt;</td><td><code>namespace</code> from <code>sfdx-project.json</code>. Hidden when not set.</td></tr>
-    <tr><td>6 Tooling</td><td>PMD</td><td><code>.pmdrc</code> or <code>pmd</code> binary.</td></tr>
+    <tr><td>5 Testing</td><td>Jest (LWC)</td><td><code>@salesforce/sfdx-lwc-jest</code> dep in package.json.</td></tr>
+    <tr><td>6 Tooling</td><td>Code Analyzer</td><td><code>code-analyzer.yml</code> / <code>code-analyzer.yaml</code>, or <code>@salesforce/plugin-code-analyzer</code>, <code>@salesforce/sfdx-scanner</code> or <code>sfdx-scanner</code> dep in package.json.</td></tr>
+    <tr><td>6 Tooling</td><td>PMD</td><td><code>.pmdrc</code>, <code>pmd</code> binary, or <code>code-analyzer.yml</code>.</td></tr>
     <tr><td>6 Tooling</td><td>ESLint (LWC)</td><td><code>@salesforce/eslint-config-lwc</code> dep in package.json.</td></tr>
+    <tr><td>6 Tooling</td><td>Prettier Apex</td><td><code>prettier-plugin-apex</code> dep in package.json.</td></tr>
   </tbody>
 </table>
 
@@ -2124,6 +2312,20 @@ flush "$_bar_gradient"</code></pre>
           <span style="color:#1B96FF">&#xF121;</span>
           <span style="color:#c7e0f4">&nbsp;API&nbsp;</span>
           <span style="color:#1B96FF">v59.0</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#1B96FF">&#xF0C3;</span>
+          <span style="color:#c7e0f4">&nbsp;Jest (LWC)</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#1B96FF">&#xF00C;</span>
+          <span style="color:#c7e0f4">&nbsp;Code Analyzer</span>
         </span>
         <span class="seg-sep">&#xE0B4;</span>
       </div>
@@ -2198,7 +2400,7 @@ flush "$_bar_gradient"</code></pre>
 <!-- ───────────────────────────────────────────────────────── LINEAR -->
 <div class="bar-card" id="bar-linear">
 <h3>Linear <code>bars/linear.sh</code></h3>
-<p>Linear project management — cycle progress and issue counts. Not auto-detected; must be explicitly configured with an API key and team identifier. Calls the Linear GraphQL API and caches the result.</p>
+<p>Linear project management — the issue of the current branch, cycle progress and issue counts. Not auto-detected; must be explicitly configured with an API key and team identifier. Calls the Linear GraphQL API and caches the result.</p>
 
 <div class="callout">
   Requires a <strong>Personal API key</strong> (Linear → Settings → API → Personal API keys) and the short <strong>team key</strong> visible in your workspace URL (e.g. <code>ENG</code>, <code>MOBILE</code>). Set <code>refresh_minutes</code> to control how often the API is called (recommended: 15).
@@ -2215,6 +2417,7 @@ flush "$_bar_gradient"</code></pre>
   <thead><tr><th>Segment</th><th>Default?</th><th>Content</th><th>Notes</th></tr></thead>
   <tbody>
     <tr><td><code>label</code></td><td>Yes</td><td>Bar identity — "&#x25C8; Linear · ENG" (icon + label + team key with bullet separator)</td><td>Always rendered; shows team key from config inline.</td></tr>
+    <tr><td><code>branch_issue</code></td><td>Yes</td><td>The issue named in the current git branch, with its state — "ENG-123 · In Progress"</td><td>Matches an identifier of the configured team in the branch name, case-insensitive (<code>feat/ENG-123-foo</code>, <code>eng-123-foo</code>), and fetches it in the same API request. Hidden when the branch names no issue or the issue is not found. The issue number joins the cache key, so a branch switch refetches.</td></tr>
     <tr><td><code>team</code></td><td>No (opt-in)</td><td>Team display name from API (e.g. Bottomline Engineering)</td><td>Hidden when API returns no name.</td></tr>
     <tr><td><code>cycle</code></td><td>Yes</td><td>Cycle name · done/total</td><td>Hidden when no active cycle.</td></tr>
     <tr><td><code>in_progress</code></td><td>Yes</td><td>Count of in-progress issues in the active cycle, labelled "wip"</td><td>Hidden when count is zero. Falls back to all in-progress issues when no active cycle exists.</td></tr>
@@ -2258,6 +2461,15 @@ flush "$_bar_gradient"</code></pre>
           <span style="color:#e2e2f0">&nbsp;Linear</span>
           <span style="color:#5E6AD2">&nbsp;·&nbsp;</span>
           <span style="color:#5E6AD2">ENG</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
+          <span style="color:#5E6AD2">&#xF126;</span>
+          <span style="color:#e2e2f0">&nbsp;ENG-123</span>
+          <span style="color:#5E6AD2">&nbsp;·&nbsp;</span>
+          <span style="color:#5E6AD2">In Progress</span>
         </span>
         <span class="seg-sep">&#xE0B4;</span>
       </div>
