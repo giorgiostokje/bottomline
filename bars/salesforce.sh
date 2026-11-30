@@ -89,7 +89,6 @@ fi
 has_pmd=false
 bl_config_file .pmdrc && has_pmd=true
 ! $has_pmd && command -v pmd > /dev/null 2>&1 && has_pmd=true
-! $has_pmd && bl_config_file code-analyzer.yml && has_pmd=true
 
 # ── package.json dependencies (ESLint LWC, LWC Jest, Prettier Apex, Code Analyzer)
 has_lwc_eslint=false has_lwc_jest=false has_prettier_apex=false has_code_analyzer=false
@@ -111,6 +110,8 @@ fi
 # ── Salesforce Code Analyzer (wraps PMD, ESLint and others) ─────────────────
 # Config file or package.json dependency (above).
 bl_config_file code-analyzer.yml code-analyzer.yaml && has_code_analyzer=true
+# Layering: Code Analyzer wraps PMD → show Code Analyzer only
+$has_code_analyzer && has_pmd=false
 
 # ── Segments ──────────────────────────────────────────────────────────────────
 # Slot 5 (testing): LWC Jest from package.json. Apex tests run on-platform

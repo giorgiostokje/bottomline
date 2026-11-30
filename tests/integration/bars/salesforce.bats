@@ -176,11 +176,20 @@ EOF
   [[ "$BAR_OUTPUT" == *"PMD"* ]] || false
 }
 
-@test "salesforce: PMD detected from code-analyzer.yml (Salesforce Code Analyzer)" {
+@test "salesforce: code-analyzer.yml shows Code Analyzer, not PMD (Code Analyzer wraps PMD)" {
   _minimal_sfdx_json
   touch "$FAKE_PROJ/code-analyzer.yml"
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"PMD"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Code Analyzer"* ]] || false
+  [[ "$BAR_OUTPUT" != *"PMD"* ]] || false
+}
+
+@test "salesforce: Code Analyzer suppresses PMD from .pmdrc" {
+  _minimal_sfdx_json
+  touch "$FAKE_PROJ/.pmdrc" "$FAKE_PROJ/code-analyzer.yml"
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Code Analyzer"* ]] || false
+  [[ "$BAR_OUTPUT" != *"PMD"* ]] || false
 }
 
 @test "salesforce: ESLint LWC detected from package.json" {
@@ -292,15 +301,16 @@ _sf_package_json() {
   _sf_package_json @salesforce/sfdx-lwc-jest @salesforce/eslint-config-lwc \
     prettier-plugin-apex @salesforce/plugin-code-analyzer
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"API"*"Jest (LWC)"*"Code Analyzer"*"PMD"*"ESLint (LWC)"*"Prettier Apex"* ]] || false
+  [[ "$BAR_OUTPUT" == *"API"*"Jest (LWC)"*"Code Analyzer"*"ESLint (LWC)"*"Prettier Apex"* ]] || false
+  [[ "$BAR_OUTPUT" != *"PMD"* ]] || false
 }
 
 # ── BOTTOMLINE_SIGNAL_DIR: config file beside a manifest in a subdirectory ───
 
-@test "salesforce: PMD detected from code-analyzer.yml in the SIGNAL_DIR subdirectory" {
+@test "salesforce: Code Analyzer detected from code-analyzer.yml in the SIGNAL_DIR subdirectory" {
   mkdir -p "$FAKE_PROJ/sf"
   printf '{"packageDirectories":[{"path":"force-app","default":true}],"sourceApiVersion":"60.0"}\n' > "$FAKE_PROJ/sf/sfdx-project.json"
   touch "$FAKE_PROJ/sf/code-analyzer.yml"
   bar_run salesforce "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/sf"
-  [[ "$BAR_OUTPUT" == *"PMD"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Code Analyzer"* ]] || false
 }
