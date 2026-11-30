@@ -26,6 +26,14 @@ teardown() { teardown_fake_proj; }
   [[ "$BAR_OUTPUT" != *" React"* ]] || false
 }
 
+@test "javascript: TypeScript renders in the runtime slot, before package manager and frameworks" {
+  printf '{"dependencies":{"react":"^18.0.0"},"devDependencies":{"typescript":"^5.0.0"}}\n' > "$FAKE_PROJ/package.json"
+  printf '20\n' > "$FAKE_PROJ/.nvmrc"
+  touch "$FAKE_PROJ/package-lock.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Node"*"TypeScript"*"npm"*"React"* ]] || false
+}
+
 @test "javascript: renders TypeScript" {
   printf '{"devDependencies":{"typescript":"^5.0.0"}}\n' > "$FAKE_PROJ/package.json"
   bar_run javascript "$FAKE_PROJ"

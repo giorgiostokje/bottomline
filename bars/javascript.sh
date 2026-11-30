@@ -200,6 +200,7 @@ js_seg() {
 [[ -n "$node_version" ]] && bl_seg "$IC_NODE" Node "$node_version"
 $has_bun  && bl_seg "$IC_BUN" Bun "$bun_version"
 $has_deno && bl_seg "$IC_DENO" Deno
+$has_ts   && js_seg "$IC_TS" "TypeScript" "typescript"
 
 # Slot 2: Package manager, then monorepo tools
 [[ -n "$pkg_mgr" ]] && bl_seg "$IC_PKG" "$pkg_mgr"
@@ -246,9 +247,6 @@ $has_koa      && js_seg "$IC_WEB"      "Koa"      "koa"
 ( $has_vite && ! $has_nuxt && ! $has_sveltekit && ! $has_astro \
     && ! $has_react_router && ! $has_tanstack_start && ! $has_qwik ) \
   && js_seg "$IC_VITE" "Vite" "vite"
-
-# ── Language ──────────────────────────────────────────────────────────────────
-$has_ts && js_seg "$IC_TS" "TypeScript" "typescript"
 
 # ── Add-ons ──────────────────────────────────────────────────────────────────
 $has_shadcn        && bl_seg "$IC_CSS" "shadcn/ui"
