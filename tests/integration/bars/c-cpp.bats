@@ -346,3 +346,26 @@ CMAKE
   [[ "$BAR_OUTPUT" == *"Bazel"* ]] || false
   [[ "$BAR_OUTPUT" != *"Qt"* ]] || false
 }
+
+# ── Fix round 4 ───────────────────────────────────────────────────────────────
+
+@test "c-cpp: a JS Bazel repo with C files only in node_modules does not render" {
+  touch "$FAKE_PROJ/MODULE.bazel"
+  printf 'js_library(name = "a")\n' > "$FAKE_PROJ/BUILD.bazel"
+  mkdir -p "$FAKE_PROJ/node_modules/pkg" "$FAKE_PROJ/vendor/lib" "$FAKE_PROJ/third_party/z" "$FAKE_PROJ/bazel-out/k8"
+  touch "$FAKE_PROJ/node_modules/pkg/x.c" "$FAKE_PROJ/vendor/lib/y.cc" \
+        "$FAKE_PROJ/third_party/z/z.cpp" "$FAKE_PROJ/bazel-out/k8/o.c"
+  bar_run c-cpp "$FAKE_PROJ"
+  stripped=$(printf '%s' "$BAR_OUTPUT" | tr -d ' \n|')
+  [ -z "$stripped" ]
+}
+
+@test "c-cpp: renders .clang-format from the project root (SIGNAL_DIR subdirectory)" {
+  mkdir -p "$FAKE_PROJ/native"
+  printf 'cmake_minimum_required(VERSION 3.20)\nproject(app CXX)\n' > "$FAKE_PROJ/native/CMakeLists.txt"
+  printf 'BasedOnStyle: LLVM\n' > "$FAKE_PROJ/.clang-format"
+  printf 'Checks: "*"\n' > "$FAKE_PROJ/.clang-tidy"
+  bar_run c-cpp "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/native"
+  [[ "$BAR_OUTPUT" == *"clang-format"* ]] || false
+  [[ "$BAR_OUTPUT" == *"clang-tidy"* ]] || false
+}

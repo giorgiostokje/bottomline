@@ -39,8 +39,10 @@ if (( ${#bazel_files[@]} > 0 )); then
   done
   if grep -qE 'rules_cc|cc_(library|binary|test)' "${bazel_files[@]}" 2>/dev/null; then
     has_bazel=true
-  elif find "$SIGNAL_DIR" -maxdepth 3 -type f \( -name '*.cc' -o -name '*.cpp' -o -name '*.cxx' -o -name '*.c' \) \
-         -not -path '*/bazel-*' 2>/dev/null | grep -q .; then
+  elif find "$SIGNAL_DIR" -mindepth 1 -maxdepth 3 \
+         \( -name node_modules -o -name vendor -o -name third_party -o -name .git -o -name 'bazel-*' \) -prune \
+         -o -type f \( -name '*.cc' -o -name '*.cpp' -o -name '*.cxx' -o -name '*.c' \) -print 2>/dev/null \
+         | grep -q .; then
     has_bazel=true
   fi
 fi
@@ -204,15 +206,15 @@ fi
 
 # ── Slot 6: Tooling ───────────────────────────────────────────────────────────
 has_clangtidy=false has_cppcheck=false has_clangformat=false
-[[ -f "$SIGNAL_DIR/.clang-tidy" ]] && has_clangtidy=true
+bl_config_file .clang-tidy && has_clangtidy=true
 if ! $has_clangtidy && $has_cmake && [[ -f "$SIGNAL_DIR/CMakeLists.txt" ]]; then
   grep -qi 'find_program.*CLANG_TIDY\|clang.tidy' "$SIGNAL_DIR/CMakeLists.txt" 2>/dev/null && has_clangtidy=true
 fi
 if $has_cmake && [[ -f "$SIGNAL_DIR/CMakeLists.txt" ]]; then
   grep -qi 'cppcheck' "$SIGNAL_DIR/CMakeLists.txt" 2>/dev/null && has_cppcheck=true
 fi
-[[ -f "$SIGNAL_DIR/.cppcheck" ]] && has_cppcheck=true
-[[ -f "$SIGNAL_DIR/.clang-format" ]] && has_clangformat=true
+bl_config_file .cppcheck && has_cppcheck=true
+bl_config_file .clang-format && has_clangformat=true
 
 has_nlohmann_json=false
 has_spdlog=false
