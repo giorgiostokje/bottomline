@@ -163,3 +163,109 @@ teardown() { teardown_fake_proj; }
   al_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo "Alembic" | head -1 | cut -d: -f1)
   [ "$al_pos" -gt "$sa_pos" ]
 }
+
+@test "python: renders Django REST Framework when djangorestframework in requirements" {
+  printf 'Django>=5.0\ndjangorestframework==3.15.1\n' > "$FAKE_PROJ/requirements.txt"
+  bar_run python "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Django REST Framework v3.15.1"* ]] || false
+}
+
+@test "python: renders Django Ninja when django-ninja in dependencies" {
+  printf '[project]\nname = "x"\ndependencies = ["django", "django-ninja"]\n' > "$FAKE_PROJ/pyproject.toml"
+  bar_run python "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Django Ninja"* ]] || false
+}
+
+@test "python: Django REST Framework appears after Django (slot 4 after slot 3)" {
+  printf 'Django>=5.0\ndjangorestframework>=3.15\n' > "$FAKE_PROJ/requirements.txt"
+  bar_run python "$FAKE_PROJ"
+  dj_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo "Django" | head -1 | cut -d: -f1)
+  drf_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo "Django REST" | head -1 | cut -d: -f1)
+  [ "$drf_pos" -gt "$dj_pos" ]
+}
+
+@test "python: renders pyright when in dependencies" {
+  printf '[project]\nname = "x"\ndependencies = ["pyright"]\n' > "$FAKE_PROJ/pyproject.toml"
+  bar_run python "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"pyright"* ]] || false
+}
+
+@test "python: renders pyright when pyrightconfig.json exists" {
+  printf '[project]\nname = "x"\n' > "$FAKE_PROJ/pyproject.toml"
+  printf '{}\n' > "$FAKE_PROJ/pyrightconfig.json"
+  bar_run python "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"pyright"* ]] || false
+}
+
+@test "python: renders pyright when [tool.pyright] in pyproject.toml" {
+  printf '[project]\nname = "x"\n[tool.pyright]\nstrict = ["src"]\n' > "$FAKE_PROJ/pyproject.toml"
+  bar_run python "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"pyright"* ]] || false
+}
+
+@test "python: renders basedpyright (not pyright) when [tool.basedpyright] in pyproject.toml" {
+  printf '[project]\nname = "x"\n[tool.basedpyright]\n' > "$FAKE_PROJ/pyproject.toml"
+  bar_run python "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"basedpyright"* ]] || false
+  stripped=$(printf '%s' "$BAR_OUTPUT" | sed 's/basedpyright//g')
+  [[ "$stripped" != *"pyright"* ]] || false
+}
+
+@test "python: pyright appears after mypy (static analysis order)" {
+  printf '[project]\nname = "x"\ndependencies = ["pyright", "mypy"]\n' > "$FAKE_PROJ/pyproject.toml"
+  bar_run python "$FAKE_PROJ"
+  my_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo "mypy" | head -1 | cut -d: -f1)
+  pr_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo "pyright" | head -1 | cut -d: -f1)
+  [ -n "$my_pos" ]
+  [ -n "$pr_pos" ]
+  [ "$pr_pos" -gt "$my_pos" ]
+}
+
+@test "python: renders flake8 when in dependencies without ruff" {
+  printf '[project]\nname = "x"\ndependencies = ["flake8"]\n' > "$FAKE_PROJ/pyproject.toml"
+  bar_run python "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"flake8"* ]] || false
+}
+
+@test "python: renders flake8 when .flake8 exists" {
+  printf '[project]\nname = "x"\n' > "$FAKE_PROJ/pyproject.toml"
+  printf '[flake8]\nmax-line-length = 100\n' > "$FAKE_PROJ/.flake8"
+  bar_run python "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"flake8"* ]] || false
+}
+
+@test "python: renders flake8 when setup.cfg has [flake8]" {
+  printf '[project]\nname = "x"\n' > "$FAKE_PROJ/pyproject.toml"
+  printf '[metadata]\nname = x\n[flake8]\nmax-line-length = 100\n' > "$FAKE_PROJ/setup.cfg"
+  bar_run python "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"flake8"* ]] || false
+}
+
+@test "python: renders pylint when in dependencies without ruff" {
+  printf '[project]\nname = "x"\ndependencies = ["pylint"]\n' > "$FAKE_PROJ/pyproject.toml"
+  bar_run python "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"pylint"* ]] || false
+}
+
+@test "python: renders pylint when .pylintrc exists" {
+  printf '[project]\nname = "x"\n' > "$FAKE_PROJ/pyproject.toml"
+  printf '[MAIN]\n' > "$FAKE_PROJ/.pylintrc"
+  bar_run python "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"pylint"* ]] || false
+}
+
+@test "python: renders pylint when [tool.pylint.*] in pyproject.toml" {
+  printf '[project]\nname = "x"\n[tool.pylint.main]\njobs = 0\n' > "$FAKE_PROJ/pyproject.toml"
+  bar_run python "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"pylint"* ]] || false
+}
+
+@test "python: suppresses flake8 and pylint when ruff is present" {
+  printf '[project]\nname = "x"\ndependencies = ["flake8", "pylint", "ruff"]\n' > "$FAKE_PROJ/pyproject.toml"
+  printf '[flake8]\n' > "$FAKE_PROJ/.flake8"
+  printf '[MAIN]\n' > "$FAKE_PROJ/.pylintrc"
+  bar_run python "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"ruff"* ]] || false
+  [[ "$BAR_OUTPUT" != *"flake8"* ]] || false
+  [[ "$BAR_OUTPUT" != *"pylint"* ]] || false
+}

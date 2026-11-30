@@ -128,6 +128,15 @@ has_httpx=false
 printf '%s' "$_all_deps" | grep -qiE '(^|[^a-z])pydantic([^a-z]|$)' && has_pydantic=true
 printf '%s' "$_all_deps" | grep -qiE '(^|[^a-z])httpx([^a-z]|$)' && has_httpx=true
 
+has_drf=false has_ninja=false
+drf_version='' ninja_version=''
+if $has_django; then
+  printf '%s' "$_all_deps" | grep -qiE '(^|[^a-z])djangorestframework([^a-z]|$)' && has_drf=true
+  printf '%s' "$_all_deps" | grep -qiE '(^|[^a-z])django[-_]ninja([^a-z]|$)' && has_ninja=true
+fi
+$has_drf   && drf_version=$(pkg_version "djangorestframework")
+$has_ninja && ninja_version=$(pkg_version "django-ninja")
+
 # ── Detect testing + tooling ──────────────────────────────────────────────────
 # Single combined source for lockfile-driven deps: poetry.lock | pdm.lock | uv.lock | requirements.txt | pyproject.toml
 _deps_file=''
@@ -143,6 +152,10 @@ has_mypy=false
 has_black=false
 has_isort=false
 has_alembic=false
+has_flake8=false
+has_pylint=false
+has_pyright=false
+has_basedpyright=false
 
 if [[ -n "$_deps_file" ]]; then
   grep -Eqi '(^|[^a-z])pytest([^a-z]|$)' "$_deps_file" 2>/dev/null && has_pytest=true
@@ -153,6 +166,10 @@ if [[ -n "$_deps_file" ]]; then
   grep -Eqi '(^|[^a-z])black([^a-z]|$)' "$_deps_file" 2>/dev/null && has_black=true
   grep -Eqi '(^|[^a-z])isort([^a-z]|$)' "$_deps_file" 2>/dev/null && has_isort=true
   grep -Eqi '(^|[^a-z])alembic([^a-z]|$)' "$_deps_file" 2>/dev/null && has_alembic=true
+  grep -Eqi '(^|[^a-z0-9])flake8([^a-z0-9]|$)' "$_deps_file" 2>/dev/null && has_flake8=true
+  grep -Eqi '(^|[^a-z])pylint([^a-z]|$)' "$_deps_file" 2>/dev/null && has_pylint=true
+  grep -Eqi '(^|[^a-z])pyright([^a-z]|$)' "$_deps_file" 2>/dev/null && has_pyright=true
+  grep -Eqi '(^|[^a-z])basedpyright([^a-z]|$)' "$_deps_file" 2>/dev/null && has_basedpyright=true
 fi
 
 # Config-file fallbacks
@@ -161,11 +178,22 @@ fi
 [[ -f "$SIGNAL_DIR/mypy.ini" || -f "$SIGNAL_DIR/.mypy.ini" ]] && has_mypy=true
 ! $has_black && $has_pyproject && grep -q '^\[tool\.black\]' "$SIGNAL_DIR/pyproject.toml" 2>/dev/null && has_black=true
 ! $has_isort && $has_pyproject && grep -q '^\[tool\.isort\]' "$SIGNAL_DIR/pyproject.toml" 2>/dev/null && has_isort=true
+[[ -f "$SIGNAL_DIR/.flake8" ]] && has_flake8=true
+! $has_flake8 && [[ -f "$SIGNAL_DIR/setup.cfg" ]] && grep -q '^\[flake8\]' "$SIGNAL_DIR/setup.cfg" 2>/dev/null && has_flake8=true
+[[ -f "$SIGNAL_DIR/.pylintrc" || -f "$SIGNAL_DIR/pylintrc" ]] && has_pylint=true
+! $has_pylint && $has_pyproject && grep -q '^\[tool\.pylint' "$SIGNAL_DIR/pyproject.toml" 2>/dev/null && has_pylint=true
+[[ -f "$SIGNAL_DIR/pyrightconfig.json" ]] && has_pyright=true
+! $has_pyright && $has_pyproject && grep -q '^\[tool\.pyright\]' "$SIGNAL_DIR/pyproject.toml" 2>/dev/null && has_pyright=true
+! $has_basedpyright && $has_pyproject && grep -q '^\[tool\.basedpyright\]' "$SIGNAL_DIR/pyproject.toml" 2>/dev/null && has_basedpyright=true
 
 # SQLAlchemy is suppressed when Django is present (Django ORM is the primary)
 [[ -n "${django_version:-}" ]] && has_sqlalchemy=false
 # isort is suppressed when ruff is present (ruff handles import sorting)
 $has_ruff && has_isort=false
+# flake8 and pylint are suppressed when ruff is present (ruff replaces both linters)
+$has_ruff && has_flake8=false && has_pylint=false
+# basedpyright is a pyright fork with the same job: show basedpyright only
+$has_basedpyright && has_pyright=false
 unset _df _deps_file
 
 # ── Version detection for testing + tooling ───────────────────────────────────
@@ -177,6 +205,10 @@ mypy_version=''
 black_version=''
 isort_version=''
 alembic_version=''
+flake8_version=''
+pylint_version=''
+pyright_version=''
+basedpyright_version=''
 $has_pytest     && pytest_version=$(pkg_version "pytest")
 $has_celery     && celery_version=$(pkg_version "celery")
 $has_sqlalchemy && sqlalchemy_version=$(pkg_version "sqlalchemy")
@@ -185,6 +217,10 @@ $has_mypy       && mypy_version=$(pkg_version "mypy")
 $has_black      && black_version=$(pkg_version "black")
 $has_isort      && isort_version=$(pkg_version "isort")
 $has_alembic    && alembic_version=$(pkg_version "alembic")
+$has_flake8     && flake8_version=$(pkg_version "flake8")
+$has_pylint     && pylint_version=$(pkg_version "pylint")
+$has_pyright    && pyright_version=$(pkg_version "pyright")
+$has_basedpyright && basedpyright_version=$(pkg_version "basedpyright")
 
 # ── Python runtime ────────────────────────────────────────────────────────────
 python_seg="${FG_ACCENT}${IC_PYTHON} ${FG_TEXT}Python"
@@ -200,15 +236,21 @@ $has_flask   && bl_version_seg "$IC_FLASK"   Flask   "$flask_version"
 # Slot 4: Add-ons
 $has_pydantic && bl_seg "$IC_TYPE" Pydantic
 $has_httpx    && bl_seg "$IC_WEB"  HTTPX
+$has_drf      && bl_seg "$IC_WEB"  "Django REST Framework" "$drf_version"
+$has_ninja    && bl_seg "$IC_WEB"  "Django Ninja" "$ninja_version"
 
 # Slot 5: Testing
 $has_pytest && bl_version_seg "$IC_TEST" pytest "$pytest_version"
 
-# Slot 6: Tooling (order: ruff → black → isort → mypy → Celery → SQLAlchemy → Alembic)
+# Slot 6: Tooling (order: ruff → black → isort → flake8 → pylint → mypy → pyright → Celery → SQLAlchemy → Alembic)
 $has_ruff       && bl_version_seg "$IC_LINT" ruff        "$ruff_version"
 $has_black      && bl_version_seg "$IC_LINT" black       "$black_version"
 $has_isort      && bl_version_seg "$IC_LINT" isort       "$isort_version"
+$has_flake8     && bl_version_seg "$IC_LINT" flake8      "$flake8_version"
+$has_pylint     && bl_version_seg "$IC_LINT" pylint      "$pylint_version"
 $has_mypy       && bl_version_seg "$IC_TYPE" mypy        "$mypy_version"
+$has_pyright    && bl_version_seg "$IC_TYPE" pyright     "$pyright_version"
+$has_basedpyright && bl_version_seg "$IC_TYPE" basedpyright "$basedpyright_version"
 $has_celery     && bl_version_seg "$IC_QUEUE" Celery     "$celery_version"
 $has_sqlalchemy && bl_version_seg "$IC_DB"   SQLAlchemy  "$sqlalchemy_version"
 $has_alembic    && bl_version_seg "$IC_DB"   Alembic     "$alembic_version"
