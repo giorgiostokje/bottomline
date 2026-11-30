@@ -397,7 +397,7 @@ By default, Bottomline only looks for signal files at the project root. To detec
 
 `search_depth` is the maximum number of subdirectory levels to search (default: `0` = root only). Heavy directories (`.git`, `node_modules`, `vendor`, `.build`, `target`, `Pods`, `DerivedData`, `dist`, `build`, `.venv`) are always pruned regardless of depth.
 
-When multiple signal files are found at different depths, the shallowest (then lexically first) match wins and its containing directory is used as the bar's manifest root. One bar per language is rendered (multi-match is a planned follow-up).
+When multiple signal files are found at different depths, the shallowest (then lexically first) match wins and its containing directory is used as the bar's manifest root. One bar per language is rendered (multi-match is a planned follow-up). Every language bar honours that root, `lua` and `shell` included. Tool config files (linters, formatters, `turbo.json`, `melos.yaml`, …) are looked up beside the manifest first, then at the project root.
 
 #### Registered signal files
 
@@ -431,7 +431,7 @@ Runtimes (Node, Bun, Deno), package manager, monorepo tools (Turborepo, Nx), the
 
 #### `shell` — Shell / Bash ecosystem
 
-**Signal:** `.shellcheckrc` (the bar renders only when a `.sh` file exists at the project root)
+**Signal:** `.shellcheckrc` (the bar renders only when a `.sh` file exists at the project root, or in the subdirectory that auto-detection found)
 
 Target shell (reads `shell=` from `.shellcheckrc`; defaults to `bash`), running Bash version, testing (bats, ShellSpec, bashunit, shUnit2), ShellCheck version when on `PATH`, shfmt, make. Built-in palette: green tones.
 
