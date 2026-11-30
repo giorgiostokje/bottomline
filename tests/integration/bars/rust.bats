@@ -107,3 +107,82 @@ teardown() { teardown_fake_proj; }
   s_pos=$(printf '%s' "$BAR_OUTPUT" | awk '{print index($0,"SeaORM")}')
   (( d_pos < s_pos ))
 }
+
+@test "rust: shows Tokio version from Cargo.lock" {
+  printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\ntokio = "1"\n' > "$FAKE_PROJ/Cargo.toml"
+  printf '[[package]]\nname = "tokio"\nversion = "1.41.0"\n' > "$FAKE_PROJ/Cargo.lock"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Tokio v1.41.0"* ]] || false
+}
+
+# ── Toolchain channel (slot 1) ───────────────────────────────────────────────
+
+@test "rust: shows toolchain channel from rust-toolchain.toml" {
+  printf '[package]\nname="x"\nedition="2021"\n' > "$FAKE_PROJ/Cargo.toml"
+  printf '[toolchain]\nchannel = "nightly"\n' > "$FAKE_PROJ/rust-toolchain.toml"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rust nightly · 2021"* ]] || false
+}
+
+@test "rust: shows a numeric toolchain channel as a version" {
+  printf '[package]\nname="x"\nedition="2021"\n' > "$FAKE_PROJ/Cargo.toml"
+  printf '[toolchain]\nchannel = "1.82"\ncomponents = ["rustfmt"]\n' > "$FAKE_PROJ/rust-toolchain.toml"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rust v1.82"* ]] || false
+}
+
+@test "rust: shows channel from a legacy rust-toolchain file" {
+  printf '[package]\nname="x"\nedition="2021"\n' > "$FAKE_PROJ/Cargo.toml"
+  printf 'stable\n' > "$FAKE_PROJ/rust-toolchain"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rust stable"* ]] || false
+}
+
+# ── App frameworks (slot 3) ──────────────────────────────────────────────────
+
+@test "rust: renders Tauri with version from Cargo.lock" {
+  printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\ntauri = { version = "2", features = [] }\n' > "$FAKE_PROJ/Cargo.toml"
+  printf '[[package]]\nname = "tauri"\nversion = "2.1.1"\n' > "$FAKE_PROJ/Cargo.lock"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Tauri v2.1.1"* ]] || false
+}
+
+@test "rust: renders Bevy when present in Cargo.toml" {
+  printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\nbevy = "0.14"\n' > "$FAKE_PROJ/Cargo.toml"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Bevy"* ]] || false
+}
+
+@test "rust: renders Leptos after axum (both slot 3)" {
+  printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\naxum = "0.7"\nleptos = "0.6"\n' > "$FAKE_PROJ/Cargo.toml"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"axum"*"Leptos"* ]] || false
+}
+
+@test "rust: renders Dioxus from a workspace dependency" {
+  printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\ndioxus.workspace = true\n' > "$FAKE_PROJ/Cargo.toml"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Dioxus"* ]] || false
+}
+
+@test "rust: does not render Bevy for a bevy_* sub-crate only" {
+  printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\nbevy_ecs = "0.14"\nleptos = "0.6"\n' > "$FAKE_PROJ/Cargo.toml"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Leptos"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Bevy"* ]] || false
+}
+
+# ── Testing libraries (slot 5) ───────────────────────────────────────────────
+
+@test "rust: renders insta, proptest, mockall and Criterion from dev-dependencies" {
+  printf '[package]\nname="x"\nedition="2021"\n\n[dev-dependencies]\ninsta = "1"\nproptest = "1"\nmockall = "0.13"\ncriterion = "0.5"\n' > "$FAKE_PROJ/Cargo.toml"
+  printf '[[package]]\nname = "insta"\nversion = "1.41.1"\n' > "$FAKE_PROJ/Cargo.lock"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"insta v1.41.1"*"proptest"*"mockall"*"Criterion"* ]] || false
+}
+
+@test "rust: testing libraries come after frameworks and before tooling" {
+  printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\nbevy = "0.14"\nsqlx = "0.7"\n\n[dev-dependencies]\nproptest = "1"\n' > "$FAKE_PROJ/Cargo.toml"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Bevy"*"proptest"*"sqlx"* ]] || false
+}
