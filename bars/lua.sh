@@ -15,7 +15,9 @@ source "$BOTTOMLINE_LIB/helpers.sh"
 _bl_rockspec=''
 for _f in "$SIGNAL_DIR"/*.rockspec; do [[ -f "$_f" ]] && { _bl_rockspec=$_f; break; }; done
 bl_bar_init lua "#c8d8e8" "#5b9bd5" '["#000820","#001840"]' \
-  "$SIGNAL_DIR/.luarc.json" "$SIGNAL_DIR/.luarc.jsonc" "$SIGNAL_DIR/.lua-version" ${_bl_rockspec:+"$_bl_rockspec"}
+  "$SIGNAL_DIR/.luarc.json" "$SIGNAL_DIR/.luarc.jsonc" "$SIGNAL_DIR/.lua-version" ${_bl_rockspec:+"$_bl_rockspec"} \
+  "$PROJ/.luarc.json" "$PROJ/.luarc.jsonc" "$SIGNAL_DIR/selene.toml" "$PROJ/selene.toml" \
+  "$SIGNAL_DIR/lua" "$SIGNAL_DIR/plugin"
 
 _lua_signal=false
 [[ -f "$SIGNAL_DIR/.luarc.json" ]]  && _lua_signal=true
@@ -42,8 +44,8 @@ if [[ -f "$SIGNAL_DIR/.lua-version" ]]; then
   lua_version=$(tr -d '[:space:]' < "$SIGNAL_DIR/.lua-version")
 fi
 # Priority 2: runtime.version in .luarc.json
-if [[ -z "$lua_version" && -f "$SIGNAL_DIR/.luarc.json" ]]; then
-  lua_version=$(grep -o '"version"[[:space:]]*:[[:space:]]*"[^"]*"' "$SIGNAL_DIR/.luarc.json" 2>/dev/null \
+if [[ -z "$lua_version" ]] && _luarc=$(bl_config_path .luarc.json); then
+  lua_version=$(grep -o '"version"[[:space:]]*:[[:space:]]*"[^"]*"' "$_luarc" 2>/dev/null \
     | grep -oE '[0-9]+\.[0-9]+' | head -1)
 fi
 # Priority 3: lua binary on PATH

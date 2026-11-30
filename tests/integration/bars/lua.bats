@@ -188,3 +188,13 @@ teardown() { teardown_fake_proj; }
   bar_run lua "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/game"
   [[ "$BAR_OUTPUT" == *"StyLua"* ]] || false
 }
+
+# ── Config files at the project root (SIGNAL_DIR subdirectory) ───────────────
+
+@test "lua: reads the Lua version from .luarc.json at the project root" {
+  mkdir -p "$FAKE_PROJ/mod"
+  touch "$FAKE_PROJ/mod/x-1.0-1.rockspec"
+  printf '{"runtime":{"version":"Lua 5.3"}}\n' > "$FAKE_PROJ/.luarc.json"
+  PATH="/usr/bin:/bin" bar_run lua "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/mod"
+  [[ "$BAR_OUTPUT" == *"5.3"* ]] || false
+}
