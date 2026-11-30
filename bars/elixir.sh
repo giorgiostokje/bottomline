@@ -65,7 +65,7 @@ lock="$SIGNAL_DIR/mix.lock"
 if [[ -f "$lock" ]]; then
   if grep -q '"phoenix"' "$lock" 2>/dev/null; then
     has_phoenix=true
-    phoenix_version=$(awk '/"phoenix"/{match($0,/"[0-9]+\.[0-9]+\.[0-9]+"/, a); if(a[0]) {gsub(/"/, "", a[0]); print a[0]; exit}}' "$lock" 2>/dev/null)
+    phoenix_version=$(awk -F'"' '/"phoenix":/{for(i=1;i<=NF;i++) if($i ~ /^[0-9]+\.[0-9]+\.[0-9]+/){print $i; exit}}' "$lock" 2>/dev/null)
   fi
 fi
 

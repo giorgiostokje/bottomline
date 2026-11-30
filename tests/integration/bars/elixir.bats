@@ -34,7 +34,7 @@ EOF
     '%{"phoenix": {:hex, :phoenix, "1.7.10", "abc", [:mix], [], "hexpm", "def"}}' \
     > "$FAKE_PROJ/mix.lock"
   bar_run elixir "$FAKE_PROJ"
-  # Version extraction uses a gawk-only 3-arg match() — may be empty on macOS BSD awk.
+  # The version is checked in "renders the Phoenix version from mix.lock".
   [[ "$BAR_OUTPUT" == *"Phoenix"* ]]
 }
 
@@ -277,4 +277,14 @@ EOF
   [[ ${#credo} -lt ${#dialyxir} ]] || false
   [[ ${#dialyxir} -lt ${#sobelow} ]] || false
   [[ ${#sobelow} -lt ${#styler} ]] || false
+}
+
+@test "elixir: renders the Phoenix version from mix.lock" {
+  printf 'defmodule M do\n  def project, do: [elixir: "~> 1.14"]\nend\n' \
+    > "$FAKE_PROJ/mix.exs"
+  printf '%%{\n  "phoenix": {:hex, :phoenix, "1.7.10", "abc", [:mix], [{:plug, "~> 1.14", [hex: :plug, repo: "hexpm", optional: false]}], "hexpm", "def"},\n  "phoenix_html": {:hex, :phoenix_html, "4.1.1", "abc", [:mix], [], "hexpm", "def"},\n}\n' \
+    > "$FAKE_PROJ/mix.lock"
+  bar_run elixir "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Phoenix v1.7.10"* ]] || false
+  [[ "$BAR_OUTPUT" != *"4.1.1"* ]] || false
 }
