@@ -20,13 +20,15 @@ $has_maven || $has_gradle || exit 0
 # Extracts version from pom.xml for the named artifactId.
 _pom_dep_version() {
   local artifact="$1" pom="$2"
+  # One record per tag (RS="<"), so a pom written on one line works too.
   awk -v a="$artifact" '
-    /<artifactId>/ {
-      v=$0; gsub(/.*<artifactId>|<\/artifactId>.*/,"",v)
-      gsub(/^[[:space:]]+|[[:space:]]+$/,"",v); found=(v==a)
+    BEGIN { RS="<" }
+    /^artifactId>/ {
+      v=$0; sub(/^artifactId>/,"",v)
+      gsub(/^[[:space:]]+|[[:space:]]+$/,"",v); found=(v==a); next
     }
-    found && /<version>/ {
-      v=$0; gsub(/.*<version>|<\/version>.*/,"",v)
+    found && /^version>/ {
+      v=$0; sub(/^version>/,"",v)
       gsub(/^[[:space:]]+|[[:space:]]+$/,"",v); print v; exit
     }
   ' "$pom" 2>/dev/null
@@ -109,6 +111,12 @@ has_mockito=false
 has_hibernate=false
 has_flyway=false
 has_liquibase=false
+has_assertj=false
+has_testcontainers=false
+has_archunit=false
+has_jacoco=false
+has_errorprone=false
+has_spotless=false
 
 for _bf in "${_build_files[@]}"; do
   grep -q 'junit-jupiter' "$_bf" 2>/dev/null && has_junit5=true
@@ -122,6 +130,12 @@ for _bf in "${_build_files[@]}"; do
   grep -Eq 'hibernate-core|spring-boot-starter-data-jpa' "$_bf" 2>/dev/null && has_hibernate=true
   grep -q 'flyway-core' "$_bf" 2>/dev/null && has_flyway=true
   grep -q 'liquibase-core' "$_bf" 2>/dev/null && has_liquibase=true
+  grep -q 'assertj-core' "$_bf" 2>/dev/null && has_assertj=true
+  grep -q 'org\.testcontainers' "$_bf" 2>/dev/null && has_testcontainers=true
+  grep -q 'archunit' "$_bf" 2>/dev/null && has_archunit=true
+  grep -q 'jacoco' "$_bf" 2>/dev/null && has_jacoco=true
+  grep -Eq 'errorprone|error_prone_core' "$_bf" 2>/dev/null && has_errorprone=true
+  grep -q 'spotless' "$_bf" 2>/dev/null && has_spotless=true
 done
 unset _bf _build_files
 
@@ -132,12 +146,15 @@ $has_flyway && has_liquibase=false
 
 # Extract versions for Lombok, Checkstyle, SpotBugs, PMD
 lombok_version='' checkstyle_version='' spotbugs_version='' pmd_version=''
+errorprone_version='' spotless_version=''
 if $has_maven && [[ -f "$SIGNAL_DIR/pom.xml" ]]; then
   _pom="$SIGNAL_DIR/pom.xml"
   $has_lombok     && lombok_version=$(_pom_dep_version "lombok" "$_pom")
   $has_checkstyle && checkstyle_version=$(_pom_dep_version "maven-checkstyle-plugin" "$_pom")
   $has_spotbugs   && spotbugs_version=$(_pom_dep_version "spotbugs-maven-plugin" "$_pom")
   $has_pmd        && pmd_version=$(_pom_dep_version "maven-pmd-plugin" "$_pom")
+  $has_errorprone && errorprone_version=$(_pom_dep_version "error_prone_core" "$_pom")
+  $has_spotless   && spotless_version=$(_pom_dep_version "spotless-maven-plugin" "$_pom")
 fi
 if $has_gradle; then
   _gf="$SIGNAL_DIR/build.gradle"; [[ -f "$SIGNAL_DIR/build.gradle.kts" ]] && _gf="$SIGNAL_DIR/build.gradle.kts"
@@ -145,6 +162,8 @@ if $has_gradle; then
   [[ -z "$checkstyle_version" ]] && $has_checkstyle && checkstyle_version=$(_gradle_dep_version "checkstyle" "$_gf")
   [[ -z "$spotbugs_version" ]]   && $has_spotbugs   && spotbugs_version=$(_gradle_dep_version "spotbugs" "$_gf")
   [[ -z "$pmd_version" ]]        && $has_pmd        && pmd_version=$(_gradle_dep_version "pmd" "$_gf")
+  [[ -z "$errorprone_version" ]] && $has_errorprone && errorprone_version=$(_gradle_dep_version "error_prone_core" "$_gf")
+  [[ -z "$spotless_version" ]]   && $has_spotless   && spotless_version=$(_gradle_dep_version "spotless" "$_gf")
 fi
 
 # ── Build tool ────────────────────────────────────────────────────────────────
@@ -168,11 +187,17 @@ $has_junit5 && bl_seg "$IC_TEST" "JUnit 5"
 $has_junit4 && bl_seg "$IC_TEST" "JUnit 4"
 $has_testng && bl_seg "$IC_TEST" TestNG
 $has_mockito && bl_seg "$IC_TEST" Mockito
+$has_assertj && bl_seg "$IC_TEST" AssertJ
+$has_testcontainers && bl_seg "$IC_TEST" Testcontainers
+$has_archunit && bl_seg "$IC_TEST" ArchUnit
+$has_jacoco && bl_seg "$IC_TEST" JaCoCo
 
 # Slot 6: Tooling
 $has_checkstyle && bl_version_seg "$IC_LINT" Checkstyle "$checkstyle_version"
 $has_spotbugs && bl_version_seg "$IC_BUG" SpotBugs "$spotbugs_version"
 $has_pmd && bl_version_seg "$IC_LINT" PMD "$pmd_version"
+$has_errorprone && bl_version_seg "$IC_BUG" "Error Prone" "$errorprone_version"
+$has_spotless && bl_version_seg "$IC_LINT" Spotless "$spotless_version"
 $has_lombok && bl_version_seg "$IC_GEAR" Lombok "$lombok_version"
 $has_hibernate && bl_seg "$IC_DB" Hibernate
 $has_flyway && bl_seg "$IC_DB" Flyway
