@@ -106,6 +106,11 @@ Every language/ecosystem bar in `bars/` follows this canonical 6-slot order. Slo
 | 5    | Testing         | RSpec, pytest, Jest, JUnit, bats, Pest, Ginkgo    |
 | 6    | Tooling         | ShellCheck, golangci-lint, GORM, Tailwind CSS     |
 
+**Slot notes:**
+
+- Monorepo tools (Turborepo, Nx) go in slot 2, after the package manager.
+- `kotlin.sh` reads the root build file, the module build files one level down (`*/build.gradle.kts`, `*/build.gradle`) and `gradle/libs.versions.toml` for every segment; a version comes from the build files first, then from the catalog.
+
 **Required coverage:** every language bar must include at least one slot-5 (testing) and one slot-6 (static analysis) segment when the relevant tool is detected. Bars that physically cannot detect testing (e.g. `salesforce.sh`) document the reason in a comment.
 
 **Tooling sub-order (slot 6):** within the tooling slot, items must appear in this order:
@@ -124,7 +129,7 @@ Every language/ecosystem bar in `bars/` follows this canonical 6-slot order. Slo
 |--------|---------------------|----------------------|--------------------------------------------|
 | PHP    | PHPUnit             | Pest                 | Pest detected → show Pest only             |
 | Dart   | `test` package      | `flutter_test`       | Flutter app → show `flutter_test` only     |
-| Swift  | XCTest              | Quick/Swift Testing | Quick present → show Quick, suppress XCTest; Swift Testing also suppresses XCTest |
+| Swift  | XCTest              | Quick/Swift Testing | Quick present → show Quick, suppress XCTest; Swift Testing also suppresses XCTest. Applies to SPM and Xcode projects. Nimble is a matcher library, shown beside Quick or XCTest |
 | Go     | go test (stdlib)    | Ginkgo               | Ginkgo present → show Ginkgo, suppress testify |
 | Java   | JUnit 4             | JUnit 5              | Both present → show JUnit 5 only           |
 
@@ -135,18 +140,24 @@ Every language/ecosystem bar in `bars/` follows this canonical 6-slot order. Slo
 | PHP        | PHPStan      | Larastan  | Larastan detected → show Larastan only      |
 | PHP        | PHP-CS-Fixer | Pint      | Pint detected → show Pint only              |
 | Python     | isort        | ruff      | ruff detected → suppress isort (ruff handles import sorting) |
+| Ruby       | RuboCop      | Standard  | Standard detected → show Standard only      |
+| Python     | flake8, pylint | ruff    | ruff detected → suppress flake8 and pylint  |
+| Python     | pyright      | basedpyright | basedpyright detected → suppress pyright |
 
 **Single-purpose tool preference** — when two tools serve the same job and cannot meaningfully coexist, prefer one:
 
 | Stack      | Tool A  | Tool B    | Rule                                              |
 |------------|---------|-----------|---------------------------------------------------|
 | Java       | Flyway  | Liquibase | Flyway detected → suppress Liquibase (same DB migration job) |
+| Go         | golang-migrate | goose | golang-migrate detected → suppress goose (same DB migration job) |
 
 **Framework adapter suppression** — when a meta-framework wraps an adapter internally, suppress the adapter:
 
 | Stack      | Adapter | Meta-framework | Rule                                              |
 |------------|---------|----------------|---------------------------------------------------|
 | JavaScript | Express | NestJS         | NestJS detected → suppress Express                |
+| JavaScript | React   | React Router v7 (`@react-router/dev`), TanStack Start | Either detected → suppress bare React (Next.js and Remix do the same) |
+| JavaScript | Vite    | React Router v7, TanStack Start, Qwik | Any detected → suppress Vite (Nuxt, SvelteKit and Astro do the same) |
 
 Frameworks that serve **different jobs** (unit vs E2E, linting vs formatting, test vs type-check) are *not* suppressed — show all present.
 
