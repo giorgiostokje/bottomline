@@ -27,6 +27,7 @@ _pom_dep_version() {
       v=$0; sub(/^artifactId>/,"",v)
       gsub(/^[[:space:]]+|[[:space:]]+$/,"",v); found=(v==a); next
     }
+    /^\/(dependency|plugin)>/ { found=0; next }
     found && /^version>/ {
       v=$0; sub(/^version>/,"",v)
       gsub(/^[[:space:]]+|[[:space:]]+$/,"",v); print v; exit
@@ -134,7 +135,8 @@ for _bf in "${_build_files[@]}"; do
   grep -q 'org\.testcontainers' "$_bf" 2>/dev/null && has_testcontainers=true
   grep -q 'archunit' "$_bf" 2>/dev/null && has_archunit=true
   grep -q 'jacoco' "$_bf" 2>/dev/null && has_jacoco=true
-  grep -Eq 'errorprone|error_prone_core' "$_bf" 2>/dev/null && has_errorprone=true
+  # The checker only: error_prone_annotations alone is a library, not the tool.
+  grep -Eq 'error_prone_core|net\.ltgt\.errorprone|-Xplugin:ErrorProne' "$_bf" 2>/dev/null && has_errorprone=true
   grep -q 'spotless' "$_bf" 2>/dev/null && has_spotless=true
 done
 unset _bf _build_files

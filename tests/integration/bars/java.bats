@@ -289,3 +289,25 @@ EOF
   [[ "$BAR_OUTPUT" == *"Spotless"* ]] || return 1
   [[ "$BAR_OUTPUT" != *"Spotless v"* ]] || return 1
 }
+
+# ── Fix round 4 ───────────────────────────────────────────────────────────────
+
+@test "java: error_prone_annotations alone does not render Error Prone" {
+  printf '<project><dependencies><dependency><groupId>com.google.errorprone</groupId><artifactId>error_prone_annotations</artifactId><version>2.23.0</version></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
+  bar_run java "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Maven"* || "$BAR_OUTPUT" == *"Java"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Error Prone"* ]] || false
+}
+
+@test "java: renders Error Prone from -Xplugin:ErrorProne compiler arg" {
+  printf '<project><build><plugins><plugin><artifactId>maven-compiler-plugin</artifactId><configuration><compilerArgs><arg>-Xplugin:ErrorProne</arg></compilerArgs></configuration></plugin></plugins></build></project>\n' > "$FAKE_PROJ/pom.xml"
+  bar_run java "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Error Prone"* ]] || false
+}
+
+@test "java: a versionless managed dependency does not take the next dependency's version" {
+  printf '<project><dependencies><dependency><groupId>org.projectlombok</groupId><artifactId>lombok</artifactId></dependency><dependency><groupId>com.google.guava</groupId><version>33.0.0</version><artifactId>guava</artifactId></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
+  bar_run java "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Lombok"* ]] || false
+  [[ "$BAR_OUTPUT" != *"33.0.0"* ]] || false
+}
