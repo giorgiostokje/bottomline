@@ -309,3 +309,159 @@ teardown() { teardown_fake_proj; }
   bar_run javascript "$FAKE_PROJ"
   [[ "$BAR_OUTPUT" == *"UnoCSS"* ]]
 }
+
+# Byte offset of the first match of $1 in $BAR_OUTPUT (empty when absent).
+_pos() { printf '%s' "$BAR_OUTPUT" | grep -bo -- "$1" | head -1 | cut -d: -f1; }
+
+@test "javascript: Bun runtime detected from bun.lock" {
+  printf '{"name":"x"}\n' > "$FAKE_PROJ/package.json"
+  printf '{}\n' > "$FAKE_PROJ/bun.lock"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Bun"* ]] || false
+}
+
+@test "javascript: Bun runtime version from .bun-version" {
+  printf '{"name":"x"}\n' > "$FAKE_PROJ/package.json"
+  printf '' > "$FAKE_PROJ/bun.lockb"
+  printf '1.1.38\n' > "$FAKE_PROJ/.bun-version"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Bun v1.1.38"* ]] || false
+}
+
+@test "javascript: Bun runtime and version from packageManager field" {
+  printf '%s\n' '{"name":"x","packageManager":"bun@1.2.3"}' > "$FAKE_PROJ/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Bun v1.2.3"* ]] || false
+}
+
+@test "javascript: no Bun runtime for an npm project" {
+  printf '{"name":"x"}\n' > "$FAKE_PROJ/package.json"
+  printf '{"lockfileVersion":3}\n' > "$FAKE_PROJ/package-lock.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" != *"Bun"* ]] || false
+}
+
+@test "javascript: Deno project with deno.json and no package.json renders Deno" {
+  printf '{"tasks":{}}\n' > "$FAKE_PROJ/deno.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Deno"* ]] || false
+}
+
+@test "javascript: Deno detected from deno.jsonc" {
+  printf '// c\n{}\n' > "$FAKE_PROJ/deno.jsonc"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Deno"* ]] || false
+}
+
+@test "javascript: auto-bar renders for a Deno project without package.json" {
+  local proj_dir; proj_dir=$(mktemp -d)
+  printf '{}\n' > "$proj_dir/deno.json"
+  setup_fake_home
+  local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
+  bl_run "$json" '{"auto_bars":{"enabled":true},"segments":{"enabled":[]}}'
+  teardown_fake_home
+  rm -rf "$proj_dir"
+  [[ "$BL_OUTPUT" == *"Deno"* ]] || false
+}
+
+@test "javascript: Turborepo detected from turbo.json after package manager" {
+  printf '{"name":"x"}\n' > "$FAKE_PROJ/package.json"
+  printf 'lockfileVersion: 9\n' > "$FAKE_PROJ/pnpm-lock.yaml"
+  printf '{"tasks":{}}\n' > "$FAKE_PROJ/turbo.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Turborepo"* ]] || false
+  [ "$(_pos Turborepo)" -gt "$(_pos pnpm)" ]
+}
+
+@test "javascript: Turborepo detected from turbo dep" {
+  printf '%s\n' '{"devDependencies":{"turbo":"^2.0.0"}}' > "$FAKE_PROJ/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Turborepo"* ]] || false
+}
+
+@test "javascript: Nx detected from nx.json" {
+  printf '{"name":"x"}\n' > "$FAKE_PROJ/package.json"
+  printf '{}\n' > "$FAKE_PROJ/nx.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Nx"* ]] || false
+}
+
+@test "javascript: Nx detected from nx dep" {
+  printf '%s\n' '{"devDependencies":{"nx":"^20.0.0"}}' > "$FAKE_PROJ/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Nx"* ]] || false
+}
+
+@test "javascript: React Router detected from @react-router/dev and suppresses bare React" {
+  printf '%s\n' '{"dependencies":{"react":"^19.0.0","react-router":"^7.0.0"},"devDependencies":{"@react-router/dev":"^7.0.0"}}' > "$FAKE_PROJ/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"React Router"* ]] || false
+  stripped=$(printf '%s' "$BAR_OUTPUT" | sed 's/React Router//g')
+  [[ "$stripped" != *"React"* ]] || false
+}
+
+@test "javascript: React Router library alone (no @react-router/dev) keeps React" {
+  printf '%s\n' '{"dependencies":{"react":"^19.0.0","react-router":"^7.0.0"}}' > "$FAKE_PROJ/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"React"* ]] || false
+  [[ "$BAR_OUTPUT" != *"React Router"* ]] || false
+}
+
+@test "javascript: React Router suppresses Vite" {
+  printf '%s\n' '{"devDependencies":{"@react-router/dev":"^7.0.0","vite":"^6.0.0"}}' > "$FAKE_PROJ/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"React Router"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Vite"* ]] || false
+}
+
+@test "javascript: TanStack Start detected from @tanstack/react-start and suppresses React" {
+  printf '%s\n' '{"dependencies":{"react":"^19.0.0","@tanstack/react-start":"^1.0.0"}}' > "$FAKE_PROJ/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"TanStack Start"* ]] || false
+  [[ "$BAR_OUTPUT" != *"React"* ]] || false
+}
+
+@test "javascript: TanStack Start detected from @tanstack/start" {
+  printf '%s\n' '{"dependencies":{"@tanstack/start":"^1.0.0"}}' > "$FAKE_PROJ/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"TanStack Start"* ]] || false
+}
+
+@test "javascript: Qwik detected from @builder.io/qwik" {
+  printf '%s\n' '{"devDependencies":{"@builder.io/qwik":"^1.5.0"}}' > "$FAKE_PROJ/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Qwik"* ]] || false
+}
+
+@test "javascript: Elysia detected from elysia dep" {
+  printf '%s\n' '{"dependencies":{"elysia":"^1.1.0"}}' > "$FAKE_PROJ/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Elysia"* ]] || false
+}
+
+@test "javascript: Koa detected from koa dep" {
+  printf '%s\n' '{"dependencies":{"koa":"^2.15.0"}}' > "$FAKE_PROJ/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Koa"* ]] || false
+}
+
+@test "javascript: TypeORM detected and ordered after Drizzle" {
+  printf '%s\n' '{"dependencies":{"typeorm":"^0.3.0","drizzle-orm":"^0.30.0"}}' > "$FAKE_PROJ/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"TypeORM"* ]] || false
+  [ "$(_pos TypeORM)" -gt "$(_pos Drizzle)" ]
+}
+
+@test "javascript: Mongoose detected from mongoose dep" {
+  printf '%s\n' '{"dependencies":{"mongoose":"^8.0.0"}}' > "$FAKE_PROJ/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Mongoose"* ]] || false
+}
+
+@test "javascript: Kysely detected and ordered after Prisma, before Tailwind" {
+  printf '%s\n' '{"dependencies":{"kysely":"^0.27.0","prisma":"^5.0.0","tailwindcss":"^4.0.0"}}' > "$FAKE_PROJ/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Kysely"* ]] || false
+  [ "$(_pos Kysely)" -gt "$(_pos Prisma)" ]
+  [ "$(_pos Tailwind)" -gt "$(_pos Kysely)" ]
+}
