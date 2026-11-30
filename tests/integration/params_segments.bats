@@ -20,7 +20,7 @@ teardown() {
   local cfg
   cfg=$(jq -n --arg s "$_FAKE_BAR" '{"bars":[{"script":$s,"params":{"key":"plain_literal"}}]}')
   bl_run '{}' "$cfg"
-  [[ "$BL_OUTPUT" == *'plain_literal'* ]]
+  [[ "$BL_OUTPUT" == *'plain_literal'* ]] || false
 }
 
 @test "params: file:/abs/path reads file contents" {
@@ -32,7 +32,7 @@ teardown() {
     '{"bars":[{"script":$s,"params":{"key":("file:" + $p)}}]}')
   bl_run '{}' "$cfg"
   rm -f "$token_file"
-  [[ "$BL_OUTPUT" == *'file_secret'* ]]
+  [[ "$BL_OUTPUT" == *'file_secret'* ]] || false
 }
 
 @test "params: file:~/path expands tilde and reads file" {
@@ -43,7 +43,7 @@ teardown() {
   cfg=$(jq -n --arg s "$_FAKE_BAR" \
     '{"bars":[{"script":$s,"params":{"key":"file:~/.config/token"}}]}')
   HOME="$FAKE_HOME" bl_run '{}' "$cfg"
-  [[ "$BL_OUTPUT" == *'tilde_secret'* ]]
+  [[ "$BL_OUTPUT" == *'tilde_secret'* ]] || false
 }
 
 @test "params: non-string values pass through unmodified" {
@@ -52,8 +52,8 @@ teardown() {
   cfg=$(jq -n --arg s "$_FAKE_BAR" \
     '{"bars":[{"script":$s,"params":{"count":3,"flag":true,"list":["a","b"]}}]}')
   bl_run '{}' "$cfg"
-  [[ "$BL_OUTPUT" == *'"count":3'* ]]
-  [[ "$BL_OUTPUT" == *'"flag":true'* ]]
+  [[ "$BL_OUTPUT" == *'"count":3'* ]] || false
+  [[ "$BL_OUTPUT" == *'"flag":true'* ]] || false
 }
 
 @test "params: bar with no params does not set BOTTOMLINE_BAR_PARAMS" {
@@ -62,7 +62,7 @@ teardown() {
   local cfg
   cfg=$(jq -n --arg s "$_FAKE_BAR" '{"bars":[{"script":$s}]}')
   bl_run '{}' "$cfg"
-  [[ "$BL_OUTPUT" == *'UNSET'* ]]
+  [[ "$BL_OUTPUT" == *'UNSET'* ]] || false
 }
 
 # ── BOTTOMLINE_BAR_SEGMENTS ────────────────────────────────────────────────────
@@ -73,8 +73,8 @@ teardown() {
   cfg=$(jq -n --arg s "$_FAKE_BAR" \
     '{"bars":[{"script":$s,"segments":["alpha","beta","gamma"]}]}')
   bl_run '{}' "$cfg"
-  [[ "$BL_OUTPUT" == *'"alpha"'* ]]
-  [[ "$BL_OUTPUT" == *'"beta"'* ]]
+  [[ "$BL_OUTPUT" == *'"alpha"'* ]] || false
+  [[ "$BL_OUTPUT" == *'"beta"'* ]] || false
 }
 
 @test "BOTTOMLINE_BAR_SEGMENTS: absent segments key leaves var unset" {
@@ -82,5 +82,5 @@ teardown() {
   local cfg
   cfg=$(jq -n --arg s "$_FAKE_BAR" '{"bars":[{"script":$s}]}')
   bl_run '{}' "$cfg"
-  [[ "$BL_OUTPUT" == *'UNSET'* ]]
+  [[ "$BL_OUTPUT" == *'UNSET'* ]] || false
 }

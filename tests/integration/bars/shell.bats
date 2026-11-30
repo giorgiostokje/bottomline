@@ -16,28 +16,28 @@ teardown() { teardown_fake_proj; }
 @test "shell: renders bash and version when a .sh file is present" {
   printf '#!/usr/bin/env bash\necho hello\n' > "$FAKE_PROJ/install.sh"
   bar_run shell "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"bash"* ]]
-  [[ "$BAR_OUTPUT" == *"v"* ]]
+  [[ "$BAR_OUTPUT" == *"bash"* ]] || false
+  [[ "$BAR_OUTPUT" == *"v"* ]] || false
 }
 
 @test "shell: reads target shell from .shellcheckrc" {
   printf '#!/usr/bin/env bash\necho hello\n' > "$FAKE_PROJ/run.sh"
   printf 'shell=sh\n' > "$FAKE_PROJ/.shellcheckrc"
   bar_run shell "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"sh"* ]]
+  [[ "$BAR_OUTPUT" == *"sh"* ]] || false
 }
 
 @test "shell: defaults to bash when .shellcheckrc is absent" {
   printf '#!/usr/bin/env bash\necho hello\n' > "$FAKE_PROJ/install.sh"
   bar_run shell "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"bash"* ]]
+  [[ "$BAR_OUTPUT" == *"bash"* ]] || false
 }
 
 @test "shell: shows shellcheck version when shellcheck is installed" {
   command -v shellcheck > /dev/null 2>&1 || skip "shellcheck not installed"
   printf '#!/usr/bin/env bash\n' > "$FAKE_PROJ/test.sh"
   bar_run shell "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"ShellCheck"* ]]
+  [[ "$BAR_OUTPUT" == *"ShellCheck"* ]] || false
 }
 
 @test "shell: renders bats when binary on PATH" {
@@ -45,7 +45,7 @@ teardown() { teardown_fake_proj; }
   printf '#!/bin/sh\necho "Bats 1.10.0"\n' > "$FAKE_PROJ/bats"
   chmod +x "$FAKE_PROJ/bats"
   PATH="$FAKE_PROJ:$PATH" bar_run shell "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"bats"* ]]
+  [[ "$BAR_OUTPUT" == *"bats"* ]] || false
 }
 
 @test "shell: renders bats when .bats files exist in project" {
@@ -53,14 +53,14 @@ teardown() { teardown_fake_proj; }
   mkdir -p "$FAKE_PROJ/tests"
   printf '#!/usr/bin/env bats\n@test "ok" { true; }\n' > "$FAKE_PROJ/tests/foo.bats"
   bar_run shell "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"bats"* ]]
+  [[ "$BAR_OUTPUT" == *"bats"* ]] || false
 }
 
 @test "shell: renders make when Makefile exists" {
   printf '#!/bin/bash\necho hi\n' > "$FAKE_PROJ/foo.sh"
   printf 'all:\n\t@echo ok\n' > "$FAKE_PROJ/Makefile"
   bar_run shell "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"make"* ]]
+  [[ "$BAR_OUTPUT" == *"make"* ]] || false
 }
 
 # ── Testing frameworks beside bats (slot 5) ───────────────────────────────────

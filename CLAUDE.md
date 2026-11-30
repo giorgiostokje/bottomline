@@ -71,6 +71,8 @@ Themes sit above per-file color keys: when `appearance.theme` is set, it overrid
 
 **Bats gotcha:** never write `"${var:-{}}"` in test helpers or bats-loaded scripts. Bash parses `${1:-{}` as the expansion (default = `{`) and appends the remaining `}` as a literal, corrupting JSON with nested braces. Use a plain `"$1"` with a separate empty check instead.
 
+**Bats gotcha — `[[ ]]` on bash 3.2:** bats runs under `/bin/bash` 3.2 on macOS, where a failing `[[ ... ]]` does not trigger `set -e`. Only the last command of a test decides its result, so a false `[[ ]]` earlier in the test passes silently. Write every `[[ ... ]]` assertion as `[[ ... ]] || false` (or `|| return 1`). `[ ... ]` and `run` are not affected. A `! cmd` line never fails a test except as its last command (bats documents this): use `run ! cmd` or `cmd && false` elsewhere.
+
 ### Skills
 
 End-user skills live in `skills/` and are exposed as `/bottomline:<name>` in Claude Code:

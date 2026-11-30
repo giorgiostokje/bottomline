@@ -17,8 +17,8 @@ teardown() { teardown_fake_proj; }
   printf '// swift-tools-version: 5.9\nimport PackageDescription\n' \
     > "$FAKE_PROJ/Package.swift"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Swift"* ]]
-  [[ "$BAR_OUTPUT" == *"5.9"* ]]
+  [[ "$BAR_OUTPUT" == *"Swift"* ]] || false
+  [[ "$BAR_OUTPUT" == *"5.9"* ]] || false
 }
 
 @test "swift: renders Vapor from Package.resolved" {
@@ -27,14 +27,14 @@ teardown() { teardown_fake_proj; }
     '{"pins":[{"identity":"vapor","state":{"version":"4.89.0"}}],"version":2}' \
     > "$FAKE_PROJ/Package.resolved"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Vapor"* ]]
-  [[ "$BAR_OUTPUT" == *"4.89.0"* ]]
+  [[ "$BAR_OUTPUT" == *"Vapor"* ]] || false
+  [[ "$BAR_OUTPUT" == *"4.89.0"* ]] || false
 }
 
 @test "swift: no Vapor segment when Package.resolved absent" {
   printf '// swift-tools-version: 5.9\n' > "$FAKE_PROJ/Package.swift"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"Vapor"* ]]
+  [[ "$BAR_OUTPUT" != *"Vapor"* ]] || false
 }
 
 @test "swift: renders Hummingbird when in Package.resolved" {
@@ -42,7 +42,7 @@ teardown() { teardown_fake_proj; }
   printf '%s\n' '{"pins":[{"identity":"hummingbird","location":"https://github.com/hummingbird-project/hummingbird"}]}' \
     > "$FAKE_PROJ/Package.resolved"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Hummingbird"* ]]
+  [[ "$BAR_OUTPUT" == *"Hummingbird"* ]] || false
 }
 
 @test "swift: renders Alamofire when in Package.resolved" {
@@ -50,7 +50,7 @@ teardown() { teardown_fake_proj; }
   printf '%s\n' '{"pins":[{"identity":"alamofire","location":"https://github.com/Alamofire/Alamofire"}]}' \
     > "$FAKE_PROJ/Package.resolved"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Alamofire"* ]]
+  [[ "$BAR_OUTPUT" == *"Alamofire"* ]] || false
 }
 
 @test "swift: renders Swift Testing when swift-testing dep present" {
@@ -58,13 +58,13 @@ teardown() { teardown_fake_proj; }
   printf '%s\n' '{"pins":[{"identity":"swift-testing","location":"https://github.com/apple/swift-testing"}]}' \
     > "$FAKE_PROJ/Package.resolved"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Swift Testing"* ]]
+  [[ "$BAR_OUTPUT" == *"Swift Testing"* ]] || false
 }
 
 @test "swift: renders XCTest when testTarget exists and no Swift Testing" {
   printf 'import PackageDescription\nlet package = Package(name: "x", targets: [.testTarget(name: "xTests", dependencies: [])])\n' > "$FAKE_PROJ/Package.swift"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"XCTest"* ]]
+  [[ "$BAR_OUTPUT" == *"XCTest"* ]] || false
 }
 
 @test "swift: Quick suppresses XCTest when both present" {
@@ -72,52 +72,52 @@ teardown() { teardown_fake_proj; }
   printf '%s\n' '{"pins":[{"identity":"quick","location":"https://github.com/Quick/Quick"}]}' \
     > "$FAKE_PROJ/Package.resolved"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Quick"* ]]
-  [[ "$BAR_OUTPUT" != *"XCTest"* ]]
+  [[ "$BAR_OUTPUT" == *"Quick"* ]] || false
+  [[ "$BAR_OUTPUT" != *"XCTest"* ]] || false
 }
 
 @test "swift: renders SwiftLint when config present" {
   printf 'import PackageDescription\nlet package = Package(name: "x")\n' > "$FAKE_PROJ/Package.swift"
   printf 'disabled_rules: []\n' > "$FAKE_PROJ/.swiftlint.yml"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"SwiftLint"* ]]
+  [[ "$BAR_OUTPUT" == *"SwiftLint"* ]] || false
 }
 
 @test "swift: renders SwiftFormat when config present" {
   printf 'import PackageDescription\nlet package = Package(name: "x")\n' > "$FAKE_PROJ/Package.swift"
   printf '%s\n' '--indent 4' > "$FAKE_PROJ/.swiftformat"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"SwiftFormat"* ]]
+  [[ "$BAR_OUTPUT" == *"SwiftFormat"* ]] || false
 }
 
 @test "swift: renders TCA when ComposableArchitecture in Package.swift" {
   printf 'import PackageDescription\nlet package = Package(name: "x", dependencies: [.package(url: "https://github.com/pointfreeco/swift-composable-architecture", from: "1.0.0")])\n' > "$FAKE_PROJ/Package.swift"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"TCA"* ]]
+  [[ "$BAR_OUTPUT" == *"TCA"* ]] || false
 }
 
 @test "swift: no TCA segment when ComposableArchitecture absent" {
   printf 'import PackageDescription\nlet package = Package(name: "x")\n' > "$FAKE_PROJ/Package.swift"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"TCA"* ]]
+  [[ "$BAR_OUTPUT" != *"TCA"* ]] || false
 }
 
 @test "swift: renders Firebase when firebase-ios-sdk in Package.swift" {
   printf 'import PackageDescription\nlet package = Package(name: "x", dependencies: [.package(url: "https://github.com/firebase/firebase-ios-sdk", from: "10.0.0")])\n' > "$FAKE_PROJ/Package.swift"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Firebase"* ]]
+  [[ "$BAR_OUTPUT" == *"Firebase"* ]] || false
 }
 
 @test "swift: renders Firebase when firebase in package URL" {
   printf 'import PackageDescription\nlet package = Package(name: "x", dependencies: [.package(url: "https://github.com/example/firebase-mypackage", from: "1.0.0")])\n' > "$FAKE_PROJ/Package.swift"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Firebase"* ]]
+  [[ "$BAR_OUTPUT" == *"Firebase"* ]] || false
 }
 
 @test "swift: no Firebase segment when firebase absent" {
   printf 'import PackageDescription\nlet package = Package(name: "x")\n' > "$FAKE_PROJ/Package.swift"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"Firebase"* ]]
+  [[ "$BAR_OUTPUT" != *"Firebase"* ]] || false
 }
 
 @test "swift: TCA and Firebase coexist with Alamofire" {
@@ -125,9 +125,9 @@ teardown() { teardown_fake_proj; }
   printf '%s\n' '{"pins":[{"identity":"alamofire","location":"https://github.com/Alamofire/Alamofire"}]}' \
     > "$FAKE_PROJ/Package.resolved"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"TCA"* ]]
-  [[ "$BAR_OUTPUT" == *"Firebase"* ]]
-  [[ "$BAR_OUTPUT" == *"Alamofire"* ]]
+  [[ "$BAR_OUTPUT" == *"TCA"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Firebase"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Alamofire"* ]] || false
 }
 
 # ── BOTTOMLINE_SIGNAL_DIR support ─────────────────────────────────────────────
@@ -136,8 +136,8 @@ teardown() { teardown_fake_proj; }
   mkdir -p "$FAKE_PROJ/Core"
   printf '// swift-tools-version: 5.9\n' > "$FAKE_PROJ/Core/Package.swift"
   bar_run swift "$FAKE_PROJ" 0 "" "" "$FAKE_PROJ/Core"
-  [[ "$BAR_OUTPUT" == *"Swift"* ]]
-  [[ "$BAR_OUTPUT" == *"5.9"* ]]
+  [[ "$BAR_OUTPUT" == *"Swift"* ]] || false
+  [[ "$BAR_OUTPUT" == *"5.9"* ]] || false
 }
 
 @test "swift: exits silently when SIGNAL_DIR set but Package.swift absent from it" {
@@ -153,7 +153,7 @@ teardown() { teardown_fake_proj; }
   mkdir -p "$FAKE_PROJ/MyApp.xcodeproj"
   printf 'PBXProject\n' > "$FAKE_PROJ/MyApp.xcodeproj/project.pbxproj"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Swift"* ]]
+  [[ "$BAR_OUTPUT" == *"Swift"* ]] || false
 }
 
 @test "swift: exits silently for xcodeproj dir missing project.pbxproj" {
@@ -168,7 +168,7 @@ teardown() { teardown_fake_proj; }
   printf 'productType = "com.apple.product-type.bundle.unit-test";\n' \
     > "$FAKE_PROJ/MyApp.xcodeproj/project.pbxproj"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"XCTest"* ]]
+  [[ "$BAR_OUTPUT" == *"XCTest"* ]] || false
 }
 
 @test "swift: no XCTest for Xcode project without test targets" {
@@ -176,7 +176,7 @@ teardown() { teardown_fake_proj; }
   printf 'productType = "com.apple.product-type.application";\n' \
     > "$FAKE_PROJ/MyApp.xcodeproj/project.pbxproj"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"XCTest"* ]]
+  [[ "$BAR_OUTPUT" != *"XCTest"* ]] || false
 }
 
 @test "swift: renders SwiftLint for Xcode project with .swiftlint.yml" {
@@ -184,7 +184,7 @@ teardown() { teardown_fake_proj; }
   printf 'PBXProject\n' > "$FAKE_PROJ/MyApp.xcodeproj/project.pbxproj"
   printf 'disabled_rules: []\n' > "$FAKE_PROJ/.swiftlint.yml"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"SwiftLint"* ]]
+  [[ "$BAR_OUTPUT" == *"SwiftLint"* ]] || false
 }
 
 @test "swift: renders Xcode project from BOTTOMLINE_SIGNAL_DIR subdir" {
@@ -192,8 +192,8 @@ teardown() { teardown_fake_proj; }
   printf 'productType = "com.apple.product-type.bundle.unit-test";\n' \
     > "$FAKE_PROJ/ios/App.xcodeproj/project.pbxproj"
   bar_run swift "$FAKE_PROJ" 0 "" "" "$FAKE_PROJ/ios"
-  [[ "$BAR_OUTPUT" == *"Swift"* ]]
-  [[ "$BAR_OUTPUT" == *"XCTest"* ]]
+  [[ "$BAR_OUTPUT" == *"Swift"* ]] || false
+  [[ "$BAR_OUTPUT" == *"XCTest"* ]] || false
 }
 
 @test "swift: Xcode project shows compiler version with v prefix" {
@@ -204,7 +204,7 @@ teardown() { teardown_fake_proj; }
   chmod +x "$_bin/swift"
   PATH="$_bin:$PATH" bar_run swift "$FAKE_PROJ"
   rm -rf "$_bin"
-  [[ "$BAR_OUTPUT" == *"Swift v6.2.1"* ]]
+  [[ "$BAR_OUTPUT" == *"Swift v6.2.1"* ]] || false
 }
 
 @test "swift: SPM path preferred over Xcode path when Package.swift present" {
@@ -212,7 +212,7 @@ teardown() { teardown_fake_proj; }
   printf 'PBXProject\n' > "$FAKE_PROJ/MyApp.xcodeproj/project.pbxproj"
   printf '// swift-tools-version: 5.9\n' > "$FAKE_PROJ/Package.swift"
   bar_run swift "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"tools v5.9"* ]]
+  [[ "$BAR_OUTPUT" == *"tools v5.9"* ]] || false
 }
 
 @test "swift: cache keys differ for two sibling packages in different subdirs" {

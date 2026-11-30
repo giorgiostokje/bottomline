@@ -49,5 +49,5 @@ _rf_run() {
 
 @test "random-facts: output contains offline marker when curl fails" {
   _rf_run
-  [[ "$BAR_OUTPUT" == *"(offline)"* ]]
+  [[ "$BAR_OUTPUT" == *"(offline)"* ]] || false
 }

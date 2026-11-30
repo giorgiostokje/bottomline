@@ -23,8 +23,8 @@ defmodule MyApp.MixProject do
 end
 EOF
   bar_run elixir "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Elixir"* ]]
-  [[ "$BAR_OUTPUT" == *"1.14"* ]]
+  [[ "$BAR_OUTPUT" == *"Elixir"* ]] || false
+  [[ "$BAR_OUTPUT" == *"1.14"* ]] || false
 }
 
 @test "elixir: renders Phoenix from mix.lock" {
@@ -35,14 +35,14 @@ EOF
     > "$FAKE_PROJ/mix.lock"
   bar_run elixir "$FAKE_PROJ"
   # The version is checked in "renders the Phoenix version from mix.lock".
-  [[ "$BAR_OUTPUT" == *"Phoenix"* ]]
+  [[ "$BAR_OUTPUT" == *"Phoenix"* ]] || false
 }
 
 @test "elixir: no Phoenix segment when mix.lock absent" {
   printf 'defmodule M do\n  def project, do: [elixir: "~> 1.14"]\nend\n' \
     > "$FAKE_PROJ/mix.exs"
   bar_run elixir "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"Phoenix"* ]]
+  [[ "$BAR_OUTPUT" != *"Phoenix"* ]] || false
 }
 
 @test "elixir: renders LiveView when in mix.lock" {
@@ -50,7 +50,7 @@ EOF
   printf '%%{\n  "phoenix_live_view": {:hex, :phoenix_live_view, "1.0.0", "abc", [:mix], [], "hexpm", "def"},\n}\n' \
     > "$FAKE_PROJ/mix.lock"
   bar_run elixir "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"LiveView"* ]]
+  [[ "$BAR_OUTPUT" == *"LiveView"* ]] || false
 }
 
 @test "elixir: renders Ecto when ecto_sql in mix.lock" {
@@ -58,7 +58,7 @@ EOF
   printf '%%{\n  "ecto_sql": {:hex, :ecto_sql, "3.11.0", "abc", [:mix], [], "hexpm", "def"},\n}\n' \
     > "$FAKE_PROJ/mix.lock"
   bar_run elixir "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Ecto"* ]]
+  [[ "$BAR_OUTPUT" == *"Ecto"* ]] || false
 }
 
 @test "elixir: renders Oban when in mix.lock" {
@@ -66,14 +66,14 @@ EOF
   printf '%%{\n  "oban": {:hex, :oban, "2.17.0", "abc", [:mix], [], "hexpm", "def"},\n}\n' \
     > "$FAKE_PROJ/mix.lock"
   bar_run elixir "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Oban"* ]]
+  [[ "$BAR_OUTPUT" == *"Oban"* ]] || false
 }
 
 @test "elixir: renders ExUnit when test/ exists" {
   printf 'defmodule X.MixProject do\nend\n' > "$FAKE_PROJ/mix.exs"
   mkdir -p "$FAKE_PROJ/test"
   bar_run elixir "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"ExUnit"* ]]
+  [[ "$BAR_OUTPUT" == *"ExUnit"* ]] || false
 }
 
 @test "elixir: renders Credo when in mix.lock" {
@@ -81,7 +81,7 @@ EOF
   printf '%%{\n  "credo": {:hex, :credo, "1.7.0", "abc", [:mix], [], "hexpm", "def"},\n}\n' \
     > "$FAKE_PROJ/mix.lock"
   bar_run elixir "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Credo"* ]]
+  [[ "$BAR_OUTPUT" == *"Credo"* ]] || false
 }
 
 @test "elixir: renders Dialyxir when in mix.lock" {
@@ -89,7 +89,7 @@ EOF
   printf '%%{\n  "dialyxir": {:hex, :dialyxir, "1.4.0", "abc", [:mix], [], "hexpm", "def"},\n}\n' \
     > "$FAKE_PROJ/mix.lock"
   bar_run elixir "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Dialyxir"* ]]
+  [[ "$BAR_OUTPUT" == *"Dialyxir"* ]] || false
 }
 
 @test "elixir: renders Ash when in mix.lock" {
@@ -97,7 +97,7 @@ EOF
   printf '%%{\n  "ash": {:hex, :ash, "3.0.0", "abc", [:mix], [], "hexpm", "def"},\n}\n' \
     > "$FAKE_PROJ/mix.lock"
   bar_run elixir "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Ash"* ]]
+  [[ "$BAR_OUTPUT" == *"Ash"* ]] || false
 }
 
 @test "elixir: renders Ash and Phoenix together" {
@@ -105,8 +105,8 @@ EOF
   printf '%%{\n  "phoenix": {:hex, :phoenix, "1.7.10", "abc", [:mix], [], "hexpm", "def"},\n  "ash": {:hex, :ash, "3.0.0", "abc", [:mix], [], "hexpm", "def"},\n}\n' \
     > "$FAKE_PROJ/mix.lock"
   bar_run elixir "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Phoenix"* ]]
-  [[ "$BAR_OUTPUT" == *"Ash"* ]]
+  [[ "$BAR_OUTPUT" == *"Phoenix"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Ash"* ]] || false
 }
 
 @test "elixir: renders Absinthe when in mix.lock" {
@@ -114,7 +114,7 @@ EOF
   printf '%%{\n  "absinthe": {:hex, :absinthe, "1.7.0", "abc", [:mix], [], "hexpm", "def"},\n}\n' \
     > "$FAKE_PROJ/mix.lock"
   bar_run elixir "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Absinthe"* ]]
+  [[ "$BAR_OUTPUT" == *"Absinthe"* ]] || false
 }
 
 @test "elixir: renders Broadway when in mix.lock" {
@@ -122,7 +122,7 @@ EOF
   printf '%%{\n  "broadway": {:hex, :broadway, "1.0.0", "abc", [:mix], [], "hexpm", "def"},\n}\n' \
     > "$FAKE_PROJ/mix.lock"
   bar_run elixir "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Broadway"* ]]
+  [[ "$BAR_OUTPUT" == *"Broadway"* ]] || false
 }
 
 @test "elixir: renders Req when in mix.lock" {
@@ -130,7 +130,7 @@ EOF
   printf '%%{\n  "req": {:hex, :req, "0.5.0", "abc", [:mix], [], "hexpm", "def"},\n}\n' \
     > "$FAKE_PROJ/mix.lock"
   bar_run elixir "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Req"* ]]
+  [[ "$BAR_OUTPUT" == *"Req"* ]] || false
 }
 
 @test "elixir: Ash appears in slot 3 before slot-4 LiveView" {
@@ -138,11 +138,11 @@ EOF
   printf '%%{\n  "ash": {:hex, :ash, "3.0.0", "abc", [:mix], [], "hexpm", "def"},\n  "phoenix_live_view": {:hex, :phoenix_live_view, "1.0.0", "abc", [:mix], [], "hexpm", "def"},\n}\n' \
     > "$FAKE_PROJ/mix.lock"
   bar_run elixir "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Ash"* ]]
-  [[ "$BAR_OUTPUT" == *"LiveView"* ]]
+  [[ "$BAR_OUTPUT" == *"Ash"* ]] || false
+  [[ "$BAR_OUTPUT" == *"LiveView"* ]] || false
   ash_pos=$(echo "$BAR_OUTPUT" | grep -bo "Ash" | head -1 | cut -d: -f1)
   lv_pos=$(echo "$BAR_OUTPUT" | grep -bo "LiveView" | head -1 | cut -d: -f1)
-  [[ -n "$ash_pos" && -n "$lv_pos" && "$ash_pos" -lt "$lv_pos" ]]
+  [[ -n "$ash_pos" && -n "$lv_pos" && "$ash_pos" -lt "$lv_pos" ]] || false
 }
 
 # ── Slot 1: Erlang/OTP ───────────────────────────────────────────────────────

@@ -27,49 +27,49 @@ CMAKE
 @test "c-cpp: renders when CMakeLists.txt present" {
   _write_cmake
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"C++"* ]]
+  [[ "$BAR_OUTPUT" == *"C++"* ]] || false
 }
 
 @test "c-cpp: renders when meson.build present" {
   printf 'project('"'"'myapp'"'"', '"'"'cpp'"'"')\n' > "$FAKE_PROJ/meson.build"
   bar_run c-cpp "$FAKE_PROJ"
-  [[ -n "$BAR_OUTPUT" ]]
+  [[ -n "$BAR_OUTPUT" ]] || false
 }
 
 @test "c-cpp: renders when configure.ac present" {
   printf 'AC_INIT([myapp], [1.0])\n' > "$FAKE_PROJ/configure.ac"
   bar_run c-cpp "$FAKE_PROJ"
-  [[ -n "$BAR_OUTPUT" ]]
+  [[ -n "$BAR_OUTPUT" ]] || false
 }
 
 @test "c-cpp: shows CMake in output when CMakeLists.txt present" {
   _write_cmake
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"CMake"* ]]
+  [[ "$BAR_OUTPUT" == *"CMake"* ]] || false
 }
 
 @test "c-cpp: shows Meson in output when meson.build present" {
   printf 'project('"'"'myapp'"'"', '"'"'cpp'"'"')\n' > "$FAKE_PROJ/meson.build"
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Meson"* ]]
+  [[ "$BAR_OUTPUT" == *"Meson"* ]] || false
 }
 
 @test "c-cpp: shows Autotools in output when configure.ac present" {
   printf 'AC_INIT([myapp], [1.0])\n' > "$FAKE_PROJ/configure.ac"
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Autotools"* ]]
+  [[ "$BAR_OUTPUT" == *"Autotools"* ]] || false
 }
 
 @test "c-cpp: shows C++ standard when CMAKE_CXX_STANDARD is set" {
   _write_cmake
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"C++20"* ]]
+  [[ "$BAR_OUTPUT" == *"C++20"* ]] || false
 }
 
 @test "c-cpp: shows GoogleTest when detected in CMakeLists.txt" {
   _write_cmake
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"GoogleTest"* ]]
+  [[ "$BAR_OUTPUT" == *"GoogleTest"* ]] || false
 }
 
 @test "c-cpp: shows Catch2 when detected in CMakeLists.txt" {
@@ -80,7 +80,7 @@ find_package(Catch2 REQUIRED)
 enable_testing()
 CMAKE
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Catch2"* ]]
+  [[ "$BAR_OUTPUT" == *"Catch2"* ]] || false
 }
 
 @test "c-cpp: CTest shows when no other test framework found" {
@@ -90,28 +90,28 @@ project(MyApp CXX)
 enable_testing()
 CMAKE
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"CTest"* ]]
+  [[ "$BAR_OUTPUT" == *"CTest"* ]] || false
 }
 
 @test "c-cpp: CTest does NOT show when GoogleTest is also present" {
   _write_cmake
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"CTest"* ]]
-  [[ "$BAR_OUTPUT" == *"GoogleTest"* ]]
+  [[ "$BAR_OUTPUT" != *"CTest"* ]] || false
+  [[ "$BAR_OUTPUT" == *"GoogleTest"* ]] || false
 }
 
 @test "c-cpp: shows clang-tidy when .clang-tidy file present" {
   _write_cmake
   touch "$FAKE_PROJ/.clang-tidy"
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"clang-tidy"* ]]
+  [[ "$BAR_OUTPUT" == *"clang-tidy"* ]] || false
 }
 
 @test "c-cpp: shows clang-format when .clang-format file present" {
   _write_cmake
   touch "$FAKE_PROJ/.clang-format"
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"clang-format"* ]]
+  [[ "$BAR_OUTPUT" == *"clang-format"* ]] || false
 }
 
 @test "c-cpp: shows cppcheck when referenced in CMakeLists.txt" {
@@ -121,28 +121,28 @@ project(MyApp CXX)
 find_program(CPPCHECK cppcheck)
 CMAKE
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"cppcheck"* ]]
+  [[ "$BAR_OUTPUT" == *"cppcheck"* ]] || false
 }
 
 @test "c-cpp: shows vcpkg when vcpkg.json present" {
   _write_cmake
   printf '{"dependencies": []}\n' > "$FAKE_PROJ/vcpkg.json"
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"vcpkg"* ]]
+  [[ "$BAR_OUTPUT" == *"vcpkg"* ]] || false
 }
 
 @test "c-cpp: shows Conan when conanfile.txt present" {
   _write_cmake
   printf '[requires]\n' > "$FAKE_PROJ/conanfile.txt"
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Conan"* ]]
+  [[ "$BAR_OUTPUT" == *"Conan"* ]] || false
 }
 
 @test "c-cpp: shows Conan when conanfile.py present" {
   _write_cmake
   printf 'from conan.tools.cmake import CMake\n' > "$FAKE_PROJ/conanfile.py"
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Conan"* ]]
+  [[ "$BAR_OUTPUT" == *"Conan"* ]] || false
 }
 
 @test "c-cpp: shows CMake version from cmake_minimum_required" {
@@ -151,7 +151,7 @@ cmake_minimum_required(VERSION 3.28)
 project(MyApp CXX)
 CMAKE
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"3.28"* ]]
+  [[ "$BAR_OUTPUT" == *"3.28"* ]] || false
 }
 
 @test "c-cpp: detects C language from project() declaration" {
@@ -160,7 +160,7 @@ cmake_minimum_required(VERSION 3.20)
 project(MyApp C)
 CMAKE
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"C"* ]]
+  [[ "$BAR_OUTPUT" == *"C"* ]] || false
 }
 
 # ── Google Benchmark (slot 5) ────────────────────────────────────────────────
@@ -172,7 +172,7 @@ project(MyApp CXX)
 find_package(benchmark REQUIRED)
 CMAKE
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Benchmark"* ]]
+  [[ "$BAR_OUTPUT" == *"Benchmark"* ]] || false
 }
 
 @test "c-cpp: shows Benchmark when detected in conanfile.txt" {
@@ -182,7 +182,7 @@ project(MyApp CXX)
 CMAKE
   printf '[requires]\nbenchmark/1.6.0\n' > "$FAKE_PROJ/conanfile.txt"
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Benchmark"* ]]
+  [[ "$BAR_OUTPUT" == *"Benchmark"* ]] || false
 }
 
 @test "c-cpp: Benchmark coexists with GoogleTest" {
@@ -193,8 +193,8 @@ find_package(GTest REQUIRED)
 find_package(benchmark REQUIRED)
 CMAKE
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"GoogleTest"* ]]
-  [[ "$BAR_OUTPUT" == *"Benchmark"* ]]
+  [[ "$BAR_OUTPUT" == *"GoogleTest"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Benchmark"* ]] || false
 }
 
 # ── nlohmann/json (slot 6) ───────────────────────────────────────────────────
@@ -206,7 +206,7 @@ project(MyApp CXX)
 find_package(nlohmann_json REQUIRED)
 CMAKE
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"nlohmann/json"* ]]
+  [[ "$BAR_OUTPUT" == *"nlohmann/json"* ]] || false
 }
 
 @test "c-cpp: shows nlohmann/json when detected in conanfile.txt" {
@@ -216,7 +216,7 @@ project(MyApp CXX)
 CMAKE
   printf '[requires]\nnlohmann_json/3.10.0\n' > "$FAKE_PROJ/conanfile.txt"
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"nlohmann/json"* ]]
+  [[ "$BAR_OUTPUT" == *"nlohmann/json"* ]] || false
 }
 
 @test "c-cpp: shows nlohmann/json when detected in vcpkg.json" {
@@ -226,7 +226,7 @@ project(MyApp CXX)
 CMAKE
   printf '{"dependencies": ["nlohmann-json"]}\n' > "$FAKE_PROJ/vcpkg.json"
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"nlohmann/json"* ]]
+  [[ "$BAR_OUTPUT" == *"nlohmann/json"* ]] || false
 }
 
 # ── spdlog (slot 6) ──────────────────────────────────────────────────────────
@@ -238,7 +238,7 @@ project(MyApp CXX)
 find_package(spdlog REQUIRED)
 CMAKE
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"spdlog"* ]]
+  [[ "$BAR_OUTPUT" == *"spdlog"* ]] || false
 }
 
 @test "c-cpp: shows spdlog when detected in conanfile.txt" {
@@ -248,7 +248,7 @@ project(MyApp CXX)
 CMAKE
   printf '[requires]\nspdlog/1.10.0\n' > "$FAKE_PROJ/conanfile.txt"
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"spdlog"* ]]
+  [[ "$BAR_OUTPUT" == *"spdlog"* ]] || false
 }
 
 @test "c-cpp: shows spdlog when detected in vcpkg.json" {
@@ -258,7 +258,7 @@ project(MyApp CXX)
 CMAKE
   printf '{"dependencies": ["spdlog"]}\n' > "$FAKE_PROJ/vcpkg.json"
   bar_run c-cpp "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"spdlog"* ]]
+  [[ "$BAR_OUTPUT" == *"spdlog"* ]] || false
 }
 
 # ── Bazel / xmake (slot 2) ───────────────────────────────────────────────────

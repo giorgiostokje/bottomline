@@ -26,7 +26,7 @@ teardown() {
   bar_run go "$FAKE_PROJ" 60
   local cache_file; cache_file=$(find -L "$FAKE_PROJ/.bl_cache" -maxdepth 1 -name "bl_go_*.txt" 2>/dev/null | head -1)
   [ -n "$cache_file" ]
-  [[ "$(strip_ansi < "$cache_file")" == *"Go"* ]]
+  [[ "$(strip_ansi < "$cache_file")" == *"Go"* ]] || false
 }
 
 # ── Cache hit ─────────────────────────────────────────────────────────────────
@@ -35,7 +35,7 @@ teardown() {
   bar_run go "$FAKE_PROJ" 60   # populates cache
   rm "$FAKE_PROJ/go.mod"       # remove the watched file
   bar_run go "$FAKE_PROJ" 60   # cache is invalidated due to mtime fingerprint change
-  [[ "$BAR_OUTPUT" == "" ]]    # bar exits silently when signal file is gone
+  [[ "$BAR_OUTPUT" == "" ]] || false    # bar exits silently when signal file is gone
 }
 
 @test "cache hit: go bar output is identical on cache hit" {

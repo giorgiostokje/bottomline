@@ -42,7 +42,7 @@ plugins {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Kotlin"* ]]
+  [[ "$BAR_OUTPUT" == *"Kotlin"* ]] || false
 }
 
 @test "kotlin: renders Kotlin version from kotlin(jvm) plugin declaration" {
@@ -53,8 +53,8 @@ plugins {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Kotlin"* ]]
-  [[ "$BAR_OUTPUT" == *"1.9.22"* ]]
+  [[ "$BAR_OUTPUT" == *"Kotlin"* ]] || false
+  [[ "$BAR_OUTPUT" == *"1.9.22"* ]] || false
 }
 
 @test "kotlin: renders Kotlin version from org.jetbrains.kotlin plugin declaration" {
@@ -64,8 +64,8 @@ plugins {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Kotlin"* ]]
-  [[ "$BAR_OUTPUT" == *"2.0.0"* ]]
+  [[ "$BAR_OUTPUT" == *"Kotlin"* ]] || false
+  [[ "$BAR_OUTPUT" == *"2.0.0"* ]] || false
 }
 
 @test "kotlin: renders Kotlin without version when version not found" {
@@ -76,7 +76,7 @@ plugins {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Kotlin"* ]]
+  [[ "$BAR_OUTPUT" == *"Kotlin"* ]] || false
 }
 
 # ── Slot 2: Build tool ────────────────────────────────────────────────────────
@@ -88,7 +88,7 @@ plugins {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Gradle"* ]]
+  [[ "$BAR_OUTPUT" == *"Gradle"* ]] || false
 }
 
 @test "kotlin: renders Gradle version from wrapper properties" {
@@ -106,8 +106,8 @@ zipStoreBase=GRADLE_USER_HOME
 zipStorePath=wrapper/dists
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Gradle"* ]]
-  [[ "$BAR_OUTPUT" == *"8.5"* ]]
+  [[ "$BAR_OUTPUT" == *"Gradle"* ]] || false
+  [[ "$BAR_OUTPUT" == *"8.5"* ]] || false
 }
 
 # ── Slot 3: Framework ─────────────────────────────────────────────────────────
@@ -125,8 +125,8 @@ dependencies {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Ktor"* ]]
-  [[ "$BAR_OUTPUT" == *"2.3.7"* ]]
+  [[ "$BAR_OUTPUT" == *"Ktor"* ]] || false
+  [[ "$BAR_OUTPUT" == *"2.3.7"* ]] || false
 }
 
 @test "kotlin: renders Spring Boot when detected" {
@@ -142,7 +142,7 @@ dependencies {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Spring Boot"* ]]
+  [[ "$BAR_OUTPUT" == *"Spring Boot"* ]] || false
 }
 
 @test "kotlin: Ktor takes priority over Spring Boot when both present" {
@@ -158,8 +158,8 @@ dependencies {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Ktor"* ]]
-  [[ "$BAR_OUTPUT" != *"Spring Boot"* ]]
+  [[ "$BAR_OUTPUT" == *"Ktor"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Spring Boot"* ]] || false
 }
 
 # ── Slot 5: Testing ───────────────────────────────────────────────────────────
@@ -176,8 +176,8 @@ dependencies {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Kotest"* ]]
-  [[ "$BAR_OUTPUT" == *"5.8.0"* ]]
+  [[ "$BAR_OUTPUT" == *"Kotest"* ]] || false
+  [[ "$BAR_OUTPUT" == *"5.8.0"* ]] || false
 }
 
 @test "kotlin: renders JUnit 5 when detected (no Kotest)" {
@@ -191,7 +191,7 @@ dependencies {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"JUnit 5"* ]]
+  [[ "$BAR_OUTPUT" == *"JUnit 5"* ]] || false
 }
 
 @test "kotlin: Kotest suppresses JUnit5 when both present" {
@@ -206,8 +206,8 @@ dependencies {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Kotest"* ]]
-  [[ "$BAR_OUTPUT" != *"JUnit 5"* ]]
+  [[ "$BAR_OUTPUT" == *"Kotest"* ]] || false
+  [[ "$BAR_OUTPUT" != *"JUnit 5"* ]] || false
 }
 
 @test "kotlin: MockK shows alongside Kotest (different purpose, not suppressed)" {
@@ -222,8 +222,8 @@ dependencies {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Kotest"* ]]
-  [[ "$BAR_OUTPUT" == *"MockK"* ]]
+  [[ "$BAR_OUTPUT" == *"Kotest"* ]] || false
+  [[ "$BAR_OUTPUT" == *"MockK"* ]] || false
 }
 
 # ── Slot 6: Tooling ───────────────────────────────────────────────────────────
@@ -236,7 +236,7 @@ plugins {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Detekt"* ]]
+  [[ "$BAR_OUTPUT" == *"Detekt"* ]] || false
 }
 
 @test "kotlin: renders Detekt when detected via config file" {
@@ -247,7 +247,7 @@ plugins {
 EOF
   touch "$FAKE_PROJ/detekt.yml"
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Detekt"* ]]
+  [[ "$BAR_OUTPUT" == *"Detekt"* ]] || false
 }
 
 @test "kotlin: renders ktlint when detected" {
@@ -258,7 +258,7 @@ plugins {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"ktlint"* ]]
+  [[ "$BAR_OUTPUT" == *"ktlint"* ]] || false
 }
 
 @test "kotlin: renders Detekt before ktlint when both present" {
@@ -270,12 +270,12 @@ plugins {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Detekt"* ]]
-  [[ "$BAR_OUTPUT" == *"ktlint"* ]]
+  [[ "$BAR_OUTPUT" == *"Detekt"* ]] || false
+  [[ "$BAR_OUTPUT" == *"ktlint"* ]] || false
   # Detekt must appear before ktlint in the output
   detekt_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo 'Detekt' | head -1 | cut -d: -f1)
   ktlint_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo 'ktlint' | head -1 | cut -d: -f1)
-  [[ "$detekt_pos" -lt "$ktlint_pos" ]]
+  [[ "$detekt_pos" -lt "$ktlint_pos" ]] || false
 }
 
 # ── Slot 4: Add-ons ──────────────────────────────────────────────────────────
@@ -291,7 +291,7 @@ dependencies {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Koin"* ]]
+  [[ "$BAR_OUTPUT" == *"Koin"* ]] || false
 }
 
 @test "kotlin: renders Koin when koin-android detected" {
@@ -305,7 +305,7 @@ dependencies {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Koin"* ]]
+  [[ "$BAR_OUTPUT" == *"Koin"* ]] || false
 }
 
 @test "kotlin: renders Arrow when arrow-core detected" {
@@ -319,7 +319,7 @@ dependencies {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Arrow"* ]]
+  [[ "$BAR_OUTPUT" == *"Arrow"* ]] || false
 }
 
 @test "kotlin: renders both Koin and Arrow when both detected" {
@@ -334,8 +334,8 @@ dependencies {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Koin"* ]]
-  [[ "$BAR_OUTPUT" == *"Arrow"* ]]
+  [[ "$BAR_OUTPUT" == *"Koin"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Arrow"* ]] || false
 }
 
 @test "kotlin: add-ons appear between framework and testing slots" {
@@ -356,8 +356,8 @@ EOF
   koin_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo 'Koin' | head -1 | cut -d: -f1)
   arrow_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo 'Arrow' | head -1 | cut -d: -f1)
   kotest_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo 'Kotest' | head -1 | cut -d: -f1)
-  [[ "$ktor_pos" -lt "$koin_pos" ]]
-  [[ "$arrow_pos" -lt "$kotest_pos" ]]
+  [[ "$ktor_pos" -lt "$koin_pos" ]] || false
+  [[ "$arrow_pos" -lt "$kotest_pos" ]] || false
 }
 
 # ── Slot 6: Tooling (extended) ────────────────────────────────────────────────
@@ -373,7 +373,7 @@ dependencies {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Exposed"* ]]
+  [[ "$BAR_OUTPUT" == *"Exposed"* ]] || false
 }
 
 @test "kotlin: renders kotlinx-serialization when kotlinx-serialization-json detected" {
@@ -387,7 +387,7 @@ dependencies {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"kotlinx-serialization"* ]]
+  [[ "$BAR_OUTPUT" == *"kotlinx-serialization"* ]] || false
 }
 
 @test "kotlin: renders kotlinx-serialization when plugin.serialization detected" {
@@ -398,7 +398,7 @@ plugins {
 }
 EOF
   bar_run kotlin "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"kotlinx-serialization"* ]]
+  [[ "$BAR_OUTPUT" == *"kotlinx-serialization"* ]] || false
 }
 
 @test "kotlin: slot 6 sub-order is Detekt ktlint Exposed kotlinx-serialization" {
@@ -419,9 +419,9 @@ EOF
   ktlint_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo 'ktlint' | head -1 | cut -d: -f1)
   exposed_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo 'Exposed' | head -1 | cut -d: -f1)
   serial_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo 'kotlinx-serialization' | head -1 | cut -d: -f1)
-  [[ "$detekt_pos" -lt "$ktlint_pos" ]]
-  [[ "$ktlint_pos" -lt "$exposed_pos" ]]
-  [[ "$exposed_pos" -lt "$serial_pos" ]]
+  [[ "$detekt_pos" -lt "$ktlint_pos" ]] || false
+  [[ "$ktlint_pos" -lt "$exposed_pos" ]] || false
+  [[ "$exposed_pos" -lt "$serial_pos" ]] || false
 }
 
 # ── Slot 3: Kotlin Multiplatform, Android, Jetpack Compose ───────────────────

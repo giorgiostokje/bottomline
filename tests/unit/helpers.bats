@@ -10,7 +10,7 @@ setup() {
 
 @test "bl_cache_path: returns path matching 4-segment format" {
   result=$(BOTTOMLINE_CACHE_DIR="${TMPDIR:-/tmp}" bl_cache_path "go" 5 "/some/project")
-  [[ "$result" =~ /bl_go_[0-9a-f]{8}_[0-9a-f]{8}_[0-9]+\.txt$ ]]
+  [[ "$result" =~ /bl_go_[0-9a-f]{8}_[0-9a-f]{8}_[0-9]+\.txt$ ]] || false
 }
 
 @test "bl_cache_path: same inputs within same bucket return identical path" {
@@ -100,7 +100,7 @@ setup() {
 
 @test "bl_mtime_fingerprint: returns 8-char hex string with no args" {
   result=$(bl_mtime_fingerprint)
-  [[ "$result" =~ ^[0-9a-f]{8}$ ]]
+  [[ "$result" =~ ^[0-9a-f]{8}$ ]] || false
 }
 
 @test "bl_mtime_fingerprint: stable across calls with no files" {

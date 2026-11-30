@@ -32,7 +32,7 @@ teardown() {
   run bl_bar_finish '"#1a1a1a"'
   [ "$status" -eq 0 ]
   plain=$(printf '%s' "$output" | strip_ansi)
-  [[ "$plain" == *"hello"* ]]
+  [[ "$plain" == *"hello"* ]] || false
 }
 
 @test "bl_bar_finish: writes cache when _bl_ttl > 0 and output is non-empty" {
@@ -42,7 +42,7 @@ teardown() {
   bl_bar_finish '"#1a1a1a"'
   [ -f "$_bl_cache" ]
   cached=$(cat "$_bl_cache" | strip_ansi)
-  [[ "$cached" == *"hello"* ]]
+  [[ "$cached" == *"hello"* ]] || false
 }
 
 @test "bl_bar_finish: no cache write when _bl_ttl=0" {
