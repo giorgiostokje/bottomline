@@ -53,7 +53,23 @@ bl_clean_to() {
   fi
   if [[ -n "$_bl_lcset" ]]; then LC_ALL="$_bl_lc"; else unset LC_ALL; fi
   [[ "$_bl_max" =~ ^[0-9]+$ ]] || _bl_max=128
-  (( ${#_bl_s} > _bl_max )) && _bl_s="${_bl_s:0:_bl_max}…"
+  if (( ${#_bl_s} > _bl_max )); then
+    # Cut in the caller's locale (characters under UTF-8, bytes under C),
+    # then drop a UTF-8 sequence that the cut left incomplete, so a C locale
+    # never emits a partial character.
+    _bl_s="${_bl_s:0:_bl_max}"
+    local _bl_cl=$'\x80' _bl_ch=$'\xbf' _bl_l2=$'\xc0' _bl_l3=$'\xe0' _bl_l4=$'\xf0' _bl_lh=$'\xff'
+    LC_ALL=C
+    if [[ "$_bl_s" == *[$_bl_l2-$_bl_lh] ]]; then
+      _bl_s="${_bl_s%?}"
+    elif [[ "$_bl_s" == *[$_bl_l3-$_bl_lh][$_bl_cl-$_bl_ch] ]]; then
+      _bl_s="${_bl_s%??}"
+    elif [[ "$_bl_s" == *[$_bl_l4-$_bl_lh][$_bl_cl-$_bl_ch][$_bl_cl-$_bl_ch] ]]; then
+      _bl_s="${_bl_s%???}"
+    fi
+    if [[ -n "$_bl_lcset" ]]; then LC_ALL="$_bl_lc"; else unset LC_ALL; fi
+    _bl_s+="…"
+  fi
   printf -v "$_bl_var" '%s' "$_bl_s"
 }
 
