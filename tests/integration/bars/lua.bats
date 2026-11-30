@@ -85,3 +85,64 @@ teardown() { teardown_fake_proj; }
   bar_run lua "$FAKE_PROJ"
   [[ "$BAR_OUTPUT" == *"StyLua"* ]]
 }
+
+# ── Neovim plugin (slot 3) ────────────────────────────────────────────────────
+
+@test "lua: shows Neovim plugin when lua/ and plugin/ dirs present" {
+  touch "$FAKE_PROJ/.luarc.json"
+  mkdir -p "$FAKE_PROJ/lua/foo" "$FAKE_PROJ/plugin"
+  bar_run lua "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Neovim plugin"* ]]
+}
+
+@test "lua: shows Neovim plugin when repo name ends in .nvim" {
+  proj="$FAKE_PROJ/foo.nvim"
+  mkdir -p "$proj/lua/foo"
+  touch "$proj/.stylua.toml" "$proj/.luarc.json"
+  bar_run lua "$proj"
+  [[ "$BAR_OUTPUT" == *"Neovim plugin"* ]]
+}
+
+@test "lua: shows Neovim plugin when rockspec names neovim" {
+  mkdir -p "$FAKE_PROJ/lua/foo"
+  printf 'package = "foo"\nversion = "1.0-1"\ndescription = {\n  labels = { "neovim" }\n}\n' \
+    > "$FAKE_PROJ/foo-1.0-1.rockspec"
+  bar_run lua "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Neovim plugin"* ]]
+}
+
+@test "lua: lua/ dir alone is not a Neovim plugin" {
+  touch "$FAKE_PROJ/.luarc.json"
+  mkdir -p "$FAKE_PROJ/lua/foo"
+  bar_run lua "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Lua"* ]]
+  [[ "$BAR_OUTPUT" != *"Neovim"* ]]
+}
+
+# ── Static analysis (slot 6) ──────────────────────────────────────────────────
+
+@test "lua: shows selene when selene.toml present" {
+  touch "$FAKE_PROJ/.lua-version"
+  printf 'std = "lua54"\n' > "$FAKE_PROJ/selene.toml"
+  bar_run lua "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"selene"* ]]
+}
+
+@test "lua: shows LuaLS when .luarc.json present" {
+  printf '{"runtime":{"version":"Lua 5.4"}}\n' > "$FAKE_PROJ/.luarc.json"
+  bar_run lua "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"LuaLS"* ]]
+}
+
+@test "lua: shows LuaLS when .luarc.jsonc present" {
+  printf '{}\n' > "$FAKE_PROJ/.luarc.jsonc"
+  bar_run lua "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"LuaLS"* ]]
+}
+
+@test "lua: framework and static analysis order" {
+  touch "$FAKE_PROJ/.luarc.json" "$FAKE_PROJ/.luacheckrc" "$FAKE_PROJ/selene.toml" "$FAKE_PROJ/.stylua.toml"
+  mkdir -p "$FAKE_PROJ/lua/foo" "$FAKE_PROJ/plugin"
+  bar_run lua "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Neovim plugin | "*"Luacheck | selene | LuaLS | StyLua"* ]]
+}

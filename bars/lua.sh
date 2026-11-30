@@ -25,6 +25,8 @@ bl_icon_set IC_PKG  $'\xef\x80\xbc' '📦'  # U+F0BC  nf-fa-cube
 bl_icon_set IC_GAME $'\xef\x84\xa2' '🎮'  # U+F122  nf-fa-gamepad  (LOVE2D)
 bl_icon_set IC_TEST $'\xef\x81\x80' '🧪'  # U+F040  nf-fa-pencil
 bl_icon_set IC_LINT $'\xef\x80\x8c' '✓'   # U+F00C  nf-fa-check
+bl_icon_set IC_NVIM $'\xef\x8d\xaf' '🌿'  # U+F36F  nf-linux-neovim
+bl_icon_set IC_LSP  $'\xef\x80\xae' '🔎'  # U+F02E  nf-fa-search (language server / type checker)
 
 # ── Slot 1: Runtime — Lua version ─────────────────────────────────────────────
 lua_version=''
@@ -62,6 +64,7 @@ fi
 
 # ── Slot 3: Framework ─────────────────────────────────────────────────────────
 framework=''
+framework_icon="$IC_GAME"
 # LÖVE (Love2D): conf.lua is Love2D-specific
 [[ -f "$PROJ/conf.lua" ]] && framework='LÖVE'
 # OpenResty: nginx.conf with Lua directives
@@ -76,6 +79,22 @@ if [[ -z "$framework" ]]; then
       break
     fi
   done
+fi
+
+# Neovim plugin: a lua/ module tree plus one Neovim-only signal — a plugin/
+# runtime dir, a repo name ending in .nvim (the community naming convention),
+# or a rockspec that names neovim/nvim (e.g. labels = { "neovim" }).
+# lua/ alone is not enough: plain Lua libraries use it too.
+if [[ -z "$framework" && -d "$PROJ/lua" ]]; then
+  _nvim=false
+  [[ -d "$PROJ/plugin" ]] && _nvim=true
+  [[ "$(basename "$PROJ")" == *.nvim ]] && _nvim=true
+  if ! $_nvim; then
+    for _f in "$PROJ"/*.rockspec; do
+      [[ -f "$_f" ]] && grep -qiE 'neovim|nvim' "$_f" 2>/dev/null && _nvim=true && break
+    done
+  fi
+  $_nvim && { framework='Neovim plugin'; framework_icon="$IC_NVIM"; }
 fi
 
 # ── Slot 5: Testing ───────────────────────────────────────────────────────────
@@ -102,6 +121,12 @@ elif [[ -f "$PROJ/.luacheckrc" ]]; then
   has_luacheck=true
 for _f in "$PROJ"/*.rockspec; do [[ -f "$_f" ]] && grep -q 'luacheck' "$_f" 2>/dev/null && has_luacheck=true && break; done
 fi
+# selene: config file (selene.toml is required for a selene project)
+has_selene=false
+[[ -f "$PROJ/selene.toml" ]] && has_selene=true
+# lua-language-server (LuaLS): its config file .luarc.json / .luarc.jsonc
+has_luals=false
+[[ -f "$PROJ/.luarc.json" || -f "$PROJ/.luarc.jsonc" ]] && has_luals=true
 # StyLua: binary or config file
 if command -v stylua > /dev/null 2>&1; then
   has_stylua=true
@@ -118,14 +143,17 @@ add_seg "$lua_seg"
 $has_luarocks && bl_seg "$IC_PKG" LuaRocks "$luarocks_version"
 
 # ── Slot 3: Framework ─────────────────────────────────────────────────────────
-[[ -n "$framework" ]] && bl_seg "$IC_GAME" "$framework"
+[[ -n "$framework" ]] && bl_seg "$framework_icon" "$framework"
 
 # ── Slot 5: Testing ───────────────────────────────────────────────────────────
 $has_busted   && bl_seg "$IC_TEST" Busted
 $has_luaunit  && bl_seg "$IC_TEST" LuaUnit
 
 # ── Slot 6: Tooling ───────────────────────────────────────────────────────────
+# Static analysis order: linters (Luacheck, selene) → LuaLS → formatter (StyLua)
 $has_luacheck && bl_seg "$IC_LINT" Luacheck
+$has_selene   && bl_seg "$IC_LINT" selene
+$has_luals    && bl_seg "$IC_LSP" LuaLS
 $has_stylua   && bl_seg "$IC_LINT" StyLua
 
 bl_bar_finish "$_bar_gradient"
