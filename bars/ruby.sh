@@ -9,7 +9,9 @@ SIGNAL_DIR="${BOTTOMLINE_SIGNAL_DIR:-$PROJ}"
 # shellcheck source=lib/helpers.sh
 source "$BOTTOMLINE_LIB/helpers.sh"
 
-bl_bar_init ruby "#f5d0d0" "#e05060" '["#1e0505","#350c0c"]' "$SIGNAL_DIR/Gemfile" "$SIGNAL_DIR/Gemfile.lock"
+bl_bar_init ruby "#f5d0d0" "#e05060" '["#1e0505","#350c0c"]' "$SIGNAL_DIR/Gemfile" "$SIGNAL_DIR/Gemfile.lock" \
+  "$SIGNAL_DIR/.standard.yml" "$PROJ/.standard.yml" "$SIGNAL_DIR/.erb-lint.yml" "$PROJ/.erb-lint.yml" \
+  "$SIGNAL_DIR/.erb_lint.yml" "$PROJ/.erb_lint.yml" "$SIGNAL_DIR/.rubocop.yml" "$PROJ/.rubocop.yml"
 
 [[ ! -f "$SIGNAL_DIR/Gemfile" ]] && exit 0
 

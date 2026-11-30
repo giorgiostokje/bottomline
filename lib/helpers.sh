@@ -31,10 +31,11 @@ bl_cache_write() {
   fi
 }
 
+# A directory counts too: its mtime changes when an entry is added or removed.
 bl_mtime_fingerprint() {
   local mtimes=''
   for f in "$@"; do
-    if [[ -f "$f" ]]; then
+    if [[ -f "$f" || -d "$f" ]]; then
       mtimes+=$(stat -c '%Y' "$f" 2>/dev/null || stat -f '%m' "$f" 2>/dev/null || printf '0')
       mtimes+=$'\n'
     else

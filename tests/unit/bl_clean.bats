@@ -99,3 +99,23 @@ source "$BOTTOMLINE_ROOT/lib/ansi.sh"
   run bl_clean_to 'bad-name' 'x'
   [ "$status" -eq 1 ]
 }
+
+@test "bl_clean: under LC_ALL=C the cap never cuts a 2-byte UTF-8 character" {
+  local s; s="$(printf '%0127d' 0)"$'\xc3\xa9'
+  run env LC_ALL=C bash -c 'source "$1"; bl_clean "$2" 128' _ "$BOTTOMLINE_ROOT/lib/ansi.sh" "$s"
+  [ "$output" = "$(printf '%0127d' 0)…" ]
+}
+
+@test "bl_clean: under LC_ALL=C the cap never cuts a 3- or 4-byte UTF-8 character" {
+  local s3 s4; s3="$(printf '%0126d' 0)"$'\xe2\x82\xac'; s4="$(printf '%0125d' 0)"$'\xf0\x9f\x9b\x91'
+  run env LC_ALL=C bash -c 'source "$1"; bl_clean "$2" 128' _ "$BOTTOMLINE_ROOT/lib/ansi.sh" "$s3"
+  [ "$output" = "$(printf '%0126d' 0)…" ]
+  run env LC_ALL=C bash -c 'source "$1"; bl_clean "$2" 128' _ "$BOTTOMLINE_ROOT/lib/ansi.sh" "$s4"
+  [ "$output" = "$(printf '%0125d' 0)…" ]
+}
+
+@test "bl_clean: under LC_ALL=C a complete character at the cap is kept" {
+  local s; s="$(printf '%0126d' 0)"$'\xc3\xa9'"xyz"
+  run env LC_ALL=C bash -c 'source "$1"; bl_clean "$2" 128' _ "$BOTTOMLINE_ROOT/lib/ansi.sh" "$s"
+  [ "$output" = "$(printf '%0126d' 0)"$'\xc3\xa9'"…" ]
+}

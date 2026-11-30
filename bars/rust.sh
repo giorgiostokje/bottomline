@@ -38,11 +38,25 @@ bl_icon_set IC_PROTO     $'\xef\x80\xa2' '📡'   # U+F022  nf-fa-broadcast (gRP
 bl_icon_set IC_DESKTOP   $'\xef\x84\x88' '🖥'   # U+F108  nf-fa-desktop (desktop app framework)
 bl_icon_set IC_GAME      $'\xef\x84\xa2' '🎮'   # same glyph as the Lua bar's IC_GAME (game engine)
 
-# True when Cargo.toml declares the crate as a dependency in any table:
-# `name = ...`, `name.workspace = true`, or a `[dependencies.name]` table.
+# True when Cargo.toml declares the crate as a dependency: `name = ...` or
+# `name.workspace = true` inside a dependency table ([dependencies],
+# [dev-dependencies], [build-dependencies], [target.*.dependencies],
+# [workspace.dependencies]), or a [dependencies.name] table of its own.
+# A key in any other table ([features], [package], …) does not count.
 cargo_has_dep() {
-  grep -Eq "^${1}[[:space:]]*(=|\.)|^\[(workspace\.)?(dev-|build-)?dependencies\.${1}\]" \
-    "$SIGNAL_DIR/Cargo.toml" 2>/dev/null
+  awk -v d="$1" '
+    BEGIN {
+      tbl = "^\\[((workspace|target\\..+)\\.)?((dev|build)-)?dependencies"
+      key = "^[[:space:]]*\"?" d "\"?[[:space:]]*(=|\\.)"
+    }
+    /^[[:space:]]*\[/ {
+      h = $0; sub(/[[:space:]]*(#.*)?$/, "", h); sub(/^[[:space:]]+/, "", h)
+      if (h ~ (tbl "\\." d "\\]$")) { found = 1; exit }
+      indeps = (h ~ (tbl "\\]$")); next
+    }
+    indeps && $0 ~ key { found = 1; exit }
+    END { exit !found }
+  ' "$SIGNAL_DIR/Cargo.toml" 2>/dev/null
 }
 
 
@@ -56,8 +70,15 @@ toolchain=''
 for _tc in "$SIGNAL_DIR/rust-toolchain.toml" "$SIGNAL_DIR/rust-toolchain" \
            "$PROJ/rust-toolchain.toml" "$PROJ/rust-toolchain"; do
   [[ -f "$_tc" ]] || continue
-  if grep -q 'channel' "$_tc" 2>/dev/null; then
-    toolchain=$(awk -F'"' '/^[[:space:]]*channel[[:space:]]*=/{print $2; exit}' "$_tc" 2>/dev/null)
+  if [[ "$_tc" == *.toml ]] || grep -q '^[[:space:]]*\[toolchain\]' "$_tc" 2>/dev/null; then
+    # TOML: read channel = "x" or channel = 'x'; no channel key → no channel.
+    toolchain=$(awk -v q="'" '/^[[:space:]]*channel[[:space:]]*=/ {
+      v=$0; sub(/^[^=]*=[[:space:]]*/, "", v)
+      if (v ~ /^"/) { sub(/^"/, "", v); sub(/".*$/, "", v) }
+      else if (substr(v, 1, 1) == q) { v = substr(v, 2); sub(q ".*$", "", v) }
+      else v = ""
+      print v; exit
+    }' "$_tc" 2>/dev/null)
   else
     # Legacy format: the file holds only the channel name.
     toolchain=$(awk 'NF{gsub(/[[:space:]]/, ""); print; exit}' "$_tc" 2>/dev/null)
@@ -69,12 +90,11 @@ toolchain_display="$toolchain"
 
 
 # ── Detect frameworks/libraries from Cargo.toml ───────────────────────────────
-toml="$SIGNAL_DIR/Cargo.toml"
 framework=''
 framework_display=''
 framework_version=''
 for fw in actix-web axum rocket warp; do
-  if grep -Eq "^${fw}[[:space:]]*=" "$toml" 2>/dev/null; then
+  if cargo_has_dep "$fw"; then
     case "$fw" in
       actix-web) framework_display='Actix Web' ;;
       axum)      framework_display='axum'      ;;
@@ -115,32 +135,32 @@ done
 
 has_tokio=false
 tokio_version=''
-grep -Eq '^tokio[[:space:]]*=' "$toml" 2>/dev/null && has_tokio=true
+cargo_has_dep tokio && has_tokio=true
 $has_tokio && tokio_version=$(cargo_lock_version "tokio")
 
 has_tonic=false
 tonic_version=''
-grep -Eq '^tonic[[:space:]]*=' "$toml" 2>/dev/null && has_tonic=true
+cargo_has_dep tonic && has_tonic=true
 $has_tonic && tonic_version=$(cargo_lock_version "tonic")
 
 has_clap=false
 clap_version=''
-grep -Eq '^clap[[:space:]]*=' "$toml" 2>/dev/null && has_clap=true
+cargo_has_dep clap && has_clap=true
 $has_clap && clap_version=$(cargo_lock_version "clap")
 
 has_sqlx=false
 sqlx_version=''
-grep -Eq '^sqlx[[:space:]]*=' "$toml" 2>/dev/null && has_sqlx=true
+cargo_has_dep sqlx && has_sqlx=true
 $has_sqlx && sqlx_version=$(cargo_lock_version "sqlx")
 
 has_diesel=false
 diesel_version=''
-grep -Eq '^diesel[[:space:]]*=' "$toml" 2>/dev/null && has_diesel=true
+cargo_has_dep diesel && has_diesel=true
 $has_diesel && diesel_version=$(cargo_lock_version "diesel")
 
 has_seaorm=false
 seaorm_version=''
-grep -Eq '^sea-orm[[:space:]]*=' "$toml" 2>/dev/null && has_seaorm=true
+cargo_has_dep sea-orm && has_seaorm=true
 $has_seaorm && seaorm_version=$(cargo_lock_version "sea-orm")
 
 # nextest: lockfile dep OR config OR binary

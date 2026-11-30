@@ -173,16 +173,16 @@ if [[ -n "$_deps_file" ]]; then
 fi
 
 # Config-file fallbacks
-! $has_pytest && [[ -f "$SIGNAL_DIR/pytest.ini" ]] && has_pytest=true
-[[ -f "$SIGNAL_DIR/ruff.toml" || -f "$SIGNAL_DIR/.ruff.toml" ]] && has_ruff=true
-[[ -f "$SIGNAL_DIR/mypy.ini" || -f "$SIGNAL_DIR/.mypy.ini" ]] && has_mypy=true
+! $has_pytest && bl_config_file pytest.ini && has_pytest=true
+bl_config_file ruff.toml .ruff.toml && has_ruff=true
+bl_config_file mypy.ini .mypy.ini && has_mypy=true
 ! $has_black && $has_pyproject && grep -q '^\[tool\.black\]' "$SIGNAL_DIR/pyproject.toml" 2>/dev/null && has_black=true
 ! $has_isort && $has_pyproject && grep -q '^\[tool\.isort\]' "$SIGNAL_DIR/pyproject.toml" 2>/dev/null && has_isort=true
-[[ -f "$SIGNAL_DIR/.flake8" ]] && has_flake8=true
-! $has_flake8 && [[ -f "$SIGNAL_DIR/setup.cfg" ]] && grep -q '^\[flake8\]' "$SIGNAL_DIR/setup.cfg" 2>/dev/null && has_flake8=true
-[[ -f "$SIGNAL_DIR/.pylintrc" || -f "$SIGNAL_DIR/pylintrc" ]] && has_pylint=true
+bl_config_file .flake8 && has_flake8=true
+! $has_flake8 && _setup_cfg=$(bl_config_path setup.cfg) && grep -q '^\[flake8\]' "$_setup_cfg" 2>/dev/null && has_flake8=true
+bl_config_file .pylintrc pylintrc && has_pylint=true
 ! $has_pylint && $has_pyproject && grep -q '^\[tool\.pylint' "$SIGNAL_DIR/pyproject.toml" 2>/dev/null && has_pylint=true
-[[ -f "$SIGNAL_DIR/pyrightconfig.json" ]] && has_pyright=true
+bl_config_file pyrightconfig.json && has_pyright=true
 ! $has_pyright && $has_pyproject && grep -q '^\[tool\.pyright\]' "$SIGNAL_DIR/pyproject.toml" 2>/dev/null && has_pyright=true
 ! $has_basedpyright && $has_pyproject && grep -q '^\[tool\.basedpyright\]' "$SIGNAL_DIR/pyproject.toml" 2>/dev/null && has_basedpyright=true
 

@@ -11,7 +11,7 @@ source "$BOTTOMLINE_LIB/helpers.sh"
 
 bl_bar_init dart "#c5e8ff" "#0175C2" '["#042B59","#011F3F"]' \
   "$SIGNAL_DIR/pubspec.yaml" "$SIGNAL_DIR/pubspec.lock" \
-  "$SIGNAL_DIR/.fvmrc" "$SIGNAL_DIR/.fvm/fvm_config.json" "$SIGNAL_DIR/melos.yaml"
+  "$SIGNAL_DIR/.fvmrc" "$SIGNAL_DIR/.fvm/fvm_config.json" "$SIGNAL_DIR/melos.yaml" "$PROJ/melos.yaml"
 
 [[ ! -f "$SIGNAL_DIR/pubspec.yaml" ]] && exit 0
 
@@ -66,7 +66,7 @@ fi
 # ── Melos (monorepo tool): melos.yaml, a melos dep, or a top-level melos: key ─
 has_melos=false
 melos_version=''
-if [[ -f "$SIGNAL_DIR/melos.yaml" ]] \
+if bl_config_file melos.yaml \
   || grep -Eq '^([[:space:]]+)?melos:' "$SIGNAL_DIR/pubspec.yaml" 2>/dev/null; then
   has_melos=true
 fi

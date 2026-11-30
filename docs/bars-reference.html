@@ -573,6 +573,8 @@ flush "$_bar_gradient"</code></pre>
 </ol>
 
 <p>All three signals are valid. Many tools are detectable via more than one.</p>
+
+<p><strong>Where config files are found.</strong> When auto-detection finds a manifest in a subdirectory (<code>auto_bars.search_depth</code>), the bar reads that directory (<code>BOTTOMLINE_SIGNAL_DIR</code>). Every language bar honours it, <code>lua</code> and <code>shell</code> included. Tool config files (linters, formatters, test runners, monorepo tools such as <code>turbo.json</code> or <code>melos.yaml</code>) are looked up beside the manifest first, then at the project root, through <code>bl_config_file</code> / <code>bl_config_path</code> in <code>lib/helpers.sh</code>.</p>
 </section>
 
 <!-- ═══════════════════════════════════════════════════════════════════════════ -->
@@ -630,7 +632,7 @@ flush "$_bar_gradient"</code></pre>
 <!-- ───────────────────────────────────────────────────────── C/C++ -->
 <div class="bar-card" id="bar-c-cpp">
 <h3>C/C++ <code>bars/c-cpp.sh</code></h3>
-<p>Renders for projects with <code>CMakeLists.txt</code>, <code>meson.build</code>, <code>configure.ac</code>, or <code>xmake.lua</code>, or a Bazel workspace (<code>MODULE.bazel</code>, <code>WORKSPACE</code>, <code>WORKSPACE.bazel</code>) that shows C/C++ (<code>rules_cc</code> / <code>cc_*</code> rules in the root Bazel files, or C/C++ sources within three levels of the root). Language (C, C++, or C/C++) is inferred from <code>CMakeLists.txt</code> project declarations or source file extensions.</p>
+<p>Renders for projects with <code>CMakeLists.txt</code>, <code>meson.build</code>, <code>configure.ac</code>, or <code>xmake.lua</code>, or a Bazel workspace (<code>MODULE.bazel</code>, <code>WORKSPACE</code>, <code>WORKSPACE.bazel</code>) that shows C/C++ (<code>rules_cc</code> / <code>cc_*</code> rules in the root Bazel files, or C/C++ sources within three levels of the root, not counting <code>node_modules</code>, <code>vendor</code>, <code>third_party</code>, <code>.git</code> and <code>bazel-*</code>). Language (C, C++, or C/C++) is inferred from <code>CMakeLists.txt</code> project declarations or source file extensions.</p>
 
 <div class="palette">
   <div class="swatch-row"><span class="swatch" style="background:#dce8f0"></span><span>text #dce8f0</span></div>
@@ -808,7 +810,7 @@ flush "$_bar_gradient"</code></pre>
 <table>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
-    <tr><td>1 Runtime</td><td>Rust [channel] · [edition] [workspace]</td><td>Toolchain channel from <code>rust-toolchain.toml</code> <code>channel</code> or the legacy <code>rust-toolchain</code> file (a numeric channel shows as <code>vX.Y</code>); <code>Cargo.toml</code> <code>edition</code> key; <code>[workspace]</code> section for workspace flag.</td></tr>
+    <tr><td>1 Runtime</td><td>Rust [channel] · [edition] [workspace]</td><td>Toolchain channel from the <code>rust-toolchain.toml</code> <code>channel</code> key (double or single quotes; no key, no channel) or the legacy <code>rust-toolchain</code> file (a numeric channel shows as <code>vX.Y</code>); <code>Cargo.toml</code> <code>edition</code> key; <code>[workspace]</code> section for workspace flag.</td></tr>
     <tr><td>3 Framework</td><td>Actix Web / axum / Rocket / warp</td><td>Grep <code>Cargo.toml</code> for dep key. First match wins. Version from <code>Cargo.lock</code>.</td></tr>
     <tr><td>3 Framework</td><td>Leptos / Dioxus / Tauri / Bevy</td><td><code>Cargo.toml</code> dependency (<code>name = </code>, <code>name.workspace = true</code>, or a <code>[dependencies.name]</code> table). Shown beside a web framework; all present are shown.</td></tr>
     <tr><td>3 Framework</td><td>Clap</td><td>Grep <code>Cargo.toml</code> for <code>clap</code> dep key.</td></tr>
@@ -1550,7 +1552,7 @@ flush "$_bar_gradient"</code></pre>
     <tr><td>5 Testing</td><td>JUnit 5 / JUnit 4 / TestNG</td><td>Grep build files (<code>junit-jupiter</code>, <code>junit</code> artifact or <code>junit:junit:</code>, <code>testng</code>). JUnit 5 suppresses JUnit 4.</td></tr>
     <tr><td>5 Testing</td><td>Mockito / AssertJ / Testcontainers / ArchUnit / JaCoCo</td><td>Grep build files for <code>mockito-core</code> or <code>mockito-junit-jupiter</code>, <code>assertj-core</code>, <code>org.testcontainers</code>, <code>archunit</code>, <code>jacoco</code>. All present are shown.</td></tr>
     <tr><td>6 Tooling</td><td>Checkstyle / SpotBugs / PMD [version]</td><td>Grep build files for <code>checkstyle</code>, <code>spotbugs</code>, <code>maven-pmd-plugin</code> or <code>net.sourceforge.pmd</code>. Version from the Maven plugin or the Gradle line.</td></tr>
-    <tr><td>6 Tooling</td><td>Error Prone / Spotless [version]</td><td>Grep build files for <code>errorprone</code> / <code>error_prone_core</code>, <code>spotless</code>.</td></tr>
+    <tr><td>6 Tooling</td><td>Error Prone / Spotless [version]</td><td>Error Prone: the checker only (<code>error_prone_core</code>, the <code>net.ltgt.errorprone</code> Gradle plugin, or <code>-Xplugin:ErrorProne</code>); <code>error_prone_annotations</code> alone does not count. Spotless: <code>spotless</code> in a build file.</td></tr>
     <tr><td>6 Tooling</td><td>Lombok [version]</td><td>Grep build files for <code>projectlombok</code>.</td></tr>
     <tr><td>6 Tooling</td><td>Hibernate</td><td>Grep build files for <code>hibernate-core</code> or <code>spring-boot-starter-data-jpa</code>.</td></tr>
     <tr><td>6 Tooling</td><td>Flyway / Liquibase</td><td>Grep build files for <code>flyway-core</code> / <code>liquibase-core</code>. Flyway suppresses Liquibase (same migration job).</td></tr>
@@ -1989,7 +1991,7 @@ flush "$_bar_gradient"</code></pre>
     <tr><td>5 Testing</td><td>bats vX</td><td><code>bats</code> binary version, or any <code>*.bats</code> file found within 3 directory levels.</td></tr>
     <tr><td>5 Testing</td><td>ShellSpec / bashunit / shUnit2</td><td>ShellSpec: <code>.shellspec</code> or <code>spec/*_spec.sh</code>. bashunit: <code>lib/bashunit</code> or <code>bashunit</code> binary. shUnit2: a <code>shunit2</code> file within 3 levels, or a root/<code>test/</code>/<code>tests/</code> script that sources it. No versions.</td></tr>
     <tr><td>6 Tooling</td><td>ShellCheck vX</td><td><code>shellcheck</code> binary.</td></tr>
-    <tr><td>6 Tooling</td><td>shfmt</td><td><code>shfmt</code> binary, or an <code>.editorconfig</code> that configures shell files (<code>shell_variant</code> or a <code>[*.sh]</code>-style section).</td></tr>
+    <tr><td>6 Tooling</td><td>shfmt</td><td><code>shfmt</code> binary, or an <code>.editorconfig</code> with a shfmt-only key (<code>shell_variant</code>, <code>binary_next_line</code>, <code>switch_case_indent</code>, <code>space_redirects</code>, <code>keep_padding</code>, <code>function_next_line</code>) or a section for shell files only (<code>[*.sh]</code>, <code>[*.{sh,bash}]</code>). A shared section such as <code>[*.{js,sh}]</code> with common keys does not count.</td></tr>
     <tr><td>6 Tooling</td><td>make</td><td><code>Makefile</code> presence at project root.</td></tr>
   </tbody>
 </table>

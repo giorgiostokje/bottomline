@@ -269,3 +269,26 @@ teardown() { teardown_fake_proj; }
   [[ "$BAR_OUTPUT" != *"flake8"* ]] || false
   [[ "$BAR_OUTPUT" != *"pylint"* ]] || false
 }
+
+# ── Config files at the project root (SIGNAL_DIR subdirectory) ───────────────
+
+@test "python: finds ruff, mypy, pyright and pytest config at the project root" {
+  mkdir -p "$FAKE_PROJ/api"
+  printf '[project]\nname = "x"\n' > "$FAKE_PROJ/api/pyproject.toml"
+  touch "$FAKE_PROJ/ruff.toml" "$FAKE_PROJ/mypy.ini" "$FAKE_PROJ/pyrightconfig.json" "$FAKE_PROJ/pytest.ini"
+  bar_run python "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/api"
+  [[ "$BAR_OUTPUT" == *"ruff"* ]] || false
+  [[ "$BAR_OUTPUT" == *"mypy"* ]] || false
+  [[ "$BAR_OUTPUT" == *"pyright"* ]] || false
+  [[ "$BAR_OUTPUT" == *"pytest"* ]] || false
+}
+
+@test "python: finds pylint and flake8 (setup.cfg) config at the project root" {
+  mkdir -p "$FAKE_PROJ/api"
+  printf '[project]\nname = "x"\n' > "$FAKE_PROJ/api/pyproject.toml"
+  touch "$FAKE_PROJ/.pylintrc"
+  printf '[flake8]\nmax-line-length = 100\n' > "$FAKE_PROJ/setup.cfg"
+  bar_run python "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/api"
+  [[ "$BAR_OUTPUT" == *"pylint"* ]] || false
+  [[ "$BAR_OUTPUT" == *"flake8"* ]] || false
+}

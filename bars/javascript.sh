@@ -14,7 +14,7 @@ bl_bar_init javascript "#f5f0c8" "#f7df1e" '["#1c1a00","#2d2b00"]' \
   "$SIGNAL_DIR/pnpm-lock.yaml" "$SIGNAL_DIR/yarn.lock" \
   "$SIGNAL_DIR/bun.lockb" "$SIGNAL_DIR/bun.lock" "$SIGNAL_DIR/.bun-version" \
   "$SIGNAL_DIR/deno.json" "$SIGNAL_DIR/deno.jsonc" "$SIGNAL_DIR/deno.lock" \
-  "$SIGNAL_DIR/turbo.json" "$SIGNAL_DIR/nx.json"
+  "$SIGNAL_DIR/turbo.json" "$SIGNAL_DIR/nx.json" "$PROJ/turbo.json" "$PROJ/nx.json"
 
 has_deno=false
 [[ -f "$SIGNAL_DIR/deno.json" || -f "$SIGNAL_DIR/deno.jsonc" || -f "$SIGNAL_DIR/deno.lock" ]] && has_deno=true
@@ -178,11 +178,12 @@ while IFS= read -r dep; do
 done < <(jq -r '((.dependencies // {}) + (.devDependencies // {})) | keys[]' "$pkg" 2>/dev/null)
 
 # Config-file fallbacks
-if ! $has_eslint; then [[ -f "$SIGNAL_DIR/.eslintrc" || -f "$SIGNAL_DIR/.eslintrc.js" || -f "$SIGNAL_DIR/.eslintrc.cjs" || -f "$SIGNAL_DIR/.eslintrc.json" || -f "$SIGNAL_DIR/eslint.config.js" || -f "$SIGNAL_DIR/eslint.config.mjs" ]] && has_eslint=true; fi
-if ! $has_prettier; then [[ -f "$SIGNAL_DIR/.prettierrc" || -f "$SIGNAL_DIR/.prettierrc.json" || -f "$SIGNAL_DIR/.prettierrc.js" || -f "$SIGNAL_DIR/prettier.config.js" ]] && has_prettier=true; fi
-if ! $has_biome; then [[ -f "$SIGNAL_DIR/biome.json" ]] && has_biome=true; fi
-[[ -f "$SIGNAL_DIR/turbo.json" ]] && has_turbo=true
-[[ -f "$SIGNAL_DIR/nx.json" ]] && has_nx=true
+# Beside package.json, or at the project root (a monorepo keeps them there).
+if ! $has_eslint; then bl_config_file .eslintrc .eslintrc.js .eslintrc.cjs .eslintrc.json eslint.config.js eslint.config.mjs && has_eslint=true; fi
+if ! $has_prettier; then bl_config_file .prettierrc .prettierrc.json .prettierrc.js prettier.config.js && has_prettier=true; fi
+if ! $has_biome; then bl_config_file biome.json && has_biome=true; fi
+bl_config_file turbo.json && has_turbo=true
+bl_config_file nx.json && has_nx=true
 [[ -f "$SIGNAL_DIR/components.json" ]] && has_shadcn=true
 _testing_lib_dep=$(jq -r '((.dependencies // {}) + (.devDependencies // {})) | keys[] | select(startswith("@testing-library/"))' "$pkg" 2>/dev/null | head -1)
 [[ -n "$_testing_lib_dep" ]] && has_testing_library=true

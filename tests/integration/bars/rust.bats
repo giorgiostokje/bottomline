@@ -206,3 +206,43 @@ teardown() { teardown_fake_proj; }
   bar_run rust "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/core"
   [[ "$BAR_OUTPUT" == *"nextest"* ]] || false
 }
+
+# ── Fix round 4 ───────────────────────────────────────────────────────────────
+
+@test "rust: rust-toolchain.toml without a channel key shows no channel" {
+  printf '[package]\nname = "x"\nedition = "2021"\n' > "$FAKE_PROJ/Cargo.toml"
+  printf '[toolchain]\ncomponents = ["rustfmt", "clippy"]\n' > "$FAKE_PROJ/rust-toolchain.toml"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"2021"* ]] || false
+  [[ "$BAR_OUTPUT" != *"[toolchain]"* ]] || false
+  [[ "$BAR_OUTPUT" != *"toolchain"* ]] || false
+}
+
+@test "rust: reads a single-quoted channel from rust-toolchain.toml" {
+  printf '[package]\nname = "x"\n' > "$FAKE_PROJ/Cargo.toml"
+  printf "[toolchain]\nchannel = 'nightly-2024-05-01'\n" > "$FAKE_PROJ/rust-toolchain.toml"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"nightly-2024-05-01"* ]] || false
+  [[ "$BAR_OUTPUT" != *"'"* ]] || false
+}
+
+@test "rust: a [features] key named like a crate is not a dependency" {
+  printf '[package]\nname = "x"\nedition = "2021"\n\n[features]\nbevy = []\naxum = []\ntokio = []\n' > "$FAKE_PROJ/Cargo.toml"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"2021"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Bevy"* ]] || false
+  [[ "$BAR_OUTPUT" != *"axum"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Tokio"* ]] || false
+}
+
+@test "rust: a crate under [target.*.dependencies] counts as a dependency" {
+  printf "[package]\nname = \"x\"\n\n[target.'cfg(unix)'.dependencies]\nbevy = \"0.14\"\n" > "$FAKE_PROJ/Cargo.toml"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Bevy"* ]] || false
+}
+
+@test "rust: a crate in a [dev-dependencies.name] table counts" {
+  printf '[package]\nname = "x"\n\n[dev-dependencies.proptest]\nversion = "1"\n' > "$FAKE_PROJ/Cargo.toml"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"proptest"* ]] || false
+}
