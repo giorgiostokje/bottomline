@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Bottomline bar: Git enrichment bar
-# Segments (in order): branch, worktree (if linked), changes, stash, ahead/behind, last commit.
+# Segments (in order): branch, worktree (if linked), operation in progress,
+# conflicts, changes, stash, ahead/behind, last commit.
 # If git is not installed, renders a warning segment instead.
 
 PROJ="${BOTTOMLINE_PROJECT_DIR:-}"
@@ -23,6 +24,7 @@ bl_icon_set IC_CI_FAIL   $'\xef\x80\x8d' '✗' '✗'  # U+F00D  nf-fa-times
 bl_icon_set IC_CI_RUN    $'\xef\x80\xa1' '⟳' '~'  # U+F021  nf-fa-refresh
 bl_icon_set IC_CI        $'\xef\x80\x93' '⚙' ''   # U+F013  nf-fa-cog
 bl_icon_set IC_PR        $'\xef\x84\xa6' '⑂' '#'  # U+F126  nf-fa-code_fork
+bl_icon_set IC_CONFLICT  $'\xef\x80\x8d' '✗' '✗'  # U+F00D  nf-fa-times
 
 # ── Utility functions ─────────────────────────────────────────────────────────
 shorten_rel_time() {
@@ -107,7 +109,42 @@ if [[ -n "$_git_status" ]]; then
     fi
   done <<< "$_git_status"
 fi
+# Unmerged paths (conflicts): porcelain XY codes DD AU UD UA DU AA UU.
+conflict_count=0
+if [[ -n "$_git_status" ]]; then
+  conflict_count=$(printf '%s\n' "$_git_status" | grep -cE '^(DD|AU|UD|UA|DU|AA|UU) ')
+  conflict_count=$(( conflict_count + 0 ))
+fi
 unset _git_status
+
+# ── Operation in progress (rebase, merge, cherry-pick, revert, bisect) ─────
+# Read marker files in the git dir; --absolute-git-dir resolves linked worktrees.
+op_name='' op_step=''
+_git_dir=$(git -C "$PROJ" rev-parse --absolute-git-dir 2>/dev/null)
+if [[ -n "$_git_dir" ]]; then
+  if [[ -d "$_git_dir/rebase-merge" ]]; then
+    op_name='rebase'
+    _op_n=$(cat "$_git_dir/rebase-merge/msgnum" 2>/dev/null)
+    _op_m=$(cat "$_git_dir/rebase-merge/end" 2>/dev/null)
+  elif [[ -d "$_git_dir/rebase-apply" ]]; then
+    op_name='rebase'
+    [[ -f "$_git_dir/rebase-apply/applying" ]] && op_name='am'
+    _op_n=$(cat "$_git_dir/rebase-apply/next" 2>/dev/null)
+    _op_m=$(cat "$_git_dir/rebase-apply/last" 2>/dev/null)
+  elif [[ -f "$_git_dir/MERGE_HEAD" ]]; then
+    op_name='merge'
+  elif [[ -f "$_git_dir/CHERRY_PICK_HEAD" ]]; then
+    op_name='cherry-pick'
+  elif [[ -f "$_git_dir/REVERT_HEAD" ]]; then
+    op_name='revert'
+  elif [[ -f "$_git_dir/BISECT_LOG" ]]; then
+    op_name='bisect'
+  fi
+  if [[ "${_op_n:-}" =~ ^[0-9]+$ && "${_op_m:-}" =~ ^[0-9]+$ ]] && (( _op_m > 0 )); then
+    op_step="${_op_n}/${_op_m}"
+  fi
+fi
+unset _git_dir _op_n _op_m
 
 # ── Stash count ───────────────────────────────────────────────────────────────
 _stash_out=$(git -C "$PROJ" stash list 2>/dev/null)
@@ -148,6 +185,16 @@ fi
 
 # Worktree — only shown when inside a linked worktree
 [[ -n "$worktree_name" ]] && bl_seg "$IC_WORKTREE" "$worktree_name"
+
+# Operation in progress — warn state, with step N/M for rebases where readable
+[[ -n "$op_name" ]] && bl_data_seg "$IC_WARN" "$op_name" "$op_step" warn
+
+# Conflicts — unmerged paths, crit state
+if (( conflict_count > 0 )); then
+  conflict_label='conflict'
+  (( conflict_count != 1 )) && conflict_label='conflicts'
+  bl_data_seg "$IC_CONFLICT" "$conflict_count" "$conflict_label" crit
+fi
 
 # Changes — always shown; warning when dirty, accent when clean
 if (( change_count == 0 )); then

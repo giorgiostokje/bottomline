@@ -281,3 +281,76 @@ SCRIPT
   bar_run linear "" 0 '{"api_key":"lin_test","team":"ENG"}' '["mentions"]'
   [[ "$BAR_OUTPUT" == *"unread"* ]]
 }
+
+# ── branch_issue (default-on) ─────────────────────────────────────────────────
+
+# Create a git repo on branch $1 in a temp dir. Sets $_repo.
+_git_repo_on_branch() {
+  _repo=$(mktemp -d)
+  git -C "$_repo" init -q
+  git -C "$_repo" checkout -q -b "$1"
+}
+
+# Fake curl that records its arguments, then prints a fixture.
+_mock_curl_recording() {
+  local fixture="$1"
+  cat > "$_mock_bin/curl" << SCRIPT
+#!/usr/bin/env bash
+printf '%s\n' "\$@" > "$_mock_bin/curl_args"
+cat "$BATS_TEST_DIRNAME/fixtures/${fixture}"
+SCRIPT
+  chmod +x "$_mock_bin/curl"
+}
+
+@test "linear: branch_issue shows the issue of the branch with its state by default" {
+  _git_repo_on_branch "feat/ENG-123-login-fix"
+  _mock_curl_fixture "linear_branch_issue.json"
+  bar_run linear "$_repo" 0 '{"api_key":"lin_test","team":"ENG"}'
+  rm -rf "$_repo"
+  [[ "$BAR_OUTPUT" == *"ENG-123 · In Progress"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Linear"*"ENG-123"*"Cycle 42"* ]] || false
+}
+
+@test "linear: branch_issue matches the team key case-insensitively" {
+  _git_repo_on_branch "eng-123-login-fix"
+  _mock_curl_recording "linear_branch_issue.json"
+  bar_run linear "$_repo" 0 '{"api_key":"lin_test","team":"ENG"}' '["branch_issue"]'
+  rm -rf "$_repo"
+  [[ "$BAR_OUTPUT" == *"ENG-123"* ]] || false
+  grep -qE '"num": ?123' "$_mock_bin/curl_args"
+  grep -q 'branchIssue' "$_mock_bin/curl_args"
+}
+
+@test "linear: branch_issue hidden when the issue is not found" {
+  _git_repo_on_branch "feat/ENG-123-login-fix"
+  _mock_curl_fixture "linear_branch_issue_not_found.json"
+  bar_run linear "$_repo" 0 '{"api_key":"lin_test","team":"ENG"}' '["branch_issue"]'
+  rm -rf "$_repo"
+  [[ -z "$BAR_OUTPUT" ]] || false
+}
+
+@test "linear: branch_issue not requested when the branch has no identifier of the team" {
+  _git_repo_on_branch "feat/OPS-123-other-team"
+  _mock_curl_recording "linear_branch_issue.json"
+  bar_run linear "$_repo" 0 '{"api_key":"lin_test","team":"ENG"}' '["branch_issue"]'
+  rm -rf "$_repo"
+  [[ -z "$BAR_OUTPUT" ]] || false
+  ! grep -q 'branchIssue' "$_mock_bin/curl_args"
+}
+
+@test "linear: branch_issue ignores a team key inside a longer word" {
+  _git_repo_on_branch "feat/reeng-123"
+  _mock_curl_recording "linear_branch_issue.json"
+  bar_run linear "$_repo" 0 '{"api_key":"lin_test","team":"ENG"}' '["branch_issue"]'
+  rm -rf "$_repo"
+  ! grep -q 'branchIssue' "$_mock_bin/curl_args"
+}
+
+@test "linear: branch_issue not requested when not in the segment list" {
+  _git_repo_on_branch "feat/ENG-123-login-fix"
+  _mock_curl_recording "linear_branch_issue.json"
+  bar_run linear "$_repo" 0 '{"api_key":"lin_test","team":"ENG"}' '["cycle"]'
+  rm -rf "$_repo"
+  [[ "$BAR_OUTPUT" != *"ENG-123"* ]] || false
+  ! grep -q 'branchIssue' "$_mock_bin/curl_args"
+}

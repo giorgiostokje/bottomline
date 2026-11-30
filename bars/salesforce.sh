@@ -19,6 +19,7 @@ bl_icon_set IC_USER $'\xef\x80\x87' '👤'  # U+F007  nf-fa-user
 bl_icon_set IC_API  $'\xef\x84\xa1' '🔗'  # U+F121  nf-fa-code
 bl_icon_set IC_PMD  $'\xef\x80\x8c' '🔍'  # U+F00C  nf-fa-check
 bl_icon_set IC_LWC  $'\xef\x84\xa1' '⚡'  # U+F121  nf-fa-code
+bl_icon_set IC_TEST $'\xef\x83\x83' '🧪'  # U+F0C3  nf-fa-flask
 
 # ── Parse sfdx-project.json ───────────────────────────────────────────────────
 proj_json="$SIGNAL_DIR/sfdx-project.json"
@@ -90,18 +91,30 @@ has_pmd=false
 ! $has_pmd && command -v pmd > /dev/null 2>&1 && has_pmd=true
 ! $has_pmd && [[ -f "$PROJ/code-analyzer.yml" ]] && has_pmd=true
 
-# ── ESLint for LWC ───────────────────────────────────────────────────────────
-has_lwc_eslint=false
+# ── package.json dependencies (ESLint LWC, LWC Jest, Prettier Apex, Code Analyzer)
+has_lwc_eslint=false has_lwc_jest=false has_prettier_apex=false has_code_analyzer=false
 if [[ -f "$SIGNAL_DIR/package.json" ]]; then
-  if jq -e '((.dependencies // {}) + (.devDependencies // {})) | has("@salesforce/eslint-config-lwc")' \
-    "$SIGNAL_DIR/package.json" > /dev/null 2>&1; then
-    has_lwc_eslint=true
-  fi
+  _sf_deps=$(jq -r '((.dependencies // {}) + (.devDependencies // {})) | keys[]' \
+    "$SIGNAL_DIR/package.json" 2>/dev/null)
+  while IFS= read -r _dep; do
+    case "$_dep" in
+      @salesforce/eslint-config-lwc) has_lwc_eslint=true ;;
+      @salesforce/sfdx-lwc-jest)     has_lwc_jest=true ;;
+      prettier-plugin-apex)          has_prettier_apex=true ;;
+      @salesforce/plugin-code-analyzer|@salesforce/sfdx-scanner|sfdx-scanner)
+                                     has_code_analyzer=true ;;
+    esac
+  done <<< "$_sf_deps"
+  unset _sf_deps _dep
 fi
 
+# ── Salesforce Code Analyzer (wraps PMD, ESLint and others) ─────────────────
+# Config file or package.json dependency (above).
+[[ -f "$SIGNAL_DIR/code-analyzer.yml" || -f "$SIGNAL_DIR/code-analyzer.yaml" ]] && has_code_analyzer=true
+
 # ── Segments ──────────────────────────────────────────────────────────────────
-# Slot 5 (testing): Salesforce has no widely-adopted local test runner that can
-# be detected from project files; test execution happens on-platform.
+# Slot 5 (testing): LWC Jest from package.json. Apex tests run on-platform
+# and cannot be detected from project files.
 
 # 1. SF header: icon + label + CLI version
 bl_version_seg "$IC_SF" Salesforce "$sf_version"
@@ -124,8 +137,13 @@ fi
 # 5. Namespace (when explicitly set in the project config)
 [[ -n "$namespace" ]] && add_seg "${FG_TEXT}ns:${FG_ACCENT}${namespace}"
 
-# Slot 6: Tooling
-$has_pmd         && add_seg "${FG_ACCENT}${IC_PMD} ${FG_TEXT}PMD"
-$has_lwc_eslint  && add_seg "${FG_ACCENT}${IC_LWC} ${FG_TEXT}ESLint (LWC)"
+# Slot 5: Testing
+$has_lwc_jest && bl_seg "$IC_TEST" "Jest (LWC)"
+
+# Slot 6: Tooling (static analysis: analyzers, linters, then formatters)
+$has_code_analyzer && bl_seg "$IC_PMD" "Code Analyzer"
+$has_pmd           && bl_seg "$IC_PMD" PMD
+$has_lwc_eslint    && bl_seg "$IC_LWC" "ESLint (LWC)"
+$has_prettier_apex && bl_seg "$IC_PMD" "Prettier Apex"
 
 bl_bar_finish "$_bar_gradient"
