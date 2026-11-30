@@ -256,3 +256,36 @@ EOF
     prev=$pos
   done
 }
+
+# ── _pom_dep_version: single-line pom ─────────────────────────────────────────
+
+@test "java: tool versions from a single-line pom.xml" {
+  printf '<project><dependencies><dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.10.0</version></dependency><dependency><groupId>com.google.errorprone</groupId><artifactId>error_prone_core</artifactId><version>2.24.1</version></dependency></dependencies><build><plugins><plugin><artifactId>maven-checkstyle-plugin</artifactId><version>3.3.1</version></plugin><plugin><artifactId>spotless-maven-plugin</artifactId><version>2.43.0</version></plugin></plugins></build></project>\n' > "$FAKE_PROJ/pom.xml"
+  bar_run java "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Checkstyle v3.3.1"* ]] || return 1
+  [[ "$BAR_OUTPUT" == *"Error Prone v2.24.1"* ]] || return 1
+  [[ "$BAR_OUTPUT" == *"Spotless v2.43.0"* ]] || return 1
+}
+
+@test "java: tool version from a multi-line pom.xml still read" {
+  cat > "$FAKE_PROJ/pom.xml" <<'EOF'
+<project>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-pmd-plugin</artifactId>
+        <version>3.21.2</version>
+      </plugin>
+      <plugin>
+        <artifactId>spotless-maven-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>
+EOF
+  bar_run java "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"PMD v3.21.2"* ]] || return 1
+  [[ "$BAR_OUTPUT" == *"Spotless"* ]] || return 1
+  [[ "$BAR_OUTPUT" != *"Spotless v"* ]] || return 1
+}

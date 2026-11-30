@@ -20,13 +20,15 @@ $has_maven || $has_gradle || exit 0
 # Extracts version from pom.xml for the named artifactId.
 _pom_dep_version() {
   local artifact="$1" pom="$2"
+  # One record per tag (RS="<"), so a pom written on one line works too.
   awk -v a="$artifact" '
-    /<artifactId>/ {
-      v=$0; gsub(/.*<artifactId>|<\/artifactId>.*/,"",v)
-      gsub(/^[[:space:]]+|[[:space:]]+$/,"",v); found=(v==a)
+    BEGIN { RS="<" }
+    /^artifactId>/ {
+      v=$0; sub(/^artifactId>/,"",v)
+      gsub(/^[[:space:]]+|[[:space:]]+$/,"",v); found=(v==a); next
     }
-    found && /<version>/ {
-      v=$0; gsub(/.*<version>|<\/version>.*/,"",v)
+    found && /^version>/ {
+      v=$0; sub(/^version>/,"",v)
       gsub(/^[[:space:]]+|[[:space:]]+$/,"",v); print v; exit
     }
   ' "$pom" 2>/dev/null
