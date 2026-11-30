@@ -149,3 +149,58 @@ teardown() { teardown_fake_proj; }
   bar_run go "$FAKE_PROJ"
   [[ "$BAR_OUTPUT" == *"sqlc"*"buf"* ]]
 }
+
+# ── templ / gRPC (slot 3) ────────────────────────────────────────────────────
+
+@test "go: renders templ with version after the web framework" {
+  printf 'module x\n\ngo 1.22\n\nrequire (\n  github.com/labstack/echo/v4 v4.11.0\n  github.com/a-h/templ v0.2.771\n)\n' > "$FAKE_PROJ/go.mod"
+  bar_run go "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Echo"*"templ v0.2.771"* ]] || false
+}
+
+@test "go: renders gRPC when a direct dependency" {
+  printf 'module x\n\ngo 1.22\n\nrequire google.golang.org/grpc v1.64.0\n' > "$FAKE_PROJ/go.mod"
+  bar_run go "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"gRPC v1.64.0"* ]] || false
+}
+
+@test "go: does not render gRPC when only an indirect dependency" {
+  printf 'module x\n\ngo 1.22\n\nrequire (\n  github.com/a-h/templ v0.2.771\n  google.golang.org/grpc v1.64.0 // indirect\n)\n' > "$FAKE_PROJ/go.mod"
+  bar_run go "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"templ"* ]] || false
+  [[ "$BAR_OUTPUT" != *"gRPC"* ]] || false
+}
+
+# ── pgx / golang-migrate / goose (slot 6, ORM/DB) ────────────────────────────
+
+@test "go: renders pgx with version after GORM" {
+  printf 'module x\n\ngo 1.22\n\nrequire (\n  gorm.io/gorm v1.25.0\n  github.com/jackc/pgx/v5 v5.6.0\n)\n' > "$FAKE_PROJ/go.mod"
+  bar_run go "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"GORM"*"pgx v5.6.0"* ]] || false
+}
+
+@test "go: does not render pgx pulled in indirectly by a GORM driver" {
+  printf 'module x\n\ngo 1.22\n\nrequire (\n  gorm.io/gorm v1.25.0\n  github.com/pressly/goose/v3 v3.21.1\n  github.com/jackc/pgx/v5 v5.6.0 // indirect\n)\n' > "$FAKE_PROJ/go.mod"
+  bar_run go "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"goose"* ]] || false
+  [[ "$BAR_OUTPUT" != *"pgx"* ]] || false
+}
+
+@test "go: renders goose when in go.mod" {
+  printf 'module x\n\ngo 1.22\n\nrequire github.com/pressly/goose/v3 v3.21.1\n' > "$FAKE_PROJ/go.mod"
+  bar_run go "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"goose v3.21.1"* ]] || false
+}
+
+@test "go: renders golang-migrate when in go.mod" {
+  printf 'module x\n\ngo 1.22\n\nrequire github.com/golang-migrate/migrate/v4 v4.17.1\n' > "$FAKE_PROJ/go.mod"
+  bar_run go "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"golang-migrate v4.17.1"* ]] || false
+}
+
+@test "go: golang-migrate suppresses goose when both present" {
+  printf 'module x\n\ngo 1.22\n\nrequire (\n  github.com/golang-migrate/migrate/v4 v4.17.1\n  github.com/pressly/goose/v3 v3.21.1\n)\n' > "$FAKE_PROJ/go.mod"
+  bar_run go "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"golang-migrate"* ]] || false
+  [[ "$BAR_OUTPUT" != *"goose"* ]] || false
+}

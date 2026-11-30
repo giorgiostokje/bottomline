@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Bottomline bar: C/C++ ecosystem bar
-# Renders for projects with CMakeLists.txt, meson.build, or configure.ac.
+# Renders for projects with CMakeLists.txt, meson.build, configure.ac, xmake.lua,
+# or a Bazel workspace (MODULE.bazel / WORKSPACE / WORKSPACE.bazel) with C/C++ in it.
 
 PROJ="${BOTTOMLINE_PROJECT_DIR:-}"
 [[ -z "$PROJ" ]] && exit 0
@@ -11,14 +12,40 @@ source "$BOTTOMLINE_LIB/helpers.sh"
 
 bl_bar_init c-cpp "#dce8f0" "#4a8db7" '["#0a1520","#0f2535"]' \
   "$SIGNAL_DIR/CMakeLists.txt" "$SIGNAL_DIR/meson.build" "$SIGNAL_DIR/configure.ac" \
-  "$SIGNAL_DIR/conanfile.txt" "$SIGNAL_DIR/conanfile.py" "$SIGNAL_DIR/vcpkg.json"
+  "$SIGNAL_DIR/conanfile.txt" "$SIGNAL_DIR/conanfile.py" "$SIGNAL_DIR/vcpkg.json" \
+  "$SIGNAL_DIR/MODULE.bazel" "$SIGNAL_DIR/WORKSPACE" "$SIGNAL_DIR/WORKSPACE.bazel" \
+  "$SIGNAL_DIR/BUILD" "$SIGNAL_DIR/BUILD.bazel" "$SIGNAL_DIR/.bazelversion" "$SIGNAL_DIR/xmake.lua"
 
 # Hard guard: exit silently if not a C/C++ project
 has_cmake=false has_meson=false has_autotools=false
 [[ -f "$SIGNAL_DIR/CMakeLists.txt" ]] && has_cmake=true
 [[ -f "$SIGNAL_DIR/meson.build" ]]    && has_meson=true
 [[ -f "$SIGNAL_DIR/configure.ac" ]]   && has_autotools=true
-$has_cmake || $has_meson || $has_autotools || exit 0
+
+# xmake is a C/C++-first build system: xmake.lua alone is enough.
+has_xmake=false
+[[ -f "$SIGNAL_DIR/xmake.lua" ]] && has_xmake=true
+
+# Bazel builds many languages, so a Bazel workspace counts only when it shows C/C++:
+# rules_cc / cc_* rules in the root Bazel files, or C/C++ sources near the root.
+has_bazel=false
+bazel_files=()
+for _f in MODULE.bazel WORKSPACE WORKSPACE.bazel; do
+  [[ -f "$SIGNAL_DIR/$_f" ]] && bazel_files+=("$SIGNAL_DIR/$_f")
+done
+if (( ${#bazel_files[@]} > 0 )); then
+  for _f in BUILD BUILD.bazel; do
+    [[ -f "$SIGNAL_DIR/$_f" ]] && bazel_files+=("$SIGNAL_DIR/$_f")
+  done
+  if grep -qE 'rules_cc|cc_(library|binary|test)' "${bazel_files[@]}" 2>/dev/null; then
+    has_bazel=true
+  elif find "$SIGNAL_DIR" -maxdepth 3 -type f \( -name '*.cc' -o -name '*.cpp' -o -name '*.cxx' -o -name '*.c' \) \
+         -not -path '*/bazel-*' 2>/dev/null | grep -q .; then
+    has_bazel=true
+  fi
+fi
+
+$has_cmake || $has_meson || $has_autotools || $has_bazel || $has_xmake || exit 0
 
 bl_icon_set IC_CPLUSPLUS $'\xee\x98\xa3' '⚙'
 bl_icon_set IC_BUILD     $'\xef\x80\x93' '🔨'
@@ -27,6 +54,7 @@ bl_icon_set IC_LINT      $'\xef\x80\x8c' '✓'
 bl_icon_set IC_PKG       $'\xef\x80\xbc' '📦'
 bl_icon_set IC_DATA      $'\xef\x87\x80' '{ }'
 bl_icon_set IC_LOG       $'\xef\x81\xab' '📋'
+bl_icon_set IC_GUI       $'\xef\x84\x88' '🖥'   # U+F108  nf-fa-desktop (GUI framework)
 
 
 # ── Slot 1: Detect language (C, C++, or C/C++) ────────────────────────────────
@@ -94,6 +122,49 @@ fi
 # Promote cmake_version to build_version
 if [[ "$build_system" == 'CMake' ]]; then
   build_version="${cmake_version:-}"
+fi
+
+# Bazel and xmake are shown beside the build system above: dual-build repos
+# (CMake + Bazel) are common, and each is a separate build system.
+bazel_version=''
+if $has_bazel && [[ -f "$SIGNAL_DIR/.bazelversion" ]]; then
+  bazel_version=$(grep -m1 -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' "$SIGNAL_DIR/.bazelversion" 2>/dev/null)
+fi
+xmake_version=''
+if $has_xmake; then
+  xmake_version=$(grep -m1 'set_xmakever' "$SIGNAL_DIR/xmake.lua" 2>/dev/null \
+    | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1)
+fi
+
+# ── Slot 3: Framework (Qt) ────────────────────────────────────────────────────
+has_qt=false
+qt_version=''
+if $has_cmake; then
+  _qt_major=$(grep -m1 -oiE 'find_package\([[:space:]]*Qt[56]' "$SIGNAL_DIR/CMakeLists.txt" 2>/dev/null \
+    | grep -oE '[56]$')
+  [[ -n "$_qt_major" ]] && has_qt=true && qt_version="$_qt_major"
+fi
+if ! $has_qt; then
+  for _f in conanfile.txt conanfile.py; do
+    _qt_ref=$(grep -m1 -oE '(^|["[:space:]])qt/[0-9][0-9.]*' "$SIGNAL_DIR/$_f" 2>/dev/null)
+    if [[ -n "$_qt_ref" ]]; then
+      has_qt=true
+      qt_version="${_qt_ref##*/}"
+      break
+    fi
+  done
+fi
+if ! $has_qt && [[ -f "$SIGNAL_DIR/vcpkg.json" ]]; then
+  grep -qE '"qt(base|5|5-base)?"' "$SIGNAL_DIR/vcpkg.json" 2>/dev/null && has_qt=true
+fi
+if ! $has_qt && $has_xmake; then
+  grep -qE 'qt\.(widgetapp|quickapp|console|static|shared)|add_requires\([^)]*"qt' \
+    "$SIGNAL_DIR/xmake.lua" 2>/dev/null && has_qt=true
+fi
+if ! $has_qt; then
+  for _f in "$SIGNAL_DIR"/*.pro; do
+    [[ -f "$_f" ]] && has_qt=true && break
+  done
 fi
 
 # ── Slot 4: Package managers (add-ons) ───────────────────────────────────────
@@ -171,6 +242,11 @@ if [[ -n "$build_system" ]]; then
   [[ -n "$build_version" ]] && build_seg+=" ${N}${FG_ACCENT}${build_version}"
   add_seg "$build_seg"
 fi
+$has_bazel && bl_data_seg "$IC_BUILD" Bazel "$bazel_version"
+$has_xmake && bl_data_seg "$IC_BUILD" xmake "$xmake_version"
+
+# ── Slot 3: Framework ─────────────────────────────────────────────────────────
+$has_qt && bl_seg "$IC_GUI" Qt "$qt_version"
 
 # ── Slot 4: Package managers ──────────────────────────────────────────────────
 $has_conan && bl_seg "$IC_PKG" Conan

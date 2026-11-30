@@ -9,7 +9,8 @@ SIGNAL_DIR="${BOTTOMLINE_SIGNAL_DIR:-$PROJ}"
 # shellcheck source=lib/helpers.sh
 source "$BOTTOMLINE_LIB/helpers.sh"
 
-bl_bar_init rust "#f0ddd8" "#d05a38" '["#1a0a04","#301508"]' "$SIGNAL_DIR/Cargo.toml" "$SIGNAL_DIR/Cargo.lock"
+bl_bar_init rust "#f0ddd8" "#d05a38" '["#1a0a04","#301508"]' "$SIGNAL_DIR/Cargo.toml" "$SIGNAL_DIR/Cargo.lock" \
+  "$SIGNAL_DIR/rust-toolchain.toml" "$SIGNAL_DIR/rust-toolchain" "$PROJ/rust-toolchain.toml" "$PROJ/rust-toolchain"
 
 [[ ! -f "$SIGNAL_DIR/Cargo.toml" ]] && exit 0
 
@@ -19,8 +20,8 @@ cargo_lock_version() {
   [[ ! -f "$SIGNAL_DIR/Cargo.lock" ]] && return
   awk -v p="$pkg" '
     /^\[\[package\]\]/ { name=""; ver="" }
-    /^name = / { gsub(/"/, ""); name=substr($0, 9) }
-    /^version = / { gsub(/"/, ""); ver=substr($0, 12) }
+    /^name = / { gsub(/"/, ""); sub(/^name = /, ""); name=$0 }
+    /^version = / { gsub(/"/, ""); sub(/^version = /, ""); ver=$0 }
     name==p && ver!="" { print ver; exit }
   ' "$SIGNAL_DIR/Cargo.lock" 2>/dev/null
 }
@@ -34,12 +35,37 @@ bl_icon_set IC_DB        $'\xef\x87\x80' '🗄'  # U+F1C0  nf-fa-database (ORM)
 bl_icon_set IC_LINT      $'\xef\x80\x8c' '✓'   # U+F00C  nf-fa-check (linter)
 bl_icon_set IC_CLI       $'\xef\x84\xa1' '⌨'    # U+F121  nf-fa-terminal (CLI framework)
 bl_icon_set IC_PROTO     $'\xef\x80\xa2' '📡'   # U+F022  nf-fa-broadcast (gRPC)
+bl_icon_set IC_DESKTOP   $'\xef\x84\x88' '🖥'   # U+F108  nf-fa-desktop (desktop app framework)
+bl_icon_set IC_GAME      $'\xef\x84\xa2' '🎮'   # same glyph as the Lua bar's IC_GAME (game engine)
+
+# True when Cargo.toml declares the crate as a dependency in any table:
+# `name = ...`, `name.workspace = true`, or a `[dependencies.name]` table.
+cargo_has_dep() {
+  grep -Eq "^${1}[[:space:]]*(=|\.)|^\[(workspace\.)?(dev-|build-)?dependencies\.${1}\]" \
+    "$SIGNAL_DIR/Cargo.toml" 2>/dev/null
+}
 
 
 # ── Read Cargo.toml ───────────────────────────────────────────────────────────
 edition=$(awk -F'"' '/^edition[[:space:]]*=/{print $2; exit}' "$SIGNAL_DIR/Cargo.toml" 2>/dev/null)
 is_workspace=false
 grep -q '^\[workspace\]' "$SIGNAL_DIR/Cargo.toml" && is_workspace=true
+
+# ── Toolchain channel (rust-toolchain.toml, or the legacy rust-toolchain file) ──
+toolchain=''
+for _tc in "$SIGNAL_DIR/rust-toolchain.toml" "$SIGNAL_DIR/rust-toolchain" \
+           "$PROJ/rust-toolchain.toml" "$PROJ/rust-toolchain"; do
+  [[ -f "$_tc" ]] || continue
+  if grep -q 'channel' "$_tc" 2>/dev/null; then
+    toolchain=$(awk -F'"' '/^[[:space:]]*channel[[:space:]]*=/{print $2; exit}' "$_tc" 2>/dev/null)
+  else
+    # Legacy format: the file holds only the channel name.
+    toolchain=$(awk 'NF{gsub(/[[:space:]]/, ""); print; exit}' "$_tc" 2>/dev/null)
+  fi
+  break
+done
+toolchain_display="$toolchain"
+[[ "$toolchain" =~ ^[0-9]+\.[0-9]+ ]] && toolchain_display="v${toolchain}"
 
 
 # ── Detect frameworks/libraries from Cargo.toml ───────────────────────────────
@@ -59,6 +85,32 @@ for fw in actix-web axum rocket warp; do
     framework_version=$(cargo_lock_version "$fw")
     break
   fi
+done
+
+# App / UI frameworks: shown beside a web framework (Leptos and Dioxus run on axum).
+app_frameworks=()   # entries: "icon|label|version"
+for _crate in leptos dioxus tauri bevy; do
+  cargo_has_dep "$_crate" || continue
+  case "$_crate" in
+    leptos) _ic="$IC_WEB"     _label='Leptos' ;;
+    dioxus) _ic="$IC_WEB"     _label='Dioxus' ;;
+    tauri)  _ic="$IC_DESKTOP" _label='Tauri'  ;;
+    bevy)   _ic="$IC_GAME"    _label='Bevy'   ;;
+  esac
+  app_frameworks+=("${_ic}|${_label}|$(cargo_lock_version "$_crate")")
+done
+
+# Testing libraries (slot 5), after the nextest runner.
+test_libs=()   # entries: "label|version"
+for _crate in insta proptest mockall criterion; do
+  cargo_has_dep "$_crate" || continue
+  case "$_crate" in
+    insta)     _label='insta'     ;;
+    proptest)  _label='proptest'  ;;
+    mockall)   _label='mockall'   ;;
+    criterion) _label='Criterion' ;;
+  esac
+  test_libs+=("${_label}|$(cargo_lock_version "$_crate")")
 done
 
 has_tokio=false
@@ -114,12 +166,18 @@ fi
 # ── Segments (canonical slot order) ───────────────────────────────────────────
 # Slot 1: Runtime
 rust_seg="${FG_ACCENT}${IC_RUST} ${FG_TEXT}Rust"
+[[ -n "$toolchain" ]] && rust_seg+=" ${N}${FG_ACCENT}${toolchain_display}"
+[[ -n "$toolchain" && -n "$edition" ]] && rust_seg+=" ${N}${FG_ACCENT}·"
 [[ -n "$edition" ]] && rust_seg+=" ${FG_ACCENT}${edition}"
 $is_workspace && rust_seg+=" ${FG_ACCENT}${IC_WORKSPACE}${FG_TEXT} workspace"
 add_seg "$rust_seg"
 
 # Slot 3: Framework
 [[ -n "$framework" ]] && bl_version_seg "$IC_WEB" "$framework_display" "$framework_version"
+for _fw in "${app_frameworks[@]}"; do
+  IFS='|' read -r _ic _label _ver <<< "$_fw"
+  bl_version_seg "$_ic" "$_label" "$_ver"
+done
 $has_clap && bl_version_seg "$IC_CLI" Clap "$clap_version"
 
 # Slot 4: Add-ons
@@ -128,6 +186,10 @@ $has_tonic && bl_version_seg "$IC_PROTO" Tonic "$tonic_version"
 
 # Slot 5: Testing
 $has_nextest && bl_version_seg "$IC_TEST" nextest "$nextest_version"
+for _tl in "${test_libs[@]}"; do
+  IFS='|' read -r _label _ver <<< "$_tl"
+  bl_version_seg "$IC_TEST" "$_label" "$_ver"
+done
 
 # Slot 6: Tooling
 $has_clippy && bl_version_seg "$IC_LINT" Clippy ""

@@ -29,6 +29,17 @@ go_version=$(awk '/^go /{print $2; exit}' "$SIGNAL_DIR/go.mod" 2>/dev/null)
 is_workspace=false
 [[ -f "$SIGNAL_DIR/go.work" ]] && is_workspace=true
 
+# Version of a direct go.mod requirement (module path, optional /vN suffix).
+# Prints nothing and returns 1 when the module is absent or only `// indirect`
+# (gRPC and pgx are often pulled in indirectly by cloud SDKs and ORM drivers).
+go_direct_dep() {
+  local line
+  line=$(grep -E "^[[:space:]]*(require[[:space:]]+)?${1}(/v[0-9]+)?[[:space:]]+v[0-9]" "$SIGNAL_DIR/go.mod" 2>/dev/null \
+    | grep -v '// indirect' | head -1)
+  [[ -z "$line" ]] && return 1
+  printf '%s' "$line" | grep -oE '[[:space:]]v[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1 | sed 's/^[[:space:]]v//'
+}
+
 # ── Detect frameworks/libraries ───────────────────────────────────────────────
 framework=''
 framework_display=''
@@ -48,6 +59,14 @@ for fw in gin echo fiber chi; do
     break
   fi
 done
+
+has_templ=false
+templ_version=''
+templ_version=$(go_direct_dep 'github\.com/a-h/templ') && has_templ=true
+
+has_grpc=false
+grpc_version=''
+grpc_version=$(go_direct_dep 'google\.golang\.org/grpc') && has_grpc=true
 
 has_ginkgo=false
 has_testify=false
@@ -90,6 +109,21 @@ elif grep -q 'github.com/sqlc-dev/sqlc' "$SIGNAL_DIR/go.mod" 2>/dev/null; then
     | grep -oE 'v[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1 | sed 's/^v//')
 fi
 
+has_pgx=false
+pgx_version=''
+pgx_version=$(go_direct_dep 'github\.com/jackc/pgx') && has_pgx=true
+
+has_goose=false
+goose_version=''
+goose_version=$(go_direct_dep 'github\.com/pressly/goose') && has_goose=true
+
+has_migrate=false
+migrate_version=''
+migrate_version=$(go_direct_dep 'github\.com/golang-migrate/migrate') && has_migrate=true
+# Single-purpose preference: golang-migrate and goose both run DB migrations;
+# golang-migrate detected → suppress goose.
+$has_migrate && has_goose=false
+
 has_buf=false
 [[ -f "$SIGNAL_DIR/buf.yaml" || -f "$SIGNAL_DIR/buf.gen.yaml" ]] && has_buf=true
 
@@ -114,6 +148,8 @@ add_seg "$go_seg"
 
 # Slot 3: Framework
 [[ -n "$framework" ]] && bl_seg "$IC_WEB" "$framework_display" "$framework_version"
+$has_templ && bl_seg "$IC_WEB" templ "$templ_version"
+$has_grpc && bl_seg "$IC_PROTO" gRPC "$grpc_version"
 $has_cobra && bl_seg "$IC_CLI" Cobra "$cobra_version"
 
 # Slot 5: Testing
@@ -127,6 +163,9 @@ $has_golangci && bl_seg "$IC_LINT" golangci-lint "$golangci_version"
 $has_gorm && bl_version_seg "$IC_DB" GORM "$gorm_version"
 $has_ent && bl_version_seg "$IC_DB" ent "$ent_version"
 $has_sqlc && bl_version_seg "$IC_DB" sqlc "$sqlc_version"
+$has_pgx && bl_seg "$IC_DB" pgx "$pgx_version"
+$has_migrate && bl_seg "$IC_DB" golang-migrate "$migrate_version"
+$has_goose && bl_seg "$IC_DB" goose "$goose_version"
 $has_buf && bl_seg "$IC_PROTO" buf
 
 bl_bar_finish "$_bar_gradient"

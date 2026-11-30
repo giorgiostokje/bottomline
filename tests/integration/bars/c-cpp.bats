@@ -260,3 +260,89 @@ CMAKE
   bar_run c-cpp "$FAKE_PROJ"
   [[ "$BAR_OUTPUT" == *"spdlog"* ]]
 }
+
+# ── Bazel / xmake (slot 2) ───────────────────────────────────────────────────
+
+@test "c-cpp: renders Bazel for a Bazel-only C/C++ project (rules_cc)" {
+  printf 'module(name = "app")\nbazel_dep(name = "rules_cc", version = "0.0.9")\n' > "$FAKE_PROJ/MODULE.bazel"
+  printf '7.1.0\n' > "$FAKE_PROJ/.bazelversion"
+  bar_run c-cpp "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"C/C++"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Bazel 7.1.0"* ]] || false
+}
+
+@test "c-cpp: renders Bazel when WORKSPACE has C/C++ sources but no rules_cc" {
+  touch "$FAKE_PROJ/WORKSPACE"
+  mkdir -p "$FAKE_PROJ/src"
+  printf 'int main() { return 0; }\n' > "$FAKE_PROJ/src/main.cc"
+  bar_run c-cpp "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Bazel"* ]] || false
+}
+
+@test "c-cpp: a Bazel workspace with no C/C++ adds no Bazel segment" {
+  printf 'module(name = "app")\nbazel_dep(name = "rules_go", version = "0.46.0")\n' > "$FAKE_PROJ/MODULE.bazel"
+  printf 'target("app")\n' > "$FAKE_PROJ/xmake.lua"
+  bar_run c-cpp "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"xmake"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Bazel"* ]] || false
+}
+
+@test "c-cpp: shows Bazel beside CMake in a dual-build project" {
+  _write_cmake
+  printf 'cc_library(name = "lib", srcs = ["lib.cc"])\n' > "$FAKE_PROJ/BUILD.bazel"
+  touch "$FAKE_PROJ/WORKSPACE.bazel"
+  bar_run c-cpp "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"CMake"*"Bazel"* ]] || false
+}
+
+@test "c-cpp: renders xmake with version for an xmake-only project" {
+  printf 'set_xmakever("2.8.5")\ntarget("app")\n  set_kind("binary")\n' > "$FAKE_PROJ/xmake.lua"
+  bar_run c-cpp "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"C/C++"* ]] || false
+  [[ "$BAR_OUTPUT" == *"xmake 2.8.5"* ]] || false
+}
+
+# ── Qt (slot 3) ──────────────────────────────────────────────────────────────
+
+@test "c-cpp: shows Qt with major version from find_package(Qt6)" {
+  cat > "$FAKE_PROJ/CMakeLists.txt" <<'CMAKE'
+cmake_minimum_required(VERSION 3.20)
+project(MyApp CXX)
+find_package(Qt6 REQUIRED COMPONENTS Widgets)
+find_package(GTest REQUIRED)
+CMAKE
+  bar_run c-cpp "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Qt v6"* ]] || false
+  # Slot 3 (framework) sits after slot 2 (build) and before slot 5 (testing)
+  [[ "$BAR_OUTPUT" == *"CMake"*"Qt"*"GoogleTest"* ]] || false
+}
+
+@test "c-cpp: shows Qt with version from conanfile.txt" {
+  _write_cmake
+  printf '[requires]\nqt/6.5.3\n' > "$FAKE_PROJ/conanfile.txt"
+  bar_run c-cpp "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Qt v6.5.3"* ]] || false
+}
+
+@test "c-cpp: shows Qt when vcpkg.json depends on qtbase" {
+  _write_cmake
+  printf '{"dependencies": ["qtbase"]}\n' > "$FAKE_PROJ/vcpkg.json"
+  bar_run c-cpp "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Qt"* ]] || false
+}
+
+@test "c-cpp: shows Qt when a qmake .pro file is present" {
+  _write_cmake
+  printf 'QT += widgets\n' > "$FAKE_PROJ/app.pro"
+  bar_run c-cpp "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Qt"* ]] || false
+}
+
+@test "c-cpp: no Qt for a CMake + Bazel project without Qt" {
+  _write_cmake
+  printf 'cc_binary(name = "app", srcs = ["main.cc"])\n' > "$FAKE_PROJ/BUILD"
+  touch "$FAKE_PROJ/MODULE.bazel"
+  bar_run c-cpp "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Bazel"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Qt"* ]] || false
+}
