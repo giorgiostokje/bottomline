@@ -62,6 +62,40 @@ if ! $has_bats; then
   fi
 fi
 
+# ── ShellSpec / bashunit / shUnit2 (slot 5, beside bats) ─────────────────────
+# Config/file signals first; bashunit also by binary on PATH. No versions:
+# none of these has a lockfile or manifest to read one from cheaply.
+has_shellspec=false
+if [[ -f "$PROJ/.shellspec" ]]; then
+  has_shellspec=true
+else
+  for _f in "$PROJ"/spec/*_spec.sh; do [[ -f "$_f" ]] && has_shellspec=true && break; done
+fi
+
+has_bashunit=false
+if [[ -f "$PROJ/lib/bashunit" ]] || command -v bashunit > /dev/null 2>&1; then
+  has_bashunit=true
+fi
+
+has_shunit2=false
+if find "$PROJ" -maxdepth 3 -type f -name shunit2 -print -quit 2>/dev/null | grep -q .; then
+  has_shunit2=true
+elif grep -qsE '^[[:space:]]*(\.|source)[[:space:]].*shunit2' \
+       "$PROJ"/*.sh "$PROJ"/test/*.sh "$PROJ"/tests/*.sh 2>/dev/null; then
+  has_shunit2=true
+fi
+unset _f
+
+# ── shfmt (slot 6, static analysis: formatter) ───────────────────────────────
+# Binary on PATH, or an .editorconfig that configures shell files.
+has_shfmt=false
+if command -v shfmt > /dev/null 2>&1; then
+  has_shfmt=true
+elif [[ -f "$PROJ/.editorconfig" ]] && \
+     grep -qsE '^[[:space:]]*shell_variant[[:space:]]*=|^\[.*[.{,](sh|bash)[],}]' "$PROJ/.editorconfig"; then
+  has_shfmt=true
+fi
+
 # ── make ──────────────────────────────────────────────────────────────────────
 has_make=false
 [[ -f "$PROJ/Makefile" ]] && has_make=true
@@ -73,9 +107,13 @@ bl_version_seg "$IC_SHELL" "$target_shell" "$bash_version"
 
 # Slot 5: Testing
 $has_bats && bl_version_seg "$IC_TEST" bats "$bats_version"
+$has_shellspec && bl_seg "$IC_TEST" ShellSpec
+$has_bashunit  && bl_seg "$IC_TEST" bashunit
+$has_shunit2   && bl_seg "$IC_TEST" shUnit2
 
 # Slot 6: Tooling
 [[ -n "$sc_version" ]] && bl_version_seg "$IC_SC" ShellCheck "$sc_version"
+$has_shfmt && bl_seg "$IC_SC" shfmt
 $has_make && bl_seg "$IC_MAKE" make
 
 bl_bar_finish "$_bar_gradient"
