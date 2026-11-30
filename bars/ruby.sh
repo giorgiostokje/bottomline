@@ -100,8 +100,12 @@ grep -qiE "gem ['\"]brakeman['\"]" "$SIGNAL_DIR/Gemfile" 2>/dev/null && has_brak
 has_rake=false
 [[ -f "$SIGNAL_DIR/Rakefile" ]] && has_rake=true
 
+# A linter config file sits beside the Gemfile (SIGNAL_DIR, which differs from
+# PROJ when the Gemfile is in a subdirectory) or at the project root.
+ruby_config() { [[ -f "$SIGNAL_DIR/$1" || -f "$PROJ/$1" ]]; }
+
 # RuboCop can also be detected via config file alone
-[[ -z "$rubocop_version" && -f "$PROJ/.rubocop.yml" ]] && rubocop_version='present'
+[[ -z "$rubocop_version" ]] && ruby_config .rubocop.yml && rubocop_version='present'
 
 # ── Bundler (slot 2): version from the BUNDLED WITH section of Gemfile.lock ──
 bundler_version=''
@@ -124,13 +128,13 @@ gem_locked pundit && { has_pundit=true; pundit_version=$(gem_version pundit); }
 has_standard=false; standard_version=''
 if gem_locked standard; then
   has_standard=true; standard_version=$(gem_version standard)
-elif [[ -f "$PROJ/.standard.yml" ]]; then
+elif ruby_config .standard.yml; then
   has_standard=true
 fi
 has_erb_lint=false; erb_lint_version=''
 if gem_locked erb_lint; then
   has_erb_lint=true; erb_lint_version=$(gem_version erb_lint)
-elif [[ -f "$PROJ/.erb-lint.yml" || -f "$PROJ/.erb_lint.yml" ]]; then
+elif ruby_config .erb-lint.yml || ruby_config .erb_lint.yml; then
   has_erb_lint=true
 fi
 
