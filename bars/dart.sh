@@ -16,17 +16,18 @@ bl_bar_init dart "#c5e8ff" "#0175C2" '["#042B59","#011F3F"]' \
 [[ ! -f "$SIGNAL_DIR/pubspec.yaml" ]] && exit 0
 
 # Returns the locked version of a dep from pubspec.lock, or constraint from pubspec.yaml.
+# POSIX awk only (2-arg match + RSTART/RLENGTH): macOS ships BSD awk, not gawk.
 pubspec_dep_version() {
   local pkg="$1"
   if [[ -f "$SIGNAL_DIR/pubspec.lock" ]]; then
     awk -v p="$pkg" '
       /^  [a-z_]/ { cur=substr($1,1,length($1)-1) }
-      cur==p && /version:/ { match($0,/[0-9]+\.[0-9]+(\.[0-9]+)?/,a); print a[0]; exit }
+      cur==p && /version:/ { if (match($0,/[0-9]+\.[0-9]+(\.[0-9]+)?/)) print substr($0,RSTART,RLENGTH); exit }
     ' "$SIGNAL_DIR/pubspec.lock" 2>/dev/null
     return
   fi
   awk -v p="$pkg" '
-    $0 ~ "^[[:space:]]+"p":" { match($0,/[0-9]+\.[0-9]+(\.[0-9]+)?/,a); print a[0]; exit }
+    $0 ~ "^[[:space:]]+"p":" { if (match($0,/[0-9]+\.[0-9]+(\.[0-9]+)?/)) print substr($0,RSTART,RLENGTH); exit }
   ' "$SIGNAL_DIR/pubspec.yaml" 2>/dev/null
 }
 

@@ -247,3 +247,26 @@ EOF
   [[ ${#flutter} -lt ${#melos} ]] || false
   [[ ${#melos} -lt ${#dio} ]] || false
 }
+
+# ── Dependency versions (POSIX awk, works with macOS BSD awk) ─────────────────
+
+@test "dart: renders a locked dependency version from pubspec.lock" {
+  printf 'name: app\ndependencies:\n  dio: ^5.0.0\n' > "$FAKE_PROJ/pubspec.yaml"
+  printf 'packages:\n  dio:\n    dependency: "direct main"\n    description:\n      name: dio\n      url: "https://pub.dev"\n    source: hosted\n    version: "5.4.3+1"\nsdks:\n  dart: ">=3.0.0 <4.0.0"\n' > "$FAKE_PROJ/pubspec.lock"
+  bar_run dart "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Dio v5.4.3"* ]] || false
+  [[ "$BAR_OUTPUT" != *"v5.0.0"* ]] || false
+}
+
+@test "dart: renders a dependency constraint version from pubspec.yaml without a lock" {
+  printf 'name: app\ndependencies:\n  go_router: ^14.2.0\n' > "$FAKE_PROJ/pubspec.yaml"
+  bar_run dart "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"go_router v14.2.0"* ]] || false
+}
+
+@test "dart: renders the Melos version from pubspec.lock" {
+  printf 'name: app\ndev_dependencies:\n  melos: ^6.1.0\n' > "$FAKE_PROJ/pubspec.yaml"
+  printf 'packages:\n  melos:\n    dependency: "direct dev"\n    source: hosted\n    version: "6.2.0"\n' > "$FAKE_PROJ/pubspec.lock"
+  bar_run dart "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Melos v6.2.0"* ]] || false
+}
