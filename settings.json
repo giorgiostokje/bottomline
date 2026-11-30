@@ -30,7 +30,7 @@
     "search_depth": 0,
     "refresh_minutes": 5,
     "scripts": [
-      { "script": "c-cpp", "signals": ["CMakeLists.txt", "meson.build", "configure.ac"] },
+      { "script": "c-cpp", "signals": ["CMakeLists.txt", "meson.build", "configure.ac", "xmake.lua", "MODULE.bazel", "WORKSPACE", "WORKSPACE.bazel"] },
       { "script": "rust", "signals": ["Cargo.toml"] },
       { "script": "go", "signals": ["go.mod"] },
       { "script": "shell", "signals": [".shellcheckrc"] },
