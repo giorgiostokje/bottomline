@@ -172,3 +172,40 @@ teardown() { teardown_fake_home; }
   rm -rf "$proj_dir"
   [[ "$BL_OUTPUT" != *"Lua"* ]]
 }
+
+@test "auto_bars: root-level *.csproj detects the dotnet bar" {
+  local proj_dir; proj_dir=$(mktemp -d)
+  printf '%s\n' '<Project Sdk="Microsoft.NET.Sdk"></Project>' > "$proj_dir/App.csproj"
+  local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
+  bl_run "$json" '{"auto_bars":{"enabled":true},"segments":{"enabled":[]}}'
+  rm -rf "$proj_dir"
+  [[ "$BL_OUTPUT" == *".NET"* ]]
+}
+
+@test "auto_bars: root-level *.fsproj detects the dotnet bar" {
+  local proj_dir; proj_dir=$(mktemp -d)
+  printf '%s\n' '<Project Sdk="Microsoft.NET.Sdk"></Project>' > "$proj_dir/App.fsproj"
+  local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
+  bl_run "$json" '{"auto_bars":{"enabled":true},"segments":{"enabled":[]}}'
+  rm -rf "$proj_dir"
+  [[ "$BL_OUTPUT" == *".NET"* ]]
+}
+
+@test "auto_bars: root-level *.sln detects the dotnet bar" {
+  local proj_dir; proj_dir=$(mktemp -d)
+  printf 'Microsoft Visual Studio Solution File, Format Version 12.00\n' > "$proj_dir/App.sln"
+  local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
+  bl_run "$json" '{"auto_bars":{"enabled":true},"segments":{"enabled":[]}}'
+  rm -rf "$proj_dir"
+  [[ "$BL_OUTPUT" == *".NET"* ]]
+}
+
+@test "auto_bars: nested *.csproj detects the dotnet bar at depth 1 with search_depth=1" {
+  local proj_dir; proj_dir=$(mktemp -d)
+  mkdir -p "$proj_dir/src"
+  printf '%s\n' '<Project Sdk="Microsoft.NET.Sdk"></Project>' > "$proj_dir/src/App.csproj"
+  local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
+  bl_run "$json" '{"auto_bars":{"enabled":true,"search_depth":1},"segments":{"enabled":[]}}'
+  rm -rf "$proj_dir"
+  [[ "$BL_OUTPUT" == *".NET"* ]]
+}

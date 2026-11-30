@@ -170,3 +170,103 @@ EOF
   test_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo 'flutter_test' | head -1 | cut -d: -f1)
   [ "$dio_pos" -lt "$test_pos" ]
 }
+
+# ── Flutter SDK from FVM ─────────────────────────────────────────────────────
+
+@test "dart: renders Flutter version from .fvmrc" {
+  printf 'name: app\nenvironment:\n  sdk: ">=3.0.0 <4.0.0"\ndependencies:\n  flutter:\n    sdk: flutter\n' > "$FAKE_PROJ/pubspec.yaml"
+  printf '{"flutter": "3.24.3"}\n' > "$FAKE_PROJ/.fvmrc"
+  bar_run dart "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Flutter v3.24.3"* ]] || false
+}
+
+@test "dart: renders Flutter version from legacy .fvm/fvm_config.json" {
+  printf 'name: app\nenvironment:\n  sdk: ">=3.0.0 <4.0.0"\ndependencies:\n  flutter:\n    sdk: flutter\n' > "$FAKE_PROJ/pubspec.yaml"
+  mkdir -p "$FAKE_PROJ/.fvm"
+  printf '{"flutterSdkVersion": "3.10.6", "flavors": {}}\n' > "$FAKE_PROJ/.fvm/fvm_config.json"
+  bar_run dart "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Flutter v3.10.6"* ]] || false
+}
+
+@test "dart: .fvmrc wins over legacy .fvm/fvm_config.json" {
+  printf 'name: app\nenvironment:\n  sdk: ">=3.0.0 <4.0.0"\ndependencies:\n  flutter:\n    sdk: flutter\n' > "$FAKE_PROJ/pubspec.yaml"
+  printf '{"flutter": "3.24.3"}\n' > "$FAKE_PROJ/.fvmrc"
+  mkdir -p "$FAKE_PROJ/.fvm"
+  printf '{"flutterSdkVersion": "3.10.6"}\n' > "$FAKE_PROJ/.fvm/fvm_config.json"
+  bar_run dart "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Flutter v3.24.3"* ]] || false
+  [[ "$BAR_OUTPUT" != *"3.10.6"* ]] || false
+}
+
+@test "dart: renders an FVM channel pin without a v prefix" {
+  printf 'name: app\nenvironment:\n  sdk: ">=3.0.0 <4.0.0"\ndependencies:\n  flutter:\n    sdk: flutter\n' > "$FAKE_PROJ/pubspec.yaml"
+  printf '{"flutter": "stable"}\n' > "$FAKE_PROJ/.fvmrc"
+  bar_run dart "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Flutter stable"* ]] || false
+  [[ "$BAR_OUTPUT" != *"vstable"* ]] || false
+}
+
+@test "dart: .fvmrc shows the Flutter segment even without a flutter SDK dep" {
+  printf 'name: app\nenvironment:\n  sdk: ">=3.0.0 <4.0.0"\n' > "$FAKE_PROJ/pubspec.yaml"
+  printf '{"flutter": "3.24.3"}\n' > "$FAKE_PROJ/.fvmrc"
+  bar_run dart "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Flutter v3.24.3"* ]] || false
+}
+
+# ── Slot 2: Melos ────────────────────────────────────────────────────────────
+
+@test "dart: renders Melos from melos.yaml" {
+  printf 'name: app\nenvironment:\n  sdk: ">=3.0.0 <4.0.0"\n' > "$FAKE_PROJ/pubspec.yaml"
+  printf 'name: workspace\npackages:\n  - packages/**\n' > "$FAKE_PROJ/melos.yaml"
+  bar_run dart "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Melos"* ]] || false
+}
+
+@test "dart: renders Melos from a melos dev dependency" {
+  printf 'name: app\ndev_dependencies:\n  melos: ^6.1.0\n' > "$FAKE_PROJ/pubspec.yaml"
+  bar_run dart "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Melos"* ]] || false
+}
+
+@test "dart: renders Melos from a top-level melos: key in pubspec.yaml" {
+  printf 'name: workspace\nworkspace:\n  - packages/a\nmelos:\n  scripts:\n    analyze: dart analyze .\n' > "$FAKE_PROJ/pubspec.yaml"
+  bar_run dart "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Melos"* ]] || false
+}
+
+
+@test "dart: Melos sits in slot 2, after Flutter and before slot-4 add-ons" {
+  printf 'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n  dio: ^5.0.0\n' > "$FAKE_PROJ/pubspec.yaml"
+  printf 'name: workspace\n' > "$FAKE_PROJ/melos.yaml"
+  bar_run dart "$FAKE_PROJ"
+  local flutter melos dio
+  flutter=${BAR_OUTPUT%%Flutter*}
+  melos=${BAR_OUTPUT%%Melos*}
+  dio=${BAR_OUTPUT%%Dio*}
+  [[ "$BAR_OUTPUT" == *"Melos"* ]] || false
+  [[ ${#flutter} -lt ${#melos} ]] || false
+  [[ ${#melos} -lt ${#dio} ]] || false
+}
+
+# ── Dependency versions (POSIX awk, works with macOS BSD awk) ─────────────────
+
+@test "dart: renders a locked dependency version from pubspec.lock" {
+  printf 'name: app\ndependencies:\n  dio: ^5.0.0\n' > "$FAKE_PROJ/pubspec.yaml"
+  printf 'packages:\n  dio:\n    dependency: "direct main"\n    description:\n      name: dio\n      url: "https://pub.dev"\n    source: hosted\n    version: "5.4.3+1"\nsdks:\n  dart: ">=3.0.0 <4.0.0"\n' > "$FAKE_PROJ/pubspec.lock"
+  bar_run dart "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Dio v5.4.3"* ]] || false
+  [[ "$BAR_OUTPUT" != *"v5.0.0"* ]] || false
+}
+
+@test "dart: renders a dependency constraint version from pubspec.yaml without a lock" {
+  printf 'name: app\ndependencies:\n  go_router: ^14.2.0\n' > "$FAKE_PROJ/pubspec.yaml"
+  bar_run dart "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"go_router v14.2.0"* ]] || false
+}
+
+@test "dart: renders the Melos version from pubspec.lock" {
+  printf 'name: app\ndev_dependencies:\n  melos: ^6.1.0\n' > "$FAKE_PROJ/pubspec.yaml"
+  printf 'packages:\n  melos:\n    dependency: "direct dev"\n    source: hosted\n    version: "6.2.0"\n' > "$FAKE_PROJ/pubspec.lock"
+  bar_run dart "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Melos v6.2.0"* ]] || false
+}

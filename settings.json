@@ -38,7 +38,14 @@
       { "script": "elixir", "signals": ["mix.exs"] },
       {
         "script": "dotnet",
-        "signals": ["global.json", "Directory.Build.props", "Directory.Build.targets"]
+        "signals": [
+          "global.json",
+          "Directory.Build.props",
+          "Directory.Build.targets",
+          "*.csproj",
+          "*.fsproj",
+          "*.sln"
+        ]
       },
       {
         "script": "java",

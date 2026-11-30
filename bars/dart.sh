@@ -10,22 +10,24 @@ SIGNAL_DIR="${BOTTOMLINE_SIGNAL_DIR:-$PROJ}"
 source "$BOTTOMLINE_LIB/helpers.sh"
 
 bl_bar_init dart "#c5e8ff" "#0175C2" '["#042B59","#011F3F"]' \
-  "$SIGNAL_DIR/pubspec.yaml" "$SIGNAL_DIR/pubspec.lock"
+  "$SIGNAL_DIR/pubspec.yaml" "$SIGNAL_DIR/pubspec.lock" \
+  "$SIGNAL_DIR/.fvmrc" "$SIGNAL_DIR/.fvm/fvm_config.json" "$SIGNAL_DIR/melos.yaml"
 
 [[ ! -f "$SIGNAL_DIR/pubspec.yaml" ]] && exit 0
 
 # Returns the locked version of a dep from pubspec.lock, or constraint from pubspec.yaml.
+# POSIX awk only (2-arg match + RSTART/RLENGTH): macOS ships BSD awk, not gawk.
 pubspec_dep_version() {
   local pkg="$1"
   if [[ -f "$SIGNAL_DIR/pubspec.lock" ]]; then
     awk -v p="$pkg" '
       /^  [a-z_]/ { cur=substr($1,1,length($1)-1) }
-      cur==p && /version:/ { match($0,/[0-9]+\.[0-9]+(\.[0-9]+)?/,a); print a[0]; exit }
+      cur==p && /version:/ { if (match($0,/[0-9]+\.[0-9]+(\.[0-9]+)?/)) print substr($0,RSTART,RLENGTH); exit }
     ' "$SIGNAL_DIR/pubspec.lock" 2>/dev/null
     return
   fi
   awk -v p="$pkg" '
-    $0 ~ "^[[:space:]]+"p":" { match($0,/[0-9]+\.[0-9]+(\.[0-9]+)?/,a); print a[0]; exit }
+    $0 ~ "^[[:space:]]+"p":" { if (match($0,/[0-9]+\.[0-9]+(\.[0-9]+)?/)) print substr($0,RSTART,RLENGTH); exit }
   ' "$SIGNAL_DIR/pubspec.yaml" 2>/dev/null
 }
 
@@ -39,6 +41,7 @@ bl_icon_set IC_ROUTER   $'\xef\x83\xac' '🗺'  # U+F0EC  nf-fa-exchange (routin
 bl_icon_set IC_DI       $'\xef\x87\xa6' '💉'  # U+F1E6  nf-fa-plug (DI)
 bl_icon_set IC_CODEGEN  $'\xef\x84\xa1' '❄'   # U+F121  nf-fa-code (code-gen)
 bl_icon_set IC_DB       $'\xef\x87\x80' '🗄'   # U+F1C0  nf-fa-database
+bl_icon_set IC_PKG      $'\xef\x86\xb3' '📦'  # U+F1B3  nf-fa-cubes (monorepo / packages)
 
 # ── Parse pubspec.yaml ────────────────────────────────────────────────────────
 pkg_name=$(grep -m1 '^name:' "$SIGNAL_DIR/pubspec.yaml" 2>/dev/null | awk '{print $2}')
@@ -48,6 +51,26 @@ sdk_version=$(grep -A5 '^environment:' "$SIGNAL_DIR/pubspec.yaml" 2>/dev/null \
 
 is_flutter=false
 grep -q 'sdk:\s*flutter' "$SIGNAL_DIR/pubspec.yaml" 2>/dev/null && is_flutter=true
+
+# ── Flutter SDK pinned by FVM (.fvmrc, or legacy .fvm/fvm_config.json) ───────
+fvm_flutter=''
+if [[ -f "$SIGNAL_DIR/.fvmrc" ]]; then
+  fvm_flutter=$(jq -r '.flutter // empty' "$SIGNAL_DIR/.fvmrc" 2>/dev/null)
+fi
+if [[ -z "$fvm_flutter" && -f "$SIGNAL_DIR/.fvm/fvm_config.json" ]]; then
+  fvm_flutter=$(jq -r '.flutterSdkVersion // empty' "$SIGNAL_DIR/.fvm/fvm_config.json" 2>/dev/null)
+fi
+# An FVM pin means a Flutter project even when pubspec.yaml does not say so.
+[[ -n "$fvm_flutter" ]] && is_flutter=true
+
+# ── Melos (monorepo tool): melos.yaml, a melos dep, or a top-level melos: key ─
+has_melos=false
+melos_version=''
+if [[ -f "$SIGNAL_DIR/melos.yaml" ]] \
+  || grep -Eq '^([[:space:]]+)?melos:' "$SIGNAL_DIR/pubspec.yaml" 2>/dev/null; then
+  has_melos=true
+fi
+$has_melos && melos_version=$(pubspec_dep_version "melos")
 
 # ── Detect testing + add-ons + lints from pubspec.yaml ────────────────────────
 pubspec="$SIGNAL_DIR/pubspec.yaml"
@@ -131,8 +154,17 @@ dart_seg="${FG_ACCENT}${IC_DART} ${FG_TEXT}Dart"
 [[ -n "$pkg_name" ]]    && dart_seg+=" ${FG_TEXT}${pkg_name}"
 add_seg "$dart_seg"
 
-# Slot 1: Framework
-$is_flutter && bl_seg "$IC_FLUTTER" Flutter
+# Slot 1: Framework (with the FVM-pinned SDK: a version, or a channel such as stable)
+if $is_flutter; then
+  if [[ "$fvm_flutter" =~ ^[0-9] ]]; then
+    bl_seg "$IC_FLUTTER" Flutter "$fvm_flutter"
+  else
+    bl_data_seg "$IC_FLUTTER" Flutter "$fvm_flutter"
+  fi
+fi
+
+# Slot 2: Package manager / monorepo tooling
+$has_melos && bl_version_seg "$IC_PKG" Melos "$melos_version"
 
 # Slot 4: Add-ons
 [[ -n "$state_mgmt" ]] && bl_version_seg "$IC_STATE" "$state_mgmt_display" "$state_mgmt_version"
