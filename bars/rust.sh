@@ -148,7 +148,7 @@ has_nextest=false
 nextest_version=''
 if [[ -f "$SIGNAL_DIR/Cargo.lock" ]] && grep -q '"cargo-nextest"' "$SIGNAL_DIR/Cargo.lock" 2>/dev/null; then
   has_nextest=true
-elif [[ -f "$PROJ/.config/nextest.toml" ]]; then
+elif bl_config_file .config/nextest.toml; then
   has_nextest=true
 elif command -v cargo-nextest > /dev/null 2>&1; then
   has_nextest=true
@@ -157,7 +157,7 @@ $has_nextest && nextest_version=$(cargo_lock_version "cargo-nextest")
 
 # clippy: rust-toolchain.toml component OR binary
 has_clippy=false
-if [[ -f "$PROJ/rust-toolchain.toml" ]] && grep -q 'clippy' "$PROJ/rust-toolchain.toml" 2>/dev/null; then
+if _rt_toml=$(bl_config_path rust-toolchain.toml) && grep -q 'clippy' "$_rt_toml" 2>/dev/null; then
   has_clippy=true
 elif command -v cargo-clippy > /dev/null 2>&1; then
   has_clippy=true

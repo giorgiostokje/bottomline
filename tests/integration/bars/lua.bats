@@ -171,3 +171,20 @@ teardown() { teardown_fake_proj; }
   bar_run lua "$FAKE_PROJ"
   [[ "$BAR_OUTPUT" == *"Lua"* ]] || false
 }
+
+# ── BOTTOMLINE_SIGNAL_DIR: config file beside a manifest in a subdirectory ───
+
+@test "lua: shows Luacheck from .luacheckrc in the SIGNAL_DIR subdirectory" {
+  mkdir -p "$FAKE_PROJ/game"
+  touch "$FAKE_PROJ/game/.luarc.json" "$FAKE_PROJ/game/.luacheckrc"
+  bar_run lua "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/game"
+  [[ "$BAR_OUTPUT" == *"Lua"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Luacheck"* ]] || false
+}
+
+@test "lua: shows StyLua from a project-root .stylua.toml with a SIGNAL_DIR subdirectory" {
+  mkdir -p "$FAKE_PROJ/game"
+  touch "$FAKE_PROJ/game/.luarc.json" "$FAKE_PROJ/.stylua.toml"
+  bar_run lua "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/game"
+  [[ "$BAR_OUTPUT" == *"StyLua"* ]] || false
+}

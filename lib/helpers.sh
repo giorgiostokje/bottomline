@@ -122,6 +122,27 @@ bl_icon_set() {
   esac
 }
 
+# bl_config_file <name>...
+# True when any named file exists beside the manifest ($SIGNAL_DIR, which
+# differs from $PROJ when the manifest is in a subdirectory) or at the project
+# root ($PROJ). Use it for tool config files (linters, formatters, runners).
+bl_config_file() { bl_config_path "$@" > /dev/null; }
+
+# bl_config_path <name>...
+# Prints the path of the first named file found, $SIGNAL_DIR before $PROJ;
+# returns 1 when none exists.
+# shellcheck disable=SC2153  # SIGNAL_DIR and PROJ are set by the calling bar
+bl_config_path() {
+  local _bl_n _bl_d
+  for _bl_d in "${SIGNAL_DIR:-$PROJ}" "$PROJ"; do
+    [[ -n "$_bl_d" ]] || continue
+    for _bl_n in "$@"; do
+      [[ -f "$_bl_d/$_bl_n" ]] && { printf '%s' "$_bl_d/$_bl_n"; return 0; }
+    done
+  done
+  return 1
+}
+
 # bl_seg <icon> <label> [version] [state]
 # Universal segment helper. Icon always accent regardless of state.
 # state="warn": label (or version if present) turns FG_WARN; appends ⚠.

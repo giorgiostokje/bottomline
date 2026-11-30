@@ -204,3 +204,13 @@ teardown() { teardown_fake_proj; }
   [[ "$BAR_OUTPUT" == *"golang-migrate"* ]] || false
   [[ "$BAR_OUTPUT" != *"goose"* ]] || false
 }
+
+# ── BOTTOMLINE_SIGNAL_DIR: config file beside a manifest in a subdirectory ───
+
+@test "go: renders golangci-lint from a config file in the SIGNAL_DIR subdirectory" {
+  mkdir -p "$FAKE_PROJ/svc"
+  printf 'module x\n\ngo 1.22\n' > "$FAKE_PROJ/svc/go.mod"
+  printf 'run:\n  timeout: 5m\n' > "$FAKE_PROJ/svc/.golangci.yml"
+  bar_run go "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/svc"
+  [[ "$BAR_OUTPUT" == *"golangci-lint"* ]] || false
+}

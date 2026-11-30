@@ -196,3 +196,13 @@ teardown() { teardown_fake_proj; }
   [[ "$BAR_OUTPUT_RAW" != *$'\a'* ]] || false
   [[ "$BAR_OUTPUT" == *"nightly[2J]52;c;SGVsbG8="* ]] || false
 }
+
+# ── BOTTOMLINE_SIGNAL_DIR: config file beside a manifest in a subdirectory ───
+
+@test "rust: renders nextest from a config file in the SIGNAL_DIR subdirectory" {
+  mkdir -p "$FAKE_PROJ/core/.config"
+  printf '[package]\nname="x"\nedition="2021"\n' > "$FAKE_PROJ/core/Cargo.toml"
+  printf '[profile.default]\n' > "$FAKE_PROJ/core/.config/nextest.toml"
+  bar_run rust "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/core"
+  [[ "$BAR_OUTPUT" == *"nextest"* ]] || false
+}

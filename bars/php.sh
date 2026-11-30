@@ -125,7 +125,7 @@ fi
 
 # Check boost.json for agents.claude_code.
 # Warning is shown only when boost.json exists but claude_code is absent.
-boost_json="$PROJ/boost.json"
+boost_json=$(bl_config_path boost.json) || boost_json="$PROJ/boost.json"
 boost_json_exists=false
 boost_agents_ok=false
 if [[ -f "$boost_json" ]]; then
@@ -135,13 +135,13 @@ if [[ -f "$boost_json" ]]; then
 fi
 
 # PHPStan config fallback
-[[ -z "$phpstan_version" ]] && { [[ -f "$PROJ/phpstan.neon" || -f "$PROJ/phpstan.dist.neon" ]] && phpstan_version='present'; }
+[[ -z "$phpstan_version" ]] && { bl_config_file phpstan.neon phpstan.dist.neon && phpstan_version='present'; }
 # PHP-CS-Fixer config fallback
-[[ -z "$csfixer_version" ]] && { [[ -f "$PROJ/.php-cs-fixer.php" || -f "$PROJ/.php-cs-fixer.dist.php" ]] && csfixer_version='present'; }
+[[ -z "$csfixer_version" ]] && { bl_config_file .php-cs-fixer.php .php-cs-fixer.dist.php && csfixer_version='present'; }
 # Psalm config fallback
-[[ -z "$psalm_version" ]] && { [[ -f "$PROJ/psalm.xml" || -f "$PROJ/psalm.xml.dist" ]] && psalm_version='present'; }
+[[ -z "$psalm_version" ]] && { bl_config_file psalm.xml psalm.xml.dist && psalm_version='present'; }
 # PHP_CodeSniffer config fallback (the file names phpcs looks for by default)
-[[ -z "$phpcs_version" ]] && { [[ -f "$PROJ/phpcs.xml" || -f "$PROJ/phpcs.xml.dist" || -f "$PROJ/.phpcs.xml" || -f "$PROJ/.phpcs.xml.dist" ]] && phpcs_version='present'; }
+[[ -z "$phpcs_version" ]] && { bl_config_file phpcs.xml phpcs.xml.dist .phpcs.xml .phpcs.xml.dist && phpcs_version='present'; }
 
 # bl_seg with "present" (config file only) rendered as no version.
 _seg_ver() { local v="$3"; [[ "$v" == 'present' ]] && v=''; bl_seg "$1" "$2" "$v"; }

@@ -447,3 +447,14 @@ EOF
   bar_run php "$FAKE_PROJ"
   [[ "$BAR_OUTPUT" == *"PHPStan v2.1.0 | Psalm v6.8.0 | Pint v1.21.0 | PHP_CodeSniffer v3.11.3 | Rector v2.0.9"* ]] || false
 }
+
+# ── BOTTOMLINE_SIGNAL_DIR: config file beside a manifest in a subdirectory ───
+
+@test "php: renders PHPStan from a config file in the SIGNAL_DIR subdirectory" {
+  mkdir -p "$FAKE_PROJ/api"
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/api/composer.json"
+  printf '%s\n' '{"packages":[],"packages-dev":[]}' > "$FAKE_PROJ/api/composer.lock"
+  printf 'level: 5\n' > "$FAKE_PROJ/api/phpstan.neon"
+  bar_run php "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/api"
+  [[ "$BAR_OUTPUT" == *"PHPStan"* ]] || false
+}
