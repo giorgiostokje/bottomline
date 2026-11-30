@@ -17,44 +17,44 @@ teardown() { teardown_fake_proj; }
   printf '[package]\nname = "myapp"\nversion = "0.1.0"\nedition = "2021"\n' \
     > "$FAKE_PROJ/Cargo.toml"
   bar_run rust "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Rust"* ]]
-  [[ "$BAR_OUTPUT" == *"2021"* ]]
+  [[ "$BAR_OUTPUT" == *"Rust"* ]] || false
+  [[ "$BAR_OUTPUT" == *"2021"* ]] || false
 }
 
 @test "rust: renders workspace flag when [workspace] present in Cargo.toml" {
   printf '[workspace]\nmembers = ["crate-a", "crate-b"]\n' > "$FAKE_PROJ/Cargo.toml"
   bar_run rust "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"workspace"* ]]
+  [[ "$BAR_OUTPUT" == *"workspace"* ]] || false
 }
 
 @test "rust: no workspace flag for a regular crate" {
   printf '[package]\nname = "myapp"\nversion = "0.1.0"\n' > "$FAKE_PROJ/Cargo.toml"
   bar_run rust "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"workspace"* ]]
+  [[ "$BAR_OUTPUT" != *"workspace"* ]] || false
 }
 
 @test "rust: renders actix-web when present in Cargo.toml" {
   printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\nactix-web = "4"\n' > "$FAKE_PROJ/Cargo.toml"
   bar_run rust "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Actix"* ]]
+  [[ "$BAR_OUTPUT" == *"Actix"* ]] || false
 }
 
 @test "rust: renders axum when present in Cargo.toml" {
   printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\naxum = "0.7"\n' > "$FAKE_PROJ/Cargo.toml"
   bar_run rust "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"axum"* ]]
+  [[ "$BAR_OUTPUT" == *"axum"* ]] || false
 }
 
 @test "rust: renders tokio when present in Cargo.toml" {
   printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\ntokio = { version = "1", features = ["full"] }\n' > "$FAKE_PROJ/Cargo.toml"
   bar_run rust "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Tokio"* ]]
+  [[ "$BAR_OUTPUT" == *"Tokio"* ]] || false
 }
 
 @test "rust: renders sqlx when present in Cargo.toml" {
   printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\nsqlx = "0.7"\n' > "$FAKE_PROJ/Cargo.toml"
   bar_run rust "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"sqlx"* ]]
+  [[ "$BAR_OUTPUT" == *"sqlx"* ]] || false
 }
 
 @test "rust: renders nextest when binary on PATH" {
@@ -62,7 +62,7 @@ teardown() { teardown_fake_proj; }
   printf '#!/bin/sh\necho ok\n' > "$FAKE_PROJ/cargo-nextest"
   chmod +x "$FAKE_PROJ/cargo-nextest"
   PATH="$FAKE_PROJ:$PATH" bar_run rust "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"nextest"* ]]
+  [[ "$BAR_OUTPUT" == *"nextest"* ]] || false
 }
 
 @test "rust: renders clippy when binary on PATH" {
@@ -70,39 +70,39 @@ teardown() { teardown_fake_proj; }
   printf '#!/bin/sh\necho ok\n' > "$FAKE_PROJ/cargo-clippy"
   chmod +x "$FAKE_PROJ/cargo-clippy"
   PATH="$FAKE_PROJ:$PATH" bar_run rust "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Clippy"* ]]
+  [[ "$BAR_OUTPUT" == *"Clippy"* ]] || false
 }
 
 @test "rust: renders Clap when present in Cargo.toml" {
   printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\nclap = "4"\n' > "$FAKE_PROJ/Cargo.toml"
   bar_run rust "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Clap"* ]]
+  [[ "$BAR_OUTPUT" == *"Clap"* ]] || false
 }
 
 @test "rust: Clap and web framework both render (not mutually exclusive)" {
   printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\naxum = "0.7"\nclap = "4"\n' > "$FAKE_PROJ/Cargo.toml"
   bar_run rust "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"axum"* ]]
-  [[ "$BAR_OUTPUT" == *"Clap"* ]]
+  [[ "$BAR_OUTPUT" == *"axum"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Clap"* ]] || false
 }
 
 @test "rust: renders Tonic when present in Cargo.toml" {
   printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\ntonic = "0.12"\n' > "$FAKE_PROJ/Cargo.toml"
   bar_run rust "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Tonic"* ]]
+  [[ "$BAR_OUTPUT" == *"Tonic"* ]] || false
 }
 
 @test "rust: renders SeaORM when present in Cargo.toml" {
   printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\nsea-orm = "1.0"\n' > "$FAKE_PROJ/Cargo.toml"
   bar_run rust "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"SeaORM"* ]]
+  [[ "$BAR_OUTPUT" == *"SeaORM"* ]] || false
 }
 
 @test "rust: multiple ORMs render simultaneously in order" {
   printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\nsea-orm = "1.0"\ndiesel = "2"\n' > "$FAKE_PROJ/Cargo.toml"
   bar_run rust "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"diesel"* ]]
-  [[ "$BAR_OUTPUT" == *"SeaORM"* ]]
+  [[ "$BAR_OUTPUT" == *"diesel"* ]] || false
+  [[ "$BAR_OUTPUT" == *"SeaORM"* ]] || false
   d_pos=$(printf '%s' "$BAR_OUTPUT" | awk '{print index($0,"diesel")}')
   s_pos=$(printf '%s' "$BAR_OUTPUT" | awk '{print index($0,"SeaORM")}')
   (( d_pos < s_pos ))
@@ -185,4 +185,14 @@ teardown() { teardown_fake_proj; }
   printf '[package]\nname="x"\nedition="2021"\n\n[dependencies]\nbevy = "0.14"\nsqlx = "0.7"\n\n[dev-dependencies]\nproptest = "1"\n' > "$FAKE_PROJ/Cargo.toml"
   bar_run rust "$FAKE_PROJ"
   [[ "$BAR_OUTPUT" == *"Bevy"*"proptest"*"sqlx"* ]] || false
+}
+
+@test "rust: an ESC sequence in the toolchain channel is not rendered (bl_clean)" {
+  printf '[package]\nname = "myapp"\n' > "$FAKE_PROJ/Cargo.toml"
+  printf '[toolchain]\nchannel = "nightly\033[2J\033]52;c;SGVsbG8=\007"\n' > "$FAKE_PROJ/rust-toolchain.toml"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT_RAW" != *$'\e[2J'* ]] || false
+  [[ "$BAR_OUTPUT_RAW" != *$'\e]52'* ]] || false
+  [[ "$BAR_OUTPUT_RAW" != *$'\a'* ]] || false
+  [[ "$BAR_OUTPUT" == *"nightly[2J]52;c;SGVsbG8="* ]] || false
 }

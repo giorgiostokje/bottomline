@@ -16,74 +16,74 @@ teardown() { teardown_fake_proj; }
 @test "lua: renders when .luarc.json present" {
   printf '{"runtime":{"version":"Lua 5.4"}}\n' > "$FAKE_PROJ/.luarc.json"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Lua"* ]]
+  [[ "$BAR_OUTPUT" == *"Lua"* ]] || false
 }
 
 @test "lua: renders when .lua-version present" {
   printf '5.4\n' > "$FAKE_PROJ/.lua-version"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Lua"* ]]
+  [[ "$BAR_OUTPUT" == *"Lua"* ]] || false
 }
 
 @test "lua: renders when *.rockspec present" {
   printf 'package = "myapp"\nversion = "1.0-1"\n' > "$FAKE_PROJ/myapp-1.0-1.rockspec"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Lua"* ]]
+  [[ "$BAR_OUTPUT" == *"Lua"* ]] || false
 }
 
 @test "lua: shows Lua version from .lua-version file" {
   printf '5.4\n' > "$FAKE_PROJ/.lua-version"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"5.4"* ]]
+  [[ "$BAR_OUTPUT" == *"5.4"* ]] || false
 }
 
 @test "lua: shows Lua version from .luarc.json" {
   printf '{"runtime":{"version":"Lua 5.4"}}\n' > "$FAKE_PROJ/.luarc.json"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"5.4"* ]]
+  [[ "$BAR_OUTPUT" == *"5.4"* ]] || false
 }
 
 @test "lua: shows LuaRocks when .rockspec present" {
   printf 'package = "myapp"\nversion = "1.0-1"\ndependencies = {"lua >= 5.4"}\n' \
     > "$FAKE_PROJ/myapp-1.0-1.rockspec"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"LuaRocks"* ]]
+  [[ "$BAR_OUTPUT" == *"LuaRocks"* ]] || false
 }
 
 @test "lua: shows LOVE framework when conf.lua present" {
   touch "$FAKE_PROJ/.luarc.json"
   touch "$FAKE_PROJ/conf.lua"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"LÖVE"* ]]
+  [[ "$BAR_OUTPUT" == *"LÖVE"* ]] || false
 }
 
 @test "lua: shows Busted when detected in rockspec" {
   printf 'package = "myapp"\nversion = "1.0-1"\ndependencies = {\n  "lua >= 5.4",\n  "busted >= 2.0"\n}\n' \
     > "$FAKE_PROJ/myapp-1.0-1.rockspec"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Busted"* ]]
+  [[ "$BAR_OUTPUT" == *"Busted"* ]] || false
 }
 
 @test "lua: Busted suppresses LuaUnit when both in rockspec" {
   printf 'package = "myapp"\nversion = "1.0-1"\ndependencies = {\n  "lua >= 5.4",\n  "busted >= 2.0",\n  "luaunit >= 3.0"\n}\n' \
     > "$FAKE_PROJ/myapp-1.0-1.rockspec"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Busted"* ]]
-  [[ "$BAR_OUTPUT" != *"LuaUnit"* ]]
+  [[ "$BAR_OUTPUT" == *"Busted"* ]] || false
+  [[ "$BAR_OUTPUT" != *"LuaUnit"* ]] || false
 }
 
 @test "lua: shows Luacheck when .luacheckrc present" {
   touch "$FAKE_PROJ/.luarc.json"
   touch "$FAKE_PROJ/.luacheckrc"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Luacheck"* ]]
+  [[ "$BAR_OUTPUT" == *"Luacheck"* ]] || false
 }
 
 @test "lua: shows StyLua when .stylua.toml present" {
   touch "$FAKE_PROJ/.luarc.json"
   touch "$FAKE_PROJ/.stylua.toml"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"StyLua"* ]]
+  [[ "$BAR_OUTPUT" == *"StyLua"* ]] || false
 }
 
 # ── Neovim plugin (slot 3) ────────────────────────────────────────────────────
@@ -92,7 +92,7 @@ teardown() { teardown_fake_proj; }
   touch "$FAKE_PROJ/.luarc.json"
   mkdir -p "$FAKE_PROJ/lua/foo" "$FAKE_PROJ/plugin"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Neovim plugin"* ]]
+  [[ "$BAR_OUTPUT" == *"Neovim plugin"* ]] || false
 }
 
 @test "lua: shows Neovim plugin when repo name ends in .nvim" {
@@ -100,7 +100,7 @@ teardown() { teardown_fake_proj; }
   mkdir -p "$proj/lua/foo"
   touch "$proj/.stylua.toml" "$proj/.luarc.json"
   bar_run lua "$proj"
-  [[ "$BAR_OUTPUT" == *"Neovim plugin"* ]]
+  [[ "$BAR_OUTPUT" == *"Neovim plugin"* ]] || false
 }
 
 @test "lua: shows Neovim plugin when rockspec names neovim" {
@@ -108,15 +108,15 @@ teardown() { teardown_fake_proj; }
   printf 'package = "foo"\nversion = "1.0-1"\ndescription = {\n  labels = { "neovim" }\n}\n' \
     > "$FAKE_PROJ/foo-1.0-1.rockspec"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Neovim plugin"* ]]
+  [[ "$BAR_OUTPUT" == *"Neovim plugin"* ]] || false
 }
 
 @test "lua: lua/ dir alone is not a Neovim plugin" {
   touch "$FAKE_PROJ/.luarc.json"
   mkdir -p "$FAKE_PROJ/lua/foo"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Lua"* ]]
-  [[ "$BAR_OUTPUT" != *"Neovim"* ]]
+  [[ "$BAR_OUTPUT" == *"Lua"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Neovim"* ]] || false
 }
 
 # ── Static analysis (slot 6) ──────────────────────────────────────────────────
@@ -125,26 +125,26 @@ teardown() { teardown_fake_proj; }
   touch "$FAKE_PROJ/.lua-version"
   printf 'std = "lua54"\n' > "$FAKE_PROJ/selene.toml"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"selene"* ]]
+  [[ "$BAR_OUTPUT" == *"selene"* ]] || false
 }
 
 @test "lua: shows LuaLS when .luarc.json present" {
   printf '{"runtime":{"version":"Lua 5.4"}}\n' > "$FAKE_PROJ/.luarc.json"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"LuaLS"* ]]
+  [[ "$BAR_OUTPUT" == *"LuaLS"* ]] || false
 }
 
 @test "lua: shows LuaLS when .luarc.jsonc present" {
   printf '{}\n' > "$FAKE_PROJ/.luarc.jsonc"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"LuaLS"* ]]
+  [[ "$BAR_OUTPUT" == *"LuaLS"* ]] || false
 }
 
 @test "lua: framework and static analysis order" {
   touch "$FAKE_PROJ/.luarc.json" "$FAKE_PROJ/.luacheckrc" "$FAKE_PROJ/selene.toml" "$FAKE_PROJ/.stylua.toml"
   mkdir -p "$FAKE_PROJ/lua/foo" "$FAKE_PROJ/plugin"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Neovim plugin | "*"Luacheck | selene | LuaLS | StyLua"* ]]
+  [[ "$BAR_OUTPUT" == *"Neovim plugin | "*"Luacheck | selene | LuaLS | StyLua"* ]] || false
 }
 
 # ── Version 2 fixes ───────────────────────────────────────────────────────────
@@ -153,7 +153,7 @@ teardown() { teardown_fake_proj; }
   printf 'package = "myapp"\nversion = "1.0-1"\ndependencies = {\n  "lua >= 5.4",\n  "luacheck >= 1.1"\n}\n' \
     > "$FAKE_PROJ/myapp-1.0-1.rockspec"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Luacheck"* ]]
+  [[ "$BAR_OUTPUT" == *"Luacheck"* ]] || false
 }
 
 @test "lua: renders for a Neovim plugin with no Lua config file" {
@@ -161,13 +161,13 @@ teardown() { teardown_fake_proj; }
   printf 'return {}\n' > "$FAKE_PROJ/lua/foo/init.lua"
   printf 'command! Foo lua require("foo")\n' > "$FAKE_PROJ/plugin/foo.vim"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Lua"* ]]
-  [[ "$BAR_OUTPUT" == *"Neovim plugin"* ]]
+  [[ "$BAR_OUTPUT" == *"Lua"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Neovim plugin"* ]] || false
 }
 
 @test "lua: renders when plugin/*.lua present" {
   mkdir -p "$FAKE_PROJ/plugin"
   printf 'vim.g.loaded_foo = 1\n' > "$FAKE_PROJ/plugin/foo.lua"
   bar_run lua "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Lua"* ]]
+  [[ "$BAR_OUTPUT" == *"Lua"* ]] || false
 }

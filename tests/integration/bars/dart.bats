@@ -21,8 +21,8 @@ environment:
   sdk: '>=3.0.0 <4.0.0'
 EOF
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Dart"* ]]
-  [[ "$BAR_OUTPUT" == *"my_app"* ]]
+  [[ "$BAR_OUTPUT" == *"Dart"* ]] || false
+  [[ "$BAR_OUTPUT" == *"my_app"* ]] || false
 }
 
 @test "dart: renders SDK version from environment.sdk" {
@@ -32,7 +32,7 @@ environment:
   sdk: '>=3.2.0 <4.0.0'
 EOF
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"3.2.0"* ]]
+  [[ "$BAR_OUTPUT" == *"3.2.0"* ]] || false
 }
 
 @test "dart: labels SDK constraint version with >= prefix not v prefix" {
@@ -42,7 +42,7 @@ environment:
   sdk: '>=3.4.0 <4.0.0'
 EOF
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *">=3.4.0"* ]]
+  [[ "$BAR_OUTPUT" == *">=3.4.0"* ]] || false
 }
 
 @test "dart: shows Flutter segment when flutter SDK dependency present" {
@@ -55,8 +55,8 @@ dependencies:
     sdk: flutter
 EOF
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Dart"* ]]
-  [[ "$BAR_OUTPUT" == *"Flutter"* ]]
+  [[ "$BAR_OUTPUT" == *"Dart"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Flutter"* ]] || false
 }
 
 @test "dart: no Flutter segment for plain Dart project" {
@@ -68,20 +68,20 @@ dependencies:
   http: ^1.0.0
 EOF
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Dart"* ]]
-  [[ "$BAR_OUTPUT" != *"Flutter"* ]]
+  [[ "$BAR_OUTPUT" == *"Dart"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Flutter"* ]] || false
 }
 
 @test "dart: renders flutter_test when present in pubspec" {
   printf 'name: x\ndev_dependencies:\n  flutter_test:\n    sdk: flutter\n' > "$FAKE_PROJ/pubspec.yaml"
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"flutter_test"* ]]
+  [[ "$BAR_OUTPUT" == *"flutter_test"* ]] || false
 }
 
 @test "dart: flutter_test suppresses test package when both present" {
   printf 'name: x\ndev_dependencies:\n  test: ^1.24.0\n  flutter_test:\n    sdk: flutter\n' > "$FAKE_PROJ/pubspec.yaml"
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"flutter_test"* ]]
+  [[ "$BAR_OUTPUT" == *"flutter_test"* ]] || false
   # Confirm the standalone "test" segment is NOT emitted by checking the segment
   # appears exactly once (as "flutter_test"), not twice.
   test_count=$(grep -o "test" <<< "$BAR_OUTPUT" | wc -l)
@@ -91,68 +91,68 @@ EOF
 @test "dart: renders riverpod when present" {
   printf 'name: x\ndependencies:\n  flutter_riverpod: ^2.5.0\n' > "$FAKE_PROJ/pubspec.yaml"
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Riverpod"* ]]
+  [[ "$BAR_OUTPUT" == *"Riverpod"* ]] || false
 }
 
 @test "dart: renders bloc when present" {
   printf 'name: x\ndependencies:\n  flutter_bloc: ^8.1.0\n' > "$FAKE_PROJ/pubspec.yaml"
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"BLoC"* ]]
+  [[ "$BAR_OUTPUT" == *"BLoC"* ]] || false
 }
 
 @test "dart: renders dio when present" {
   printf 'name: x\ndependencies:\n  dio: ^5.4.0\n' > "$FAKE_PROJ/pubspec.yaml"
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Dio"* ]]
+  [[ "$BAR_OUTPUT" == *"Dio"* ]] || false
 }
 
 @test "dart: renders very_good_analysis when present" {
   printf 'name: x\ndev_dependencies:\n  very_good_analysis: ^5.0.0\n' > "$FAKE_PROJ/pubspec.yaml"
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"very_good_analysis"* ]]
+  [[ "$BAR_OUTPUT" == *"very_good_analysis"* ]] || false
 }
 
 @test "dart: renders go_router when present" {
   printf 'name: x\ndependencies:\n  go_router: ^13.0.0\n' > "$FAKE_PROJ/pubspec.yaml"
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"go_router"* ]]
+  [[ "$BAR_OUTPUT" == *"go_router"* ]] || false
 }
 
 @test "dart: renders get_it when present" {
   printf 'name: x\ndependencies:\n  get_it: ^7.6.0\n' > "$FAKE_PROJ/pubspec.yaml"
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"get_it"* ]]
+  [[ "$BAR_OUTPUT" == *"get_it"* ]] || false
 }
 
 @test "dart: renders Mocktail when present" {
   printf 'name: x\ndev_dependencies:\n  mocktail: ^1.0.0\n' > "$FAKE_PROJ/pubspec.yaml"
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Mocktail"* ]]
+  [[ "$BAR_OUTPUT" == *"Mocktail"* ]] || false
 }
 
 @test "dart: Mocktail shown alongside flutter_test" {
   printf 'name: x\ndev_dependencies:\n  flutter_test:\n    sdk: flutter\n  mocktail: ^1.0.0\n' > "$FAKE_PROJ/pubspec.yaml"
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"flutter_test"* ]]
-  [[ "$BAR_OUTPUT" == *"Mocktail"* ]]
+  [[ "$BAR_OUTPUT" == *"flutter_test"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Mocktail"* ]] || false
 }
 
 @test "dart: renders Freezed when freezed_annotation present" {
   printf 'name: x\ndependencies:\n  freezed_annotation: ^2.4.0\n' > "$FAKE_PROJ/pubspec.yaml"
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Freezed"* ]]
+  [[ "$BAR_OUTPUT" == *"Freezed"* ]] || false
 }
 
 @test "dart: renders Freezed when freezed dev dep present" {
   printf 'name: x\ndev_dependencies:\n  freezed: ^2.5.0\n' > "$FAKE_PROJ/pubspec.yaml"
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Freezed"* ]]
+  [[ "$BAR_OUTPUT" == *"Freezed"* ]] || false
 }
 
 @test "dart: renders Drift when present" {
   printf 'name: x\ndependencies:\n  drift: ^2.14.0\n' > "$FAKE_PROJ/pubspec.yaml"
   bar_run dart "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Drift"* ]]
+  [[ "$BAR_OUTPUT" == *"Drift"* ]] || false
 }
 
 @test "dart: Drift appears after Freezed in output" {

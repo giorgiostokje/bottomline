@@ -14,23 +14,23 @@ teardown() { teardown_fake_home; }
 @test "config: settings.json defaults apply when no user config" {
   # Default segment list from settings.json includes 'model'.
   bl_run '{"model":{"display_name":"sonnet"}}'
-  [[ "$BL_OUTPUT" == *"sonnet"* ]]
+  [[ "$BL_OUTPUT" == *"sonnet"* ]] || false
 }
 
 @test "config: user config overrides default segment list" {
   # Restrict to effort only — model should not appear.
   local user_cfg='{"segments":{"enabled":["effort"]}}'
   bl_run '{"model":{"display_name":"sonnet"},"effort":{"level":"high"}}' "$user_cfg"
-  [[ "$BL_OUTPUT" != *"sonnet"* ]]
-  [[ "$BL_OUTPUT" == *"high"* ]]
+  [[ "$BL_OUTPUT" != *"sonnet"* ]] || false
+  [[ "$BL_OUTPUT" == *"high"* ]] || false
 }
 
 @test "config: project config overrides user config" {
   local user_cfg='{"segments":{"enabled":["model","effort"]}}'
   local proj_cfg='{"segments":{"enabled":["effort"]}}'
   bl_run '{"model":{"display_name":"sonnet"},"effort":{"level":"max"}}' "$user_cfg" "$proj_cfg"
-  [[ "$BL_OUTPUT" != *"sonnet"* ]]
-  [[ "$BL_OUTPUT" == *"max"* ]]
+  [[ "$BL_OUTPUT" != *"sonnet"* ]] || false
+  [[ "$BL_OUTPUT" == *"max"* ]] || false
 }
 
 @test "config: user-level object keys not present in project config are preserved (deep merge)" {
@@ -41,7 +41,7 @@ teardown() { teardown_fake_home; }
   # We can't easily assert color without reading ANSI codes, but we can at
   # least verify the script runs without error and renders effort.
   bl_run '{"effort":{"level":"xhigh"}}' "$user_cfg" "$proj_cfg"
-  [[ "$BL_OUTPUT" == *"xhigh"* ]]
+  [[ "$BL_OUTPUT" == *"xhigh"* ]] || false
 }
 
 @test "config: auto_bars.disabled is unioned across all config levels" {
@@ -67,9 +67,9 @@ teardown() { teardown_fake_home; }
   local user_cfg='{"appearance":{"theme":"catppuccin-mocha","colors":{"accent":"#ff0000"}},"segments":{"enabled":["model"]}}'
   bl_run '{"model":{"display_name":"x"}}' "$user_cfg"
   # Mocha accent ANSI: \e[38;2;203;166;247m — must be present.
-  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;203;166;247m'* ]]
+  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;203;166;247m'* ]] || false
   # Red accent must not be present.
-  [[ "$BL_OUTPUT_RAW" != *$'\e[38;2;255;0;0m'* ]]
+  [[ "$BL_OUTPUT_RAW" != *$'\e[38;2;255;0;0m'* ]] || false
 }
 
 @test "theme: appearance.theme at user level wins over appearance.colors at project level" {
@@ -77,14 +77,14 @@ teardown() { teardown_fake_home; }
   local proj_cfg='{"appearance":{"colors":{"accent":"#ff0000"}}}'
   bl_run '{"model":{"display_name":"x"}}' "$user_cfg" "$proj_cfg"
   # Mocha accent must be present; red must not.
-  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;203;166;247m'* ]]
-  [[ "$BL_OUTPUT_RAW" != *$'\e[38;2;255;0;0m'* ]]
+  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;203;166;247m'* ]] || false
+  [[ "$BL_OUTPUT_RAW" != *$'\e[38;2;255;0;0m'* ]] || false
 }
 
 @test "theme: no theme set means appearance.colors from config take effect" {
   local user_cfg='{"appearance":{"colors":{"accent":"#ff0000"}},"segments":{"enabled":["model"]}}'
   bl_run '{"model":{"display_name":"x"}}' "$user_cfg"
-  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;255;0;0m'* ]]
+  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;255;0;0m'* ]] || false
 }
 
 # ---------------------------------------------------------------------------
@@ -98,8 +98,8 @@ teardown() { teardown_fake_home; }
   # ctx_used comes from transcript; 0 tokens = well below threshold
   bl_run '{}' "$user_cfg"
   # Default text color must appear; warning color (#f4a261=RGB 244,162,97) must not.
-  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;226;213;195m'* ]]
-  [[ "$BL_OUTPUT_RAW" != *$'\e[38;2;244;162;97m'* ]]
+  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;226;213;195m'* ]] || false
+  [[ "$BL_OUTPUT_RAW" != *$'\e[38;2;244;162;97m'* ]] || false
 }
 
 # ---------------------------------------------------------------------------
@@ -109,21 +109,21 @@ teardown() { teardown_fake_home; }
 @test "thresholds: usage below 75% renders in default text color" {
   local user_cfg='{"segments":{"enabled":["usage_5h"],"usage":{"75":{"color":"warning"},"90":{"color":"danger"}}}}'
   bl_run '{"rate_limits":{"five_hour":{"used_percentage":50}}}' "$user_cfg"
-  [[ "$BL_OUTPUT_RAW" != *$'\e[38;2;244;162;97m'* ]]
+  [[ "$BL_OUTPUT_RAW" != *$'\e[38;2;244;162;97m'* ]] || false
 }
 
 @test "thresholds: usage >= 75% renders in warning color" {
   local user_cfg='{"segments":{"enabled":["usage_5h"],"usage":{"75":{"color":"warning"},"90":{"color":"danger"}}}}'
   bl_run '{"rate_limits":{"five_hour":{"used_percentage":75}}}' "$user_cfg"
   # warning = #f4a261 = RGB(244,162,97)
-  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;244;162;97m'* ]]
+  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;244;162;97m'* ]] || false
 }
 
 @test "thresholds: usage >= 90% renders in danger color" {
   local user_cfg='{"segments":{"enabled":["usage_5h"],"usage":{"75":{"color":"warning"},"90":{"color":"danger"}}}}'
   bl_run '{"rate_limits":{"five_hour":{"used_percentage":90}}}' "$user_cfg"
   # danger = #e05a4e = RGB(224,90,78)
-  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;224;90;78m'* ]]
+  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;224;90;78m'* ]] || false
 }
 
 # ---------------------------------------------------------------------------
@@ -158,7 +158,7 @@ _make_bar() {
   BL_OUTPUT=$(printf '%s' "$BL_OUTPUT_RAW" | strip_ansi)
   rm -f "$tmpjson"
   rm -rf "$proj_dir"
-  [[ "$BL_OUTPUT" == *"USERBAR_MARK"* ]]
+  [[ "$BL_OUTPUT" == *"USERBAR_MARK"* ]] || false
 }
 
 @test "bars: user-level field survives in deep-merged entry" {
@@ -182,7 +182,7 @@ _make_bar() {
   BL_OUTPUT=$(printf '%s' "$BL_OUTPUT_RAW" | strip_ansi)
   rm -f "$tmpjson"
   rm -rf "$proj_dir"
-  [[ "$BL_OUTPUT" == *"ACCENT:#abcdef"* ]]
+  [[ "$BL_OUTPUT" == *"ACCENT:#abcdef"* ]] || false
 }
 
 # ---------------------------------------------------------------------------
@@ -195,7 +195,7 @@ _make_bar() {
   local user_cfg='{"appearance":{"theme":"ocean"},"segments":{"enabled":["model"]}}'
   bl_run '{"model":{"display_name":"x"}}' "$user_cfg"
   # accent #aabb01 = RGB(170,187,1)
-  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;170;187;1m'* ]]
+  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;170;187;1m'* ]] || false
 }
 
 @test "theme: project-level theme file shadows user-level theme file" {
@@ -218,7 +218,7 @@ _make_bar() {
   # Project-level accent #001122 = RGB(0,17,34) must be present
   # User-level accent #aabb01 = RGB(170,187,1) must NOT be present
   # Combined into one assertion to avoid bats ERR-trap quirk with [[ ]]
-  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;0;17;34m'* && "$BL_OUTPUT_RAW" != *$'\e[38;2;170;187;1m'* ]]
+  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;0;17;34m'* && "$BL_OUTPUT_RAW" != *$'\e[38;2;170;187;1m'* ]] || false
 }
 
 @test "theme: absolute path resolves directly" {
@@ -229,7 +229,7 @@ _make_bar() {
   user_cfg=$(jq -n --arg t "$theme_file" '{"appearance":{"theme":$t},"segments":{"enabled":["model"]}}')
   bl_run '{"model":{"display_name":"x"}}' "$user_cfg"
   rm -f "$theme_file"
-  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;170;187;1m'* ]]
+  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;170;187;1m'* ]] || false
 }
 
 @test "theme: tilde path expands to HOME" {
@@ -237,5 +237,5 @@ _make_bar() {
   printf '{"colors":{"accent":"#aabb01"}}' > "$FAKE_HOME/my-themes/ocean.json"
   local user_cfg='{"appearance":{"theme":"~/my-themes/ocean.json"},"segments":{"enabled":["model"]}}'
   bl_run '{"model":{"display_name":"x"}}' "$user_cfg"
-  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;170;187;1m'* ]]
+  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;170;187;1m'* ]] || false
 }

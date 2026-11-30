@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # lib/ansi.sh — pure ANSI/RGB/segment primitives. No env-var reads. Mutates: _sc array.
 #
-# Functions: bg3, fg3, make_fg, hex_to_rgb, link, expand_bg, seg, flush, add_seg
+# Functions: bg3, fg3, make_fg, hex_to_rgb, link, bl_clean, bl_clean_to, expand_bg,
+#            seg, flush, add_seg
 # Global state: declare -a _sc (accumulator for seg/flush)
 # flush reads: R, B, SEP (must be set by caller)
 
@@ -17,6 +18,44 @@ hex_to_rgb() {
 make_fg() { local r g b; read -r r g b <<< "$1"; fg3 "$r" "$g" "$b"; }
 
 link() { printf '\e]8;;%s\e\\%s\e]8;;\e\\' "$1" "$2"; }
+
+# bl_clean <text> [max_chars]
+# Prints <text> safe to embed in a segment: a value read from a repository
+# file, git, an API or the payload must not inject terminal escapes (ESC/CSI,
+# OSC 8/52, BEL, CR). Tab and newline become a space; every other C0 control
+# (0x00-0x1F) and DEL (0x7F) is removed; C1 controls (U+0080-U+009F) are
+# removed in their UTF-8 form (C2 80-C2 9F) only, so multi-byte glyphs and
+# non-ASCII names stay intact. Then caps the result at max_chars (default
+# 128) with a trailing "…". Never apply it to icons or to the escapes that a
+# helper adds itself.
+# Lone bytes 0x80-0x9F (invalid UTF-8) are kept: removing them byte-wise
+# would break multi-byte glyphs, and a UTF-8 terminal does not read them as C1.
+bl_clean() {
+  local _bl_clean_out
+  bl_clean_to _bl_clean_out "$@"
+  printf '%s' "$_bl_clean_out"
+}
+
+# bl_clean_to <var_name> <text> [max_chars]
+# Same as bl_clean, but stores the result in <var_name> (no subshell).
+bl_clean_to() {
+  [[ "$1" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] || return 1
+  local _bl_var="$1" _bl_s="$2" _bl_max="${3:-128}"
+  local _bl_lcset="${LC_ALL+x}" _bl_lc="${LC_ALL-}"
+  local _bl_ws=$'\t\n' _bl_c2=$'\xc2' _bl_c1lo=$'\x80' _bl_c1hi=$'\x9f'
+  # Byte-wise matching: in the C locale [[:print:]] is 0x20-0x7E and
+  # [[:cntrl:]] is 0x00-0x1F plus 0x7F. Plain printable ASCII is the fast path.
+  LC_ALL=C
+  if [[ "$_bl_s" == *[![:print:]]* ]]; then
+    _bl_s=${_bl_s//[$_bl_ws]/ }
+    _bl_s=${_bl_s//[[:cntrl:]]/}
+    _bl_s=${_bl_s//${_bl_c2}[${_bl_c1lo}-${_bl_c1hi}]/}
+  fi
+  if [[ -n "$_bl_lcset" ]]; then LC_ALL="$_bl_lc"; else unset LC_ALL; fi
+  [[ "$_bl_max" =~ ^[0-9]+$ ]] || _bl_max=128
+  (( ${#_bl_s} > _bl_max )) && _bl_s="${_bl_s:0:_bl_max}…"
+  printf -v "$_bl_var" '%s' "$_bl_s"
+}
 
 expand_bg() {
   local cfg="$1" n_out="${2:-8}"

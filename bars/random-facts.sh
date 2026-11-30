@@ -67,6 +67,7 @@ if [[ -z "$fact" ]]; then
   fi
 fi
 
+bl_clean_to fact "$fact" 512
 fact="${fact%"${fact##*[^[:space:]]}"}"
 
 fact_bg=$(bg3 "$BOTTOMLINE_BG_R" "$BOTTOMLINE_BG_G" "$BOTTOMLINE_BG_B")

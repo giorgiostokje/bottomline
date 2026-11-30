@@ -127,8 +127,10 @@ bl_icon_set() {
 # state="warn": label (or version if present) turns FG_WARN; appends ⚠.
 # state="crit": label (or version if present) turns FG_CRIT; appends 🛑.
 # Empty icon: no leading FG_ACCENT escape (icon-type=none behaviour).
+# Label and version pass through bl_clean (lib/ansi.sh); the icon does not.
 bl_seg() {
-  local icon="$1" label="$2" version="${3:-}" state="${4:-}"
+  local icon="$1" label version state="${4:-}"
+  bl_clean_to label "$2"; bl_clean_to version "${3:-}"
   local lc="$FG_TEXT" vc="$FG_ACCENT" trail=""
   if [[ "$state" == "warn" ]]; then
     if [[ -z "$version" ]]; then lc="$FG_WARN"; else vc="$FG_WARN"; fi
@@ -152,9 +154,10 @@ bl_seg() {
 # Two-element data segment. Primary is FG_TEXT; qualifier is normal-weight FG_ACCENT.
 # bullet="1": insert "·" separator (use when primary and qualifier are logically independent).
 # suffix: icon appended after qualifier, colored by state (replaces ⚠/🛑 trail when non-empty).
-# state/trail rules same as bl_seg.
+# state/trail rules same as bl_seg. Primary and qualifier pass through bl_clean.
 bl_data_seg() {
-  local icon="$1" primary="$2" qualifier="${3:-}" state="${4:-}" bullet="${5:-}" suffix="${6:-}"
+  local icon="$1" primary qualifier state="${4:-}" bullet="${5:-}" suffix="${6:-}"
+  bl_clean_to primary "$2"; bl_clean_to qualifier "${3:-}"
   local pc="$FG_TEXT" qc="$FG_ACCENT" sc="$FG_ACCENT" trail=""
   if [[ "$state" == "warn" ]]; then
     if [[ -z "$qualifier" ]]; then pc="$FG_WARN"; else qc="$FG_WARN"; fi

@@ -141,6 +141,7 @@ elif [[ -f "$PROJ/.stylua.toml" ]]; then
 fi
 
 # ── Slot 1: Runtime ───────────────────────────────────────────────────────────
+bl_clean_to lua_version "$lua_version"
 lua_seg="${FG_ACCENT}${IC_LUA} ${FG_TEXT}Lua"
 [[ -n "$lua_version" ]] && lua_seg+=" ${N}${FG_ACCENT}${lua_version}"
 add_seg "$lua_seg"

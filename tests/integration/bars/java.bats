@@ -16,13 +16,13 @@ teardown() { teardown_fake_proj; }
 @test "java: renders Maven when pom.xml exists" {
   printf '<project><modelVersion>4.0.0</modelVersion></project>\n' > "$FAKE_PROJ/pom.xml"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Maven"* ]]
+  [[ "$BAR_OUTPUT" == *"Maven"* ]] || false
 }
 
 @test "java: renders Gradle when build.gradle exists" {
   printf "plugins { id 'java' }\n" > "$FAKE_PROJ/build.gradle"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Gradle"* ]]
+  [[ "$BAR_OUTPUT" == *"Gradle"* ]] || false
 }
 
 @test "java: renders Spring Boot from pom.xml" {
@@ -36,118 +36,118 @@ teardown() { teardown_fake_proj; }
 </project>
 EOF
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Spring Boot"* ]]
+  [[ "$BAR_OUTPUT" == *"Spring Boot"* ]] || false
 }
 
 @test "java: renders JUnit 5 when in pom.xml" {
   printf '<project><dependencies><dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.10.0</version></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"JUnit 5"* ]]
+  [[ "$BAR_OUTPUT" == *"JUnit 5"* ]] || false
 }
 
 @test "java: JUnit 5 suppresses JUnit 4 when both present" {
   printf '<project><dependencies><dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version></dependency><dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.10.0</version></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"JUnit 5"* ]]
-  [[ "$BAR_OUTPUT" != *"JUnit 4"* ]]
+  [[ "$BAR_OUTPUT" == *"JUnit 5"* ]] || false
+  [[ "$BAR_OUTPUT" != *"JUnit 4"* ]] || false
 }
 
 @test "java: renders TestNG when in pom.xml" {
   printf '<project><dependencies><dependency><groupId>org.testng</groupId><artifactId>testng</artifactId><version>7.8.0</version></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"TestNG"* ]]
+  [[ "$BAR_OUTPUT" == *"TestNG"* ]] || false
 }
 
 @test "java: renders Lombok when in pom.xml" {
   printf '<project><dependencies><dependency><groupId>org.projectlombok</groupId><artifactId>lombok</artifactId><version>1.18.30</version></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Lombok"* ]]
+  [[ "$BAR_OUTPUT" == *"Lombok"* ]] || false
 }
 
 @test "java: renders Checkstyle when in pom.xml" {
   printf '<project><build><plugins><plugin><artifactId>maven-checkstyle-plugin</artifactId></plugin></plugins></build></project>\n' > "$FAKE_PROJ/pom.xml"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Checkstyle"* ]]
+  [[ "$BAR_OUTPUT" == *"Checkstyle"* ]] || false
 }
 
 @test "java: renders SpotBugs when in pom.xml" {
   printf '<project><build><plugins><plugin><artifactId>spotbugs-maven-plugin</artifactId></plugin></plugins></build></project>\n' > "$FAKE_PROJ/pom.xml"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"SpotBugs"* ]]
+  [[ "$BAR_OUTPUT" == *"SpotBugs"* ]] || false
 }
 
 @test "java: renders Mockito when mockito-core in pom.xml" {
   printf '<project><dependencies><dependency><groupId>org.mockito</groupId><artifactId>mockito-core</artifactId><version>5.8.0</version></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Mockito"* ]]
+  [[ "$BAR_OUTPUT" == *"Mockito"* ]] || false
 }
 
 @test "java: renders Mockito when mockito-junit-jupiter in pom.xml" {
   printf '<project><dependencies><dependency><groupId>org.mockito</groupId><artifactId>mockito-junit-jupiter</artifactId><version>5.8.0</version></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Mockito"* ]]
+  [[ "$BAR_OUTPUT" == *"Mockito"* ]] || false
 }
 
 @test "java: renders Mockito from build.gradle" {
   printf "dependencies { testImplementation 'org.mockito:mockito-core:5.8.0' }\n" > "$FAKE_PROJ/build.gradle"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Mockito"* ]]
+  [[ "$BAR_OUTPUT" == *"Mockito"* ]] || false
 }
 
 @test "java: Mockito shown alongside JUnit 5" {
   printf '<project><dependencies><dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.10.0</version></dependency><dependency><groupId>org.mockito</groupId><artifactId>mockito-core</artifactId><version>5.8.0</version></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"JUnit 5"* ]]
-  [[ "$BAR_OUTPUT" == *"Mockito"* ]]
+  [[ "$BAR_OUTPUT" == *"JUnit 5"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Mockito"* ]] || false
 }
 
 @test "java: renders Hibernate when hibernate-core in pom.xml" {
   printf '<project><dependencies><dependency><groupId>org.hibernate</groupId><artifactId>hibernate-core</artifactId><version>6.4.0</version></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Hibernate"* ]]
+  [[ "$BAR_OUTPUT" == *"Hibernate"* ]] || false
 }
 
 @test "java: renders Hibernate when spring-boot-starter-data-jpa in pom.xml" {
   printf '<project><dependencies><dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-data-jpa</artifactId></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Hibernate"* ]]
+  [[ "$BAR_OUTPUT" == *"Hibernate"* ]] || false
 }
 
 @test "java: renders Hibernate from build.gradle" {
   printf "dependencies { implementation 'org.hibernate:hibernate-core:6.4.0.Final' }\n" > "$FAKE_PROJ/build.gradle"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Hibernate"* ]]
+  [[ "$BAR_OUTPUT" == *"Hibernate"* ]] || false
 }
 
 @test "java: renders Flyway when flyway-core in pom.xml" {
   printf '<project><dependencies><dependency><groupId>org.flywaydb</groupId><artifactId>flyway-core</artifactId><version>10.4.0</version></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Flyway"* ]]
+  [[ "$BAR_OUTPUT" == *"Flyway"* ]] || false
 }
 
 @test "java: renders Flyway from build.gradle" {
   printf "dependencies { implementation 'org.flywaydb:flyway-core:10.4.0' }\n" > "$FAKE_PROJ/build.gradle"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Flyway"* ]]
+  [[ "$BAR_OUTPUT" == *"Flyway"* ]] || false
 }
 
 @test "java: renders Liquibase when liquibase-core in pom.xml" {
   printf '<project><dependencies><dependency><groupId>org.liquibase</groupId><artifactId>liquibase-core</artifactId><version>4.25.0</version></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Liquibase"* ]]
+  [[ "$BAR_OUTPUT" == *"Liquibase"* ]] || false
 }
 
 @test "java: renders Liquibase from build.gradle" {
   printf "dependencies { implementation 'org.liquibase:liquibase-core:4.25.0' }\n" > "$FAKE_PROJ/build.gradle"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Liquibase"* ]]
+  [[ "$BAR_OUTPUT" == *"Liquibase"* ]] || false
 }
 
 @test "java: Liquibase suppressed when Flyway also present" {
   printf '<project><dependencies><dependency><groupId>org.flywaydb</groupId><artifactId>flyway-core</artifactId><version>10.4.0</version></dependency><dependency><groupId>org.liquibase</groupId><artifactId>liquibase-core</artifactId><version>4.25.0</version></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Flyway"* ]]
-  [[ "$BAR_OUTPUT" != *"Liquibase"* ]]
+  [[ "$BAR_OUTPUT" == *"Flyway"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Liquibase"* ]] || false
 }
 
 @test "java: Hibernate appears before Flyway in slot ordering" {
@@ -155,14 +155,14 @@ EOF
   bar_run java "$FAKE_PROJ"
   hib_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo 'Hibernate' | head -1 | cut -d: -f1)
   fly_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo 'Flyway' | head -1 | cut -d: -f1)
-  [[ -n "$hib_pos" ]] && [[ -n "$fly_pos" ]] && [[ "$hib_pos" -lt "$fly_pos" ]]
+  [[ -n "$hib_pos" ]] && [[ -n "$fly_pos" ]] && [[ "$hib_pos" -lt "$fly_pos" ]] || false
 }
 
 @test "java: renders Flyway when present without Liquibase" {
   printf '<project><dependencies><dependency><groupId>org.flywaydb</groupId><artifactId>flyway-core</artifactId><version>10.4.0</version></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
   bar_run java "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Flyway"* ]]
-  [[ "$BAR_OUTPUT" != *"Liquibase"* ]]
+  [[ "$BAR_OUTPUT" == *"Flyway"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Liquibase"* ]] || false
 }
 
 # ── Slot 5: AssertJ, Testcontainers, ArchUnit, JaCoCo ────────────────────────

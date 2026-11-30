@@ -165,6 +165,8 @@ fi
 
 # ── Segments (canonical slot order) ───────────────────────────────────────────
 # Slot 1: Runtime
+bl_clean_to toolchain_display "$toolchain_display"
+bl_clean_to edition "$edition"
 rust_seg="${FG_ACCENT}${IC_RUST} ${FG_TEXT}Rust"
 [[ -n "$toolchain" ]] && rust_seg+=" ${N}${FG_ACCENT}${toolchain_display}"
 [[ -n "$toolchain" && -n "$edition" ]] && rust_seg+=" ${N}${FG_ACCENT}·"

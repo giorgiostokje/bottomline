@@ -149,6 +149,8 @@ fi
 [[ -n "$lint_pkg" ]] && lint_pkg_version=$(pubspec_dep_version "$lint_pkg")
 
 # ── Segments ──────────────────────────────────────────────────────────────────
+bl_clean_to sdk_version "$sdk_version"
+bl_clean_to pkg_name "$pkg_name"
 dart_seg="${FG_ACCENT}${IC_DART} ${FG_TEXT}Dart"
 [[ -n "$sdk_version" ]] && dart_seg+=" ${N}${FG_ACCENT}>=${sdk_version}"
 [[ -n "$pkg_name" ]]    && dart_seg+=" ${FG_TEXT}${pkg_name}"

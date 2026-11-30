@@ -51,8 +51,8 @@ teardown() {
   line_a=$(printf '%s' "$BL_OUTPUT" | sed -n '2p')
   line_b=$(printf '%s' "$BL_OUTPUT" | sed -n '3p')
 
-  [[ "$line_a" == *"ff0000"* ]]
-  [[ "$line_b" != *"ff0000"* ]]
+  [[ "$line_a" == *"ff0000"* ]] || false
+  [[ "$line_b" != *"ff0000"* ]] || false
 }
 
 @test "isolation: bar B sees default text color when A overrides it" {
@@ -74,7 +74,7 @@ teardown() {
   local line_b
   line_b=$(printf '%s' "$BL_OUTPUT" | sed -n '3p')
 
-  [[ "$line_b" == *"$default_hex"* ]]
+  [[ "$line_b" == *"$default_hex"* ]] || false
 }
 
 @test "isolation: bar A accent_hex override does not leak to bar B" {
@@ -110,8 +110,8 @@ BAR_B
   line_a=$(printf '%s' "$BL_OUTPUT" | sed -n '2p')
   line_b=$(printf '%s' "$BL_OUTPUT" | sed -n '3p')
 
-  [[ "$line_a" == *"ff0000"* ]]
-  [[ "$line_b" != *"ff0000"* ]]
+  [[ "$line_a" == *"ff0000"* ]] || false
+  [[ "$line_b" != *"ff0000"* ]] || false
 }
 
 @test "isolation: bar A gradient override does not leak to bar B" {
@@ -147,8 +147,8 @@ BAR_B
   line_a=$(printf '%s' "$BL_OUTPUT" | sed -n '2p')
   line_b=$(printf '%s' "$BL_OUTPUT" | sed -n '3p')
 
-  [[ "$line_a" == *"ff0000"* ]]
-  [[ "$line_b" != *"ff0000"* ]]
+  [[ "$line_a" == *"ff0000"* ]] || false
+  [[ "$line_b" != *"ff0000"* ]] || false
 }
 
 @test "isolation: bar A refresh_minutes override does not leak to bar B" {
@@ -184,8 +184,8 @@ BAR_B
   line_a=$(printf '%s' "$BL_OUTPUT" | sed -n '2p')
   line_b=$(printf '%s' "$BL_OUTPUT" | sed -n '3p')
 
-  [[ "$line_a" == *"REFRESH_MINUTES=42"* ]]
-  [[ "$line_b" != *"REFRESH_MINUTES=42"* ]]
+  [[ "$line_a" == *"REFRESH_MINUTES=42"* ]] || false
+  [[ "$line_b" != *"REFRESH_MINUTES=42"* ]] || false
 }
 
 @test "isolation: bar A params override does not leak to bar B" {
@@ -221,6 +221,6 @@ BAR_B
   line_a=$(printf '%s' "$BL_OUTPUT" | sed -n '2p')
   line_b=$(printf '%s' "$BL_OUTPUT" | sed -n '3p')
 
-  [[ "$line_a" == *"secret_a"* ]]
-  [[ "$line_b" != *"secret_a"* ]]
+  [[ "$line_a" == *"secret_a"* ]] || false
+  [[ "$line_b" != *"secret_a"* ]] || false
 }

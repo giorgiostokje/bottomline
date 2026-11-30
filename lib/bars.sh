@@ -206,7 +206,7 @@ _bl_render_inline_bar() {
       icon_val=$(get_icon "$icon_raw")
     fi
 
-    local seg_ansi content_text content_file content_script seg_content
+    local seg_ansi content_text content_file content_script seg_content=''
     seg_ansi=$(printf '%s' "$segment" | jq -r '.ansi // false')
     content_text=$(printf '%s'   "$segment" | jq -r '.content // empty')
     content_file=$(printf '%s'   "$segment" | jq -r '.file    // empty')
@@ -228,8 +228,11 @@ _bl_render_inline_bar() {
     [[ -n "$icon_val" ]] && local_icon="${seg_fg_accent}${icon_val} "
 
     if [[ "$seg_ansi" == "true" ]]; then
+      # "ansi": true is the user's explicit opt-in to raw escapes in this content.
       seg "${local_icon}${seg_content}"
     else
+      # File and script output is not trusted to be free of terminal escapes.
+      bl_clean_to seg_content "$seg_content" 512
       seg "${local_icon}${seg_fg_text}${seg_content}"
     fi
   done

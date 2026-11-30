@@ -28,25 +28,25 @@ teardown() { teardown_fake_proj; }
 
 @test "git: renders branch name" {
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"main"* ]]
+  [[ "$BAR_OUTPUT" == *"main"* ]] || false
 }
 
 @test "git: renders clean status on clean repo" {
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"clean"* ]]
+  [[ "$BAR_OUTPUT" == *"clean"* ]] || false
 }
 
 @test "git: renders change stats when uncommitted modifications exist" {
   printf 'hello\nworld\n' > "$FAKE_PROJ/README.md"
   bar_run git "$FAKE_PROJ"
   # Dirty repo shows line-stat format: +N -N (plus separator chars)
-  [[ "$BAR_OUTPUT" != *"clean"* ]]
-  [[ "$BAR_OUTPUT" == *"+"* ]]
+  [[ "$BAR_OUTPUT" != *"clean"* ]] || false
+  [[ "$BAR_OUTPUT" == *"+"* ]] || false
 }
 
 @test "git: renders last commit author and age" {
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"TestUser"* ]]
+  [[ "$BAR_OUTPUT" == *"TestUser"* ]] || false
 }
 
 # ── Operation in progress / conflicts ─────────────────────────────────────────

@@ -120,6 +120,8 @@ fi
 bl_version_seg "$IC_SF" Salesforce "$sf_version"
 
 # 2. Target org alias, plus sandbox flag when applicable
+bl_clean_to target_org "$target_org"
+bl_clean_to namespace "$namespace"
 if [[ -n "$target_org" ]]; then
   org_seg="${FG_ACCENT}${IC_ORG} ${FG_TEXT}${target_org}"
   [[ "$org_type" == 'sandbox' ]] && org_seg+=" ${FG_WARN}(sandbox)"
