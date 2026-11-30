@@ -301,3 +301,149 @@ EOF
   [[ "$BAR_OUTPUT" != *".test"* ]]
   [[ "$BAR_OUTPUT" != *"flock"* ]]
 }
+
+# ── Laravel add-ons (slot 4) ──────────────────────────────────────────────────
+
+@test "php: renders Horizon version from composer.lock" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '%s\n' '{"packages":[{"name":"laravel/horizon","version":"v5.30.0"}],"packages-dev":[]}' \
+    > "$FAKE_PROJ/composer.lock"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Horizon v5.30.0"* ]]
+}
+
+@test "php: renders Pulse version from composer.lock" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '%s\n' '{"packages":[{"name":"laravel/pulse","version":"v1.4.0"}],"packages-dev":[]}' \
+    > "$FAKE_PROJ/composer.lock"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Pulse v1.4.0"* ]]
+}
+
+@test "php: renders Sanctum version from composer.lock" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '%s\n' '{"packages":[{"name":"laravel/sanctum","version":"v4.0.8"}],"packages-dev":[]}' \
+    > "$FAKE_PROJ/composer.lock"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Sanctum v4.0.8"* ]]
+}
+
+@test "php: renders Folio version from composer.lock" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '%s\n' '{"packages":[{"name":"laravel/folio","version":"v1.1.10"}],"packages-dev":[]}' \
+    > "$FAKE_PROJ/composer.lock"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Folio v1.1.10"* ]]
+}
+
+@test "php: renders Volt version from composer.lock" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '%s\n' '{"packages":[{"name":"livewire/volt","version":"v1.7.0"}],"packages-dev":[]}' \
+    > "$FAKE_PROJ/composer.lock"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Volt v1.7.0"* ]]
+}
+
+@test "php: Laravel add-ons sit between framework and testing in order" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '%s\n' '{"packages":[{"name":"laravel/framework","version":"v12.1.0"},{"name":"laravel/horizon","version":"v5.30.0"},{"name":"laravel/pulse","version":"v1.4.0"},{"name":"laravel/sanctum","version":"v4.0.8"},{"name":"laravel/folio","version":"v1.1.10"},{"name":"livewire/livewire","version":"v3.6.0"},{"name":"livewire/volt","version":"v1.7.0"}],"packages-dev":[{"name":"pestphp/pest","version":"v3.7.0"}]}' \
+    > "$FAKE_PROJ/composer.lock"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Laravel v12.1.0 | Horizon v5.30.0 | Pulse v1.4.0 | Sanctum v4.0.8 | Folio v1.1.10 | Livewire v3.6.0 | Volt v1.7.0 | Pest v3.7.0"* ]]
+}
+
+# ── Testing (slot 5) ──────────────────────────────────────────────────────────
+
+@test "php: renders Dusk version from composer.lock" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '%s\n' '{"packages":[],"packages-dev":[{"name":"laravel/dusk","version":"v8.3.0"}]}' \
+    > "$FAKE_PROJ/composer.lock"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Dusk v8.3.0"* ]]
+}
+
+@test "php: renders Infection version from composer.lock" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '%s\n' '{"packages":[],"packages-dev":[{"name":"infection/infection","version":"0.29.0"}]}' \
+    > "$FAKE_PROJ/composer.lock"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Infection v0.29.0"* ]]
+}
+
+@test "php: renders Codeception version from composer.lock" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '%s\n' '{"packages":[],"packages-dev":[{"name":"codeception/codeception","version":"5.2.0"}]}' \
+    > "$FAKE_PROJ/composer.lock"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Codeception v5.2.0"* ]]
+}
+
+@test "php: renders Behat version from composer.lock" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '%s\n' '{"packages":[],"packages-dev":[{"name":"behat/behat","version":"v3.19.0"}]}' \
+    > "$FAKE_PROJ/composer.lock"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Behat v3.19.0"* ]]
+}
+
+@test "php: Pest does not suppress Dusk, Infection, Codeception or Behat" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '%s\n' '{"packages":[],"packages-dev":[{"name":"pestphp/pest","version":"v3.7.0"},{"name":"laravel/dusk","version":"v8.3.0"},{"name":"infection/infection","version":"0.29.0"},{"name":"codeception/codeception","version":"5.2.0"},{"name":"behat/behat","version":"v3.19.0"}]}' \
+    > "$FAKE_PROJ/composer.lock"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Pest v3.7.0 | Dusk v8.3.0 | Infection v0.29.0 | Codeception v5.2.0 | Behat v3.19.0"* ]]
+}
+
+# ── Static analysis (slot 6) ──────────────────────────────────────────────────
+
+@test "php: renders Psalm version from composer.lock" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '%s\n' '{"packages":[],"packages-dev":[{"name":"vimeo/psalm","version":"6.8.0"}]}' \
+    > "$FAKE_PROJ/composer.lock"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Psalm v6.8.0"* ]]
+}
+
+@test "php: renders Psalm when psalm.xml present" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '<psalm/>\n' > "$FAKE_PROJ/psalm.xml"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Psalm"* ]]
+}
+
+@test "php: renders PHP_CodeSniffer version from composer.lock" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '%s\n' '{"packages":[],"packages-dev":[{"name":"squizlabs/php_codesniffer","version":"3.11.3"}]}' \
+    > "$FAKE_PROJ/composer.lock"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"PHP_CodeSniffer v3.11.3"* ]]
+}
+
+@test "php: renders PHP_CodeSniffer when phpcs.xml present" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '<ruleset/>\n' > "$FAKE_PROJ/phpcs.xml"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"PHP_CodeSniffer"* ]]
+}
+
+@test "php: renders PHP_CodeSniffer when phpcs.xml.dist present" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '<ruleset/>\n' > "$FAKE_PROJ/phpcs.xml.dist"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"PHP_CodeSniffer"* ]]
+}
+
+@test "php: renders PHP_CodeSniffer when .phpcs.xml present" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '<ruleset/>\n' > "$FAKE_PROJ/.phpcs.xml"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"PHP_CodeSniffer"* ]]
+}
+
+@test "php: static analysis order is PHPStan, Psalm, Pint, PHP_CodeSniffer, Rector" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '%s\n' '{"packages":[],"packages-dev":[{"name":"phpstan/phpstan","version":"2.1.0"},{"name":"vimeo/psalm","version":"6.8.0"},{"name":"laravel/pint","version":"v1.21.0"},{"name":"squizlabs/php_codesniffer","version":"3.11.3"},{"name":"rector/rector","version":"2.0.9"}]}' \
+    > "$FAKE_PROJ/composer.lock"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"PHPStan v2.1.0 | Psalm v6.8.0 | Pint v1.21.0 | PHP_CodeSniffer v3.11.3 | Rector v2.0.9"* ]]
+}
