@@ -146,3 +146,28 @@ teardown() { teardown_fake_proj; }
   bar_run lua "$FAKE_PROJ"
   [[ "$BAR_OUTPUT" == *"Neovim plugin | "*"Luacheck | selene | LuaLS | StyLua"* ]]
 }
+
+# ── Version 2 fixes ───────────────────────────────────────────────────────────
+
+@test "lua: shows Luacheck from rockspec dependency without .luacheckrc" {
+  printf 'package = "myapp"\nversion = "1.0-1"\ndependencies = {\n  "lua >= 5.4",\n  "luacheck >= 1.1"\n}\n' \
+    > "$FAKE_PROJ/myapp-1.0-1.rockspec"
+  bar_run lua "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Luacheck"* ]]
+}
+
+@test "lua: renders for a Neovim plugin with no Lua config file" {
+  mkdir -p "$FAKE_PROJ/lua/foo" "$FAKE_PROJ/plugin"
+  printf 'return {}\n' > "$FAKE_PROJ/lua/foo/init.lua"
+  printf 'command! Foo lua require("foo")\n' > "$FAKE_PROJ/plugin/foo.vim"
+  bar_run lua "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Lua"* ]]
+  [[ "$BAR_OUTPUT" == *"Neovim plugin"* ]]
+}
+
+@test "lua: renders when plugin/*.lua present" {
+  mkdir -p "$FAKE_PROJ/plugin"
+  printf 'vim.g.loaded_foo = 1\n' > "$FAKE_PROJ/plugin/foo.lua"
+  bar_run lua "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Lua"* ]]
+}

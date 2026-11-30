@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Bottomline bar: Lua ecosystem bar
-# Renders for projects with .luarc.json, .luarc.jsonc, .lua-version, or a *.rockspec file.
+# Renders for projects with .luarc.json, .luarc.jsonc, .lua-version, a *.rockspec
+# file, or a Lua module tree at the root (lua/*.lua, lua/*/init.lua, plugin/*.lua —
+# the layout of a Neovim plugin). Keep in sync with auto_bars.scripts in settings.json.
 
 PROJ="${BOTTOMLINE_PROJECT_DIR:-}"
 [[ -z "$PROJ" ]] && exit 0
@@ -18,6 +20,9 @@ _lua_signal=false
 [[ -f "$PROJ/.luarc.jsonc" ]] && _lua_signal=true
 [[ -f "$PROJ/.lua-version" ]] && _lua_signal=true
 for _f in "$PROJ"/*.rockspec; do [[ -f "$_f" ]] && _lua_signal=true && break; done
+for _f in "$PROJ"/lua/*.lua "$PROJ"/lua/*/init.lua "$PROJ"/plugin/*.lua; do
+  [[ -f "$_f" ]] && _lua_signal=true && break
+done
 $_lua_signal || exit 0
 
 bl_icon_set IC_LUA  $'\xee\x9c\xae' '🌙'  # U+E72E  nf-seti-lua
@@ -119,7 +124,8 @@ if command -v luacheck > /dev/null 2>&1; then
   has_luacheck=true
 elif [[ -f "$PROJ/.luacheckrc" ]]; then
   has_luacheck=true
-for _f in "$PROJ"/*.rockspec; do [[ -f "$_f" ]] && grep -q 'luacheck' "$_f" 2>/dev/null && has_luacheck=true && break; done
+else
+  for _f in "$PROJ"/*.rockspec; do [[ -f "$_f" ]] && grep -q 'luacheck' "$_f" 2>/dev/null && has_luacheck=true && break; done
 fi
 # selene: config file (selene.toml is required for a selene project)
 has_selene=false
