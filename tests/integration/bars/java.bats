@@ -164,3 +164,95 @@ EOF
   [[ "$BAR_OUTPUT" == *"Flyway"* ]]
   [[ "$BAR_OUTPUT" != *"Liquibase"* ]]
 }
+
+# ── Slot 5: AssertJ, Testcontainers, ArchUnit, JaCoCo ────────────────────────
+
+@test "java: renders AssertJ when assertj-core in pom.xml" {
+  printf '<project><dependencies><dependency><groupId>org.assertj</groupId><artifactId>assertj-core</artifactId><version>3.25.3</version></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
+  bar_run java "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"AssertJ"* ]] || return 1
+}
+
+@test "java: renders Testcontainers when org.testcontainers in build.gradle" {
+  printf "plugins { id 'java' }\ndependencies { testImplementation 'org.testcontainers:postgresql:1.19.7' }\n" > "$FAKE_PROJ/build.gradle"
+  bar_run java "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Testcontainers"* ]] || return 1
+}
+
+@test "java: renders ArchUnit when archunit in pom.xml" {
+  printf '<project><dependencies><dependency><groupId>com.tngtech.archunit</groupId><artifactId>archunit-junit5</artifactId><version>1.2.1</version></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
+  bar_run java "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"ArchUnit"* ]] || return 1
+}
+
+@test "java: renders JaCoCo when jacoco plugin in build.gradle.kts" {
+  printf 'plugins {\n    java\n    jacoco\n}\n' > "$FAKE_PROJ/build.gradle.kts"
+  bar_run java "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"JaCoCo"* ]] || return 1
+}
+
+@test "java: no AssertJ, Testcontainers, ArchUnit or JaCoCo when absent" {
+  printf '<project><dependencies><dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
+  bar_run java "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" != *"AssertJ"* ]] || return 1
+  [[ "$BAR_OUTPUT" != *"Testcontainers"* ]] || return 1
+  [[ "$BAR_OUTPUT" != *"ArchUnit"* ]] || return 1
+  [[ "$BAR_OUTPUT" != *"JaCoCo"* ]] || return 1
+}
+
+# ── Slot 6: Error Prone, Spotless ─────────────────────────────────────────────
+
+@test "java: renders Error Prone with version from pom.xml" {
+  printf '<project><dependencies><dependency><groupId>com.google.errorprone</groupId><artifactId>error_prone_core</artifactId><version>2.24.1</version></dependency></dependencies></project>\n' > "$FAKE_PROJ/pom.xml"
+  bar_run java "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Error Prone v2.24.1"* ]] || return 1
+}
+
+@test "java: renders Error Prone from net.ltgt.errorprone Gradle plugin" {
+  printf 'plugins {\n    java\n    id("net.ltgt.errorprone") version "3.1.0"\n}\n' > "$FAKE_PROJ/build.gradle.kts"
+  bar_run java "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Error Prone"* ]] || return 1
+}
+
+@test "java: renders Spotless with version from Gradle plugin" {
+  printf 'plugins {\n    java\n    id("com.diffplug.spotless") version "6.25.0"\n}\n' > "$FAKE_PROJ/build.gradle.kts"
+  bar_run java "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Spotless v6.25.0"* ]] || return 1
+}
+
+@test "java: no Error Prone or Spotless when absent" {
+  printf '<project><build><plugins><plugin><artifactId>maven-checkstyle-plugin</artifactId></plugin></plugins></build></project>\n' > "$FAKE_PROJ/pom.xml"
+  bar_run java "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" != *"Error Prone"* ]] || return 1
+  [[ "$BAR_OUTPUT" != *"Spotless"* ]] || return 1
+}
+
+@test "java: new testing and analysis segments follow slot order" {
+  cat > "$FAKE_PROJ/pom.xml" <<'EOF'
+<project>
+  <dependencies>
+    <dependency><artifactId>junit-jupiter</artifactId></dependency>
+    <dependency><artifactId>mockito-core</artifactId></dependency>
+    <dependency><artifactId>assertj-core</artifactId></dependency>
+    <dependency><groupId>org.testcontainers</groupId><artifactId>junit-jupiter</artifactId></dependency>
+    <dependency><artifactId>archunit</artifactId></dependency>
+    <dependency><artifactId>error_prone_core</artifactId></dependency>
+    <dependency><groupId>org.projectlombok</groupId><artifactId>lombok</artifactId></dependency>
+  </dependencies>
+  <build><plugins>
+    <plugin><artifactId>jacoco-maven-plugin</artifactId></plugin>
+    <plugin><artifactId>maven-pmd-plugin</artifactId></plugin>
+    <plugin><artifactId>spotless-maven-plugin</artifactId></plugin>
+  </plugins></build>
+</project>
+EOF
+  bar_run java "$FAKE_PROJ"
+  local labels=("JUnit 5" Mockito AssertJ Testcontainers ArchUnit JaCoCo PMD "Error Prone" Spotless Lombok)
+  local prev=-1 pos l
+  for l in "${labels[@]}"; do
+    pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo "$l" | head -1 | cut -d: -f1)
+    [[ -n "$pos" ]] || { echo "missing: $l"; return 1; }
+    [[ "$pos" -gt "$prev" ]] || { echo "out of order: $l"; return 1; }
+    prev=$pos
+  done
+}
