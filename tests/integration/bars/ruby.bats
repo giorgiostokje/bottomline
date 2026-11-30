@@ -373,3 +373,37 @@ teardown() { teardown_fake_proj; }
   [[ "$BAR_OUTPUT_RAW" != *$'\a'* ]] || false
   [[ "$BAR_OUTPUT" == *"Ruby v3.3.0]52;c;SGVsbG8=[2J"* ]] || false
 }
+
+# ── BOTTOMLINE_SIGNAL_DIR: config files beside a Gemfile in a subdirectory ───
+
+@test "ruby: renders RuboCop from .rubocop.yml in the SIGNAL_DIR subdirectory" {
+  mkdir -p "$FAKE_PROJ/app"
+  printf "source 'https://rubygems.org'\n" > "$FAKE_PROJ/app/Gemfile"
+  printf 'AllCops:\n  TargetRubyVersion: 3.2\n' > "$FAKE_PROJ/app/.rubocop.yml"
+  bar_run ruby "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/app"
+  [[ "$BAR_OUTPUT" == *"RuboCop"* ]] || false
+}
+
+@test "ruby: renders Standard from .standard.yml in the SIGNAL_DIR subdirectory" {
+  mkdir -p "$FAKE_PROJ/app"
+  printf "source 'https://rubygems.org'\n" > "$FAKE_PROJ/app/Gemfile"
+  printf 'ruby_version: 3.3\n' > "$FAKE_PROJ/app/.standard.yml"
+  bar_run ruby "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/app"
+  [[ "$BAR_OUTPUT" == *"Standard"* ]] || false
+}
+
+@test "ruby: renders erb_lint from .erb_lint.yml in the SIGNAL_DIR subdirectory" {
+  mkdir -p "$FAKE_PROJ/app"
+  printf "source 'https://rubygems.org'\n" > "$FAKE_PROJ/app/Gemfile"
+  printf 'linters: {}\n' > "$FAKE_PROJ/app/.erb_lint.yml"
+  bar_run ruby "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/app"
+  [[ "$BAR_OUTPUT" == *"erb_lint"* ]] || false
+}
+
+@test "ruby: still renders RuboCop from a project-root .rubocop.yml with a SIGNAL_DIR subdirectory" {
+  mkdir -p "$FAKE_PROJ/app"
+  printf "source 'https://rubygems.org'\n" > "$FAKE_PROJ/app/Gemfile"
+  printf 'AllCops:\n  TargetRubyVersion: 3.2\n' > "$FAKE_PROJ/.rubocop.yml"
+  bar_run ruby "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/app"
+  [[ "$BAR_OUTPUT" == *"RuboCop"* ]] || false
+}
