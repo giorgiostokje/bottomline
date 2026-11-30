@@ -214,3 +214,15 @@ teardown() { teardown_fake_proj; }
   bar_run go "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/svc"
   [[ "$BAR_OUTPUT" == *"golangci-lint"* ]] || false
 }
+
+# ── Config files at the project root (SIGNAL_DIR subdirectory) ───────────────
+
+@test "go: finds sqlc and buf config at the project root" {
+  mkdir -p "$FAKE_PROJ/svc"
+  printf 'module example.com/svc\n\ngo 1.22\n' > "$FAKE_PROJ/svc/go.mod"
+  printf 'version: "2"\n' > "$FAKE_PROJ/sqlc.yaml"
+  printf 'version: v2\n' > "$FAKE_PROJ/buf.yaml"
+  bar_run go "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/svc"
+  [[ "$BAR_OUTPUT" == *"sqlc"* ]] || false
+  [[ "$BAR_OUTPUT" == *"buf"* || "$BAR_OUTPUT" == *"Buf"* ]] || false
+}

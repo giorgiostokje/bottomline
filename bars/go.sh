@@ -101,7 +101,7 @@ grep -q 'entgo.io/ent' "$SIGNAL_DIR/go.mod" 2>/dev/null && has_ent=true \
 
 has_sqlc=false
 sqlc_version=''
-if [[ -f "$SIGNAL_DIR/sqlc.yaml" || -f "$SIGNAL_DIR/sqlc.yml" ]]; then
+if bl_config_file sqlc.yaml sqlc.yml; then
   has_sqlc=true
 elif grep -q 'github.com/sqlc-dev/sqlc' "$SIGNAL_DIR/go.mod" 2>/dev/null; then
   has_sqlc=true
@@ -125,7 +125,7 @@ migrate_version=$(go_direct_dep 'github\.com/golang-migrate/migrate') && has_mig
 $has_migrate && has_goose=false
 
 has_buf=false
-[[ -f "$SIGNAL_DIR/buf.yaml" || -f "$SIGNAL_DIR/buf.gen.yaml" ]] && has_buf=true
+bl_config_file buf.yaml buf.gen.yaml && has_buf=true
 
 has_golangci=false
 golangci_version=''

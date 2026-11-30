@@ -465,3 +465,19 @@ _pos() { printf '%s' "$BAR_OUTPUT" | grep -bo -- "$1" | head -1 | cut -d: -f1; }
   [ "$(_pos Kysely)" -gt "$(_pos Prisma)" ]
   [ "$(_pos Tailwind)" -gt "$(_pos Kysely)" ]
 }
+
+# ── Config files at the project root (SIGNAL_DIR subdirectory) ───────────────
+
+@test "javascript: finds ESLint, Prettier, Biome and Turborepo config at the monorepo root" {
+  mkdir -p "$FAKE_PROJ/apps/web"
+  printf '{"name":"web"}\n' > "$FAKE_PROJ/apps/web/package.json"
+  printf '{}\n' > "$FAKE_PROJ/turbo.json"
+  printf '{}\n' > "$FAKE_PROJ/biome.json"
+  printf 'export default [];\n' > "$FAKE_PROJ/eslint.config.js"
+  printf '{}\n' > "$FAKE_PROJ/.prettierrc"
+  bar_run javascript "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/apps/web"
+  [[ "$BAR_OUTPUT" == *"ESLint"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Prettier"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Biome"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Turbo"* ]] || false
+}

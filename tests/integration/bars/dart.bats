@@ -271,3 +271,13 @@ EOF
   bar_run dart "$FAKE_PROJ"
   [[ "$BAR_OUTPUT" == *"Melos v6.2.0"* ]] || false
 }
+
+# ── Config files at the project root (SIGNAL_DIR subdirectory) ───────────────
+
+@test "dart: finds melos.yaml at the workspace root" {
+  mkdir -p "$FAKE_PROJ/packages/app"
+  printf 'name: app\n' > "$FAKE_PROJ/packages/app/pubspec.yaml"
+  printf 'name: workspace\npackages:\n  - packages/**\n' > "$FAKE_PROJ/melos.yaml"
+  bar_run dart "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/packages/app"
+  [[ "$BAR_OUTPUT" == *"Melos"* ]] || false
+}
