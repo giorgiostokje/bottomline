@@ -1372,7 +1372,7 @@ flush "$_bar_gradient"</code></pre>
 <!-- ───────────────────────────────────────────────────────── SWIFT -->
 <div class="bar-card" id="bar-swift">
 <h3>Swift <code>bars/swift.sh</code></h3>
-<p>Renders for projects with a <code>Package.swift</code>. Reads <code>Package.resolved</code> for dependency versions.</p>
+<p>Renders for SPM projects (<code>Package.swift</code>) and Xcode projects (<code>*.xcodeproj</code>). SPM projects also read <code>Package.resolved</code> for dependency versions. When both signals are present, <code>Package.swift</code> takes precedence.</p>
 
 <div class="palette">
   <div class="swatch-row"><span class="swatch" style="background:#f5ddd8"></span><span>text #f5ddd8</span></div>
@@ -1384,11 +1384,13 @@ flush "$_bar_gradient"</code></pre>
 <table>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
-    <tr><td>1 Runtime</td><td>Swift tools vX.Y</td><td>First line of Package.swift: <code>// swift-tools-version: X.Y</code>.</td></tr>
+    <tr><td>1 Runtime</td><td>Swift tools vX.Y <em>(SPM)</em></td><td>First line of Package.swift: <code>// swift-tools-version: X.Y</code>.</td></tr>
+    <tr><td>1 Runtime</td><td>Swift vX.Y <em>(Xcode)</em></td><td><code>swift --version</code> compiler output.</td></tr>
     <tr><td>3 Framework</td><td>Vapor vX</td><td><code>Package.resolved</code> pin identity <code>vapor</code>, or grep <code>Package.swift</code>.</td></tr>
     <tr><td>3 Framework</td><td>Hummingbird</td><td><code>Package.resolved</code> pin identity <code>hummingbird</code>.</td></tr>
     <tr><td>4 Add-ons</td><td>TCA (The Composable Architecture) / Firebase</td><td>TCA: <code>composable.architecture</code> in Package.swift. Firebase: <code>firebase</code> in Package.swift.</td></tr>
-    <tr><td>5 Testing</td><td>Quick / Swift Testing / XCTest</td><td>Package.resolved for Quick and Swift Testing. XCTest: <code>.testTarget</code> in Package.swift. Layering: Quick suppresses XCTest; Swift Testing also suppresses XCTest.</td></tr>
+    <tr><td>5 Testing</td><td>Quick / Swift Testing / XCTest <em>(SPM)</em></td><td>Package.resolved for Quick and Swift Testing. XCTest: <code>.testTarget</code> in Package.swift. Layering: Quick suppresses XCTest; Swift Testing also suppresses XCTest.</td></tr>
+    <tr><td>5 Testing</td><td>XCTest <em>(Xcode)</em></td><td><code>unit-test</code> or <code>ui-testing</code> product type in <code>project.pbxproj</code>.</td></tr>
     <tr><td>6 Tooling</td><td>SwiftLint</td><td><code>.swiftlint.{yml,yaml}</code> or <code>swiftlint</code> binary.</td></tr>
     <tr><td>6 Tooling</td><td>SwiftFormat</td><td><code>.swiftformat</code> or <code>swiftformat</code> binary.</td></tr>
     <tr><td>6 Tooling</td><td>Alamofire</td><td>Package.resolved pin.</td></tr>

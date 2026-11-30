@@ -457,7 +457,7 @@ Build tool (Maven or Gradle) with Java version, framework (Spring Boot, Quarkus,
 
 #### `swift` — Swift ecosystem
 
-**Signal:** `Package.swift` — Swift tools version, Vapor version from `Package.resolved`. Built-in palette: red-orange tones.
+**Signal:** `Package.swift` or `*.xcodeproj` — Swift tools version and packages from `Package.resolved` for SPM projects; compiler version and XCTest targets for Xcode projects. Built-in palette: red-orange tones.
 
 #### `elixir` — Elixir ecosystem
 

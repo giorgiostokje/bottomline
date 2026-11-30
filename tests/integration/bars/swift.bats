@@ -147,6 +147,74 @@ teardown() { teardown_fake_proj; }
   [ -z "$stripped" ]
 }
 
+# ── Xcode project (*.xcodeproj, no Package.swift) ────────────────────────────
+
+@test "swift: renders Swift for Xcode project with no Package.swift" {
+  mkdir -p "$FAKE_PROJ/MyApp.xcodeproj"
+  printf 'PBXProject\n' > "$FAKE_PROJ/MyApp.xcodeproj/project.pbxproj"
+  bar_run swift "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Swift"* ]]
+}
+
+@test "swift: exits silently for xcodeproj dir missing project.pbxproj" {
+  mkdir -p "$FAKE_PROJ/MyApp.xcodeproj"
+  bar_run swift "$FAKE_PROJ"
+  local stripped; stripped=$(printf '%s' "$BAR_OUTPUT" | tr -d ' \n|')
+  [ -z "$stripped" ]
+}
+
+@test "swift: renders XCTest for Xcode project with unit-test target" {
+  mkdir -p "$FAKE_PROJ/MyApp.xcodeproj"
+  printf 'productType = "com.apple.product-type.bundle.unit-test";\n' \
+    > "$FAKE_PROJ/MyApp.xcodeproj/project.pbxproj"
+  bar_run swift "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"XCTest"* ]]
+}
+
+@test "swift: no XCTest for Xcode project without test targets" {
+  mkdir -p "$FAKE_PROJ/MyApp.xcodeproj"
+  printf 'productType = "com.apple.product-type.application";\n' \
+    > "$FAKE_PROJ/MyApp.xcodeproj/project.pbxproj"
+  bar_run swift "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" != *"XCTest"* ]]
+}
+
+@test "swift: renders SwiftLint for Xcode project with .swiftlint.yml" {
+  mkdir -p "$FAKE_PROJ/MyApp.xcodeproj"
+  printf 'PBXProject\n' > "$FAKE_PROJ/MyApp.xcodeproj/project.pbxproj"
+  printf 'disabled_rules: []\n' > "$FAKE_PROJ/.swiftlint.yml"
+  bar_run swift "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"SwiftLint"* ]]
+}
+
+@test "swift: renders Xcode project from BOTTOMLINE_SIGNAL_DIR subdir" {
+  mkdir -p "$FAKE_PROJ/ios/App.xcodeproj"
+  printf 'productType = "com.apple.product-type.bundle.unit-test";\n' \
+    > "$FAKE_PROJ/ios/App.xcodeproj/project.pbxproj"
+  bar_run swift "$FAKE_PROJ" 0 "" "" "$FAKE_PROJ/ios"
+  [[ "$BAR_OUTPUT" == *"Swift"* ]]
+  [[ "$BAR_OUTPUT" == *"XCTest"* ]]
+}
+
+@test "swift: Xcode project shows compiler version with v prefix" {
+  mkdir -p "$FAKE_PROJ/App.xcodeproj"
+  printf 'PBXProject\n' > "$FAKE_PROJ/App.xcodeproj/project.pbxproj"
+  local _bin; _bin=$(mktemp -d)
+  printf '#!/bin/sh\necho "swift-driver version: 1.120 Apple Swift version 6.2.1 (swiftlang-6.2.1)"\n' > "$_bin/swift"
+  chmod +x "$_bin/swift"
+  PATH="$_bin:$PATH" bar_run swift "$FAKE_PROJ"
+  rm -rf "$_bin"
+  [[ "$BAR_OUTPUT" == *"Swift v6.2.1"* ]]
+}
+
+@test "swift: SPM path preferred over Xcode path when Package.swift present" {
+  mkdir -p "$FAKE_PROJ/MyApp.xcodeproj"
+  printf 'PBXProject\n' > "$FAKE_PROJ/MyApp.xcodeproj/project.pbxproj"
+  printf '// swift-tools-version: 5.9\n' > "$FAKE_PROJ/Package.swift"
+  bar_run swift "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"tools v5.9"* ]]
+}
+
 @test "swift: cache keys differ for two sibling packages in different subdirs" {
   mkdir -p "$FAKE_PROJ/CoreA" "$FAKE_PROJ/CoreB" "$FAKE_PROJ/.bl_cache"
   printf '// swift-tools-version: 5.9\n' > "$FAKE_PROJ/CoreA/Package.swift"
