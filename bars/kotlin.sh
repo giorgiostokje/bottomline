@@ -45,16 +45,79 @@ bl_icon_set IC_ANDROID $'\xef\x85\xbb' '🤖'  # U+F17B  nf-fa-android
 bl_icon_set IC_COMPOSE $'\xef\x87\xbc' '🎨'  # U+F1FC  nf-fa-paint_brush
 bl_icon_set IC_KMP     $'\xef\x83\xa8' '🔀'  # U+F0E8  nf-fa-sitemap (multiplatform)
 
+# ── Sources ───────────────────────────────────────────────────────────────────
+# Detection reads every build file (root + modules) and the version catalog;
+# a version comes from the build files first, then from the catalog.
+[[ -f "$SIGNAL_DIR/build.gradle" ]] && _all_build_files+=("$SIGNAL_DIR/build.gradle")
+_scan_files=("${_all_build_files[@]}")
+[[ -f "$_catalog" ]] && _scan_files+=("$_catalog")
+
+# _kt_has <ERE>: true when any build file or the catalog matches.
+_kt_has() { grep -qE "$1" "${_scan_files[@]}" 2>/dev/null; }
+
+# _kt_build_version <ERE>: first x.y.z on the first build-file line that matches.
+_kt_build_version() {
+  grep -h -m1 -E "$1" "${_all_build_files[@]}" 2>/dev/null \
+    | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1
+}
+
+# _kt_catalog_version <awk-ERE>: version of the first catalog entry that matches,
+# from version = "x", version.ref = "key" (looked up in [versions]), or "g:a:x".
+# Write dots as [.] in the pattern: awk -v would eat backslashes.
+_kt_catalog_version() {
+  [[ -f "$_catalog" ]] || return 0
+  awk -v pat="$1" '
+    /^[[:space:]]*\[/ { sec=$0; gsub(/[[:space:]]/,"",sec); next }
+    sec=="[versions]" && /=/ {
+      k=$0; sub(/=.*/,"",k); gsub(/[[:space:]"]/,"",k)
+      v=$0; sub(/^[^=]*=[[:space:]]*/,"",v)
+      if (v ~ /^"/) { sub(/^"/,"",v); sub(/".*/,"",v); vers[k]=v }
+      next
+    }
+    sec!="[versions]" && found=="" && $0 ~ pat { found=$0 }
+    END {
+      if (found=="") exit
+      if (match(found, /version\.ref[[:space:]]*=[[:space:]]*"[^"]*"/)) {
+        r=substr(found, RSTART, RLENGTH); sub(/^[^"]*"/,"",r); sub(/"$/,"",r)
+        if (r in vers) print vers[r]
+        exit
+      }
+      if (match(found, /version[[:space:]]*=[[:space:]]*"[^"]*"/)) {
+        r=substr(found, RSTART, RLENGTH); sub(/^[^"]*"/,"",r); sub(/"$/,"",r); print r; exit
+      }
+      if (match(found, /:[0-9]+\.[0-9]+(\.[0-9]+)?"/)) {
+        r=substr(found, RSTART+1, RLENGTH-2); print r
+      }
+    }
+  ' "$_catalog" 2>/dev/null
+}
+
+# _kt_version <build ERE> <catalog awk-ERE>
+_kt_version() {
+  local v; v=$(_kt_build_version "$1")
+  [[ -z "$v" ]] && v=$(_kt_catalog_version "$2")
+  printf '%s' "$v"
+}
+
 # ── Slot 1: Kotlin version ────────────────────────────────────────────────────
-kotlin_version=$(grep -m1 -oE 'kotlin\([^)]*\)\s+version\s+"[0-9][0-9.]*"' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
-  | grep -oE '"[0-9][0-9.]*"' | tr -d '"')
+kotlin_version=$(grep -h -m1 -oE 'kotlin\([^)]*\)\s+version\s+"[0-9][0-9.]*"' "${_all_build_files[@]}" 2>/dev/null \
+  | grep -oE '"[0-9][0-9.]*"' | head -1 | tr -d '"')
 if [[ -z "$kotlin_version" ]]; then
-  kotlin_version=$(grep -m1 -oE 'id\("org\.jetbrains\.kotlin\.[^"]*"\)\s+version\s+"[0-9][0-9.]*"' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
+  kotlin_version=$(grep -h -m1 -oE 'id\("org\.jetbrains\.kotlin\.[^"]*"\)\s+version\s+"[0-9][0-9.]*"' "${_all_build_files[@]}" 2>/dev/null \
     | grep -oE '"[0-9][0-9.]*"' | head -1 | tr -d '"')
 fi
 if [[ -z "$kotlin_version" ]]; then
-  kotlin_version=$(grep -m1 -E 'kotlin_version\s*=\s*"[0-9]|ext\["kotlinVersion"\]\s*=' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
+  kotlin_version=$(grep -h -m1 -E 'kotlin_version\s*=\s*"[0-9]|ext\["kotlinVersion"\]\s*=' "${_all_build_files[@]}" 2>/dev/null \
     | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1)
+fi
+if [[ -z "$kotlin_version" && -f "$_catalog" ]]; then
+  # Catalog: the Kotlin plugin entry, else a [versions] key named kotlin.
+  kotlin_version=$(_kt_catalog_version 'id[[:space:]]*=[[:space:]]*"org[.]jetbrains[.]kotlin[.](jvm|android|multiplatform)"')
+  [[ -z "$kotlin_version" ]] && kotlin_version=$(awk '
+    /^[[:space:]]*\[/ { sec=$0; gsub(/[[:space:]]/,"",sec); next }
+    sec=="[versions]" && /^[[:space:]]*kotlin[[:space:]]*=[[:space:]]*"/ {
+      v=$0; sub(/^[^"]*"/,"",v); sub(/".*/,"",v); print v; exit
+    }' "$_catalog" 2>/dev/null)
 fi
 
 # ── Slot 2: Gradle wrapper version ───────────────────────────────────────────
@@ -65,13 +128,11 @@ gradle_version=$(grep 'distributionUrl' "$SIGNAL_DIR/gradle/wrapper/gradle-wrapp
 has_ktor=false has_spring=false
 ktor_version='' spring_version=''
 
-grep -q 'io\.ktor' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null && has_ktor=true \
-  && ktor_version=$(grep -m1 'io\.ktor' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
-       | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+_kt_has 'io\.ktor' && has_ktor=true \
+  && ktor_version=$(_kt_version 'io\.ktor' 'io[.]ktor')
 
-grep -q 'org\.springframework\.boot' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null && has_spring=true \
-  && spring_version=$(grep -m1 'spring.boot.*version\|springBootVersion\|org\.springframework\.boot' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
-       | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+_kt_has 'org\.springframework\.boot' && has_spring=true \
+  && spring_version=$(_kt_version 'spring.boot.*version|springBootVersion|org\.springframework\.boot' 'org[.]springframework[.]boot')
 
 # Ktor takes priority if both present
 $has_ktor && has_spring=false
@@ -91,30 +152,21 @@ fi
 
 # ── Slot 4: Add-ons ───────────────────────────────────────────────────────────
 has_koin=false has_arrow=false
-
-{ grep -q 'io\.insert-koin:koin' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
-  || grep -q 'io\.insert-koin:koin' "$SIGNAL_DIR/build.gradle" 2>/dev/null; } \
-  && has_koin=true
-
-{ grep -q 'io\.arrow-kt:arrow-core' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
-  || grep -q 'io\.arrow-kt:arrow-core' "$SIGNAL_DIR/build.gradle" 2>/dev/null; } \
-  && has_arrow=true
+_kt_has 'io\.insert-koin:koin|"io\.insert-koin"' && has_koin=true
+_kt_has 'io\.arrow-kt:arrow-core|"io\.arrow-kt", name = "arrow-core"' && has_arrow=true
 
 # ── Slot 5: Testing ───────────────────────────────────────────────────────────
 has_kotest=false has_junit5=false has_mockk=false
 kotest_version='' junit5_version='' mockk_version=''
 
-grep -q 'io\.kotest' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null && has_kotest=true \
-  && kotest_version=$(grep -m1 'io\.kotest' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
-       | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+_kt_has 'io\.kotest' && has_kotest=true \
+  && kotest_version=$(_kt_version 'io\.kotest' 'io[.]kotest')
 
-grep -qE 'junit-jupiter|junit5|org\.junit\.jupiter' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null && has_junit5=true \
-  && junit5_version=$(grep -m1 -E 'junit-jupiter|org\.junit\.jupiter' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
-       | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+_kt_has 'junit-jupiter|junit5|org\.junit\.jupiter' && has_junit5=true \
+  && junit5_version=$(_kt_version 'junit-jupiter|org\.junit\.jupiter' 'junit-jupiter|org[.]junit[.]jupiter')
 
-grep -q 'io\.mockk' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null && has_mockk=true \
-  && mockk_version=$(grep -m1 'io\.mockk' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
-       | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+_kt_has 'io\.mockk' && has_mockk=true \
+  && mockk_version=$(_kt_version 'io\.mockk' 'io[.]mockk')
 
 # Layering: Kotest suppresses JUnit5
 $has_kotest && has_junit5=false
@@ -123,28 +175,18 @@ $has_kotest && has_junit5=false
 has_detekt=false has_ktlint=false
 detekt_version='' ktlint_version=''
 
-if grep -qE 'io\.gitlab\.arturbosch\.detekt|detekt' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
+if _kt_has 'io\.gitlab\.arturbosch\.detekt|detekt' \
      || [[ -f "$PROJ/.detekt.yml" || -f "$PROJ/detekt.yml" ]]; then
   has_detekt=true
-  detekt_version=$(grep -m1 -E 'io\.gitlab\.arturbosch\.detekt|detekt' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
-    | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+  detekt_version=$(_kt_version 'io\.gitlab\.arturbosch\.detekt|detekt' 'io[.]gitlab[.]arturbosch[.]detekt|detekt')
 fi
 
-grep -qE 'ktlint|jlleitschuh\.gradle\.ktlint' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null && has_ktlint=true \
-  && ktlint_version=$(grep -m1 -E 'ktlint|jlleitschuh\.gradle\.ktlint' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
-       | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
+_kt_has 'ktlint|jlleitschuh\.gradle\.ktlint' && has_ktlint=true \
+  && ktlint_version=$(_kt_version 'ktlint|jlleitschuh\.gradle\.ktlint' 'jlleitschuh[.]gradle[.]ktlint|ktlint')
 
 has_exposed=false has_serial=false
-
-{ grep -q 'org\.jetbrains\.exposed:exposed' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
-  || grep -q 'org\.jetbrains\.exposed:exposed' "$SIGNAL_DIR/build.gradle" 2>/dev/null; } \
-  && has_exposed=true
-
-{ grep -q 'kotlinx-serialization' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
-  || grep -q 'plugin\.serialization' "$SIGNAL_DIR/build.gradle.kts" 2>/dev/null \
-  || grep -q 'kotlinx-serialization' "$SIGNAL_DIR/build.gradle" 2>/dev/null \
-  || grep -q 'plugin\.serialization' "$SIGNAL_DIR/build.gradle" 2>/dev/null; } \
-  && has_serial=true
+_kt_has 'org\.jetbrains\.exposed:exposed|"org\.jetbrains\.exposed"' && has_exposed=true
+_kt_has 'kotlinx-serialization|plugin\.serialization' && has_serial=true
 
 # ── Slot 1: Runtime ───────────────────────────────────────────────────────────
 bl_version_seg "$IC_KOTLIN" Kotlin "$kotlin_version"
