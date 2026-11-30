@@ -511,7 +511,7 @@ flush "$_bar_gradient"</code></pre>
     <tr>
       <td><strong>1</strong></td>
       <td>Runtime</td>
-      <td>Language name + version. May include package manager inline (Python) or workspace flag (Go/Rust).</td>
+      <td>Language name + version. May include package manager inline (Python) or workspace flag (Go/Rust). TypeScript renders here in the JavaScript bar.</td>
       <td>Always present (bar guard ensures signal file exists).</td>
     </tr>
     <tr>
@@ -541,7 +541,7 @@ flush "$_bar_gradient"</code></pre>
     <tr>
       <td><strong>6</strong></td>
       <td>Tooling</td>
-      <td>TypeScript, ESLint, Prettier, Biome, RuboCop, mypy, ruff, Clippy, golangci-lint, PMD, Checkstyle, SpotBugs, Lombok, SwiftLint, SwiftFormat, PHPStan, PHP CS Fixer, Credo, Dialyxir, StyleCop, EF Core.</td>
+      <td>ESLint, Prettier, Biome, RuboCop, mypy, ruff, Clippy, golangci-lint, PMD, Checkstyle, SpotBugs, Lombok, SwiftLint, SwiftFormat, PHPStan, PHP CS Fixer, Credo, Dialyxir, StyleCop, EF Core.</td>
       <td><strong>Required</strong> when static-analysis or linter detected. Sub-order within slot 6: static analysis → service packages → ORM/database → styling → other.</td>
     </tr>
   </tbody>
@@ -1027,10 +1027,10 @@ flush "$_bar_gradient"</code></pre>
     <tr><td>1 Runtime</td><td>Node vX.Y</td><td><code>.nvmrc</code> → <code>.node-version</code> → <code>engines.node</code> in package.json. Shown only when a version is found.</td></tr>
     <tr><td>1 Runtime</td><td>Bun [version]</td><td><code>bun.lock</code>, <code>bun.lockb</code>, or <code>packageManager: "bun@x"</code>. Version from <code>.bun-version</code>, then <code>packageManager</code>.</td></tr>
     <tr><td>1 Runtime</td><td>Deno</td><td><code>deno.json</code>, <code>deno.jsonc</code>, or <code>deno.lock</code>.</td></tr>
+    <tr><td>1 Runtime</td><td>TypeScript [version]</td><td><code>typescript</code> dep key. Rendered after Node, Bun and Deno, before the package manager.</td></tr>
     <tr><td>2 Pkg mgr</td><td>pnpm / yarn / bun / npm</td><td>Lockfile presence: <code>pnpm-lock.yaml</code> / <code>yarn.lock</code> / <code>bun.lock{b}</code> / <code>package-lock.json</code>; else <code>packageManager: "bun@x"</code>.</td></tr>
     <tr><td>2 Monorepo</td><td>Turborepo / Nx</td><td><code>turbo</code> / <code>nx</code> dep key, or <code>turbo.json</code> / <code>nx.json</code>. Shown after the package manager.</td></tr>
     <tr><td>3 Framework</td><td>Next.js / React / Remix / React Router / TanStack Start / Expo / React Native / Nuxt / Vue / SvelteKit / Svelte / Angular / Astro / Electron / SolidJS / Preact / Qwik / Fastify / NestJS / Express / Hono / Elysia / Koa / Vite</td><td>Package.json dep key (<code>@react-router/dev</code> for React Router v7, <code>@tanstack/react-start</code> or <code>@tanstack/start</code>, <code>@builder.io/qwik</code>). Bare React suppressed by Next.js, Remix, React Router and TanStack Start. Expo suppresses React Native; Nuxt suppresses Vue; SvelteKit suppresses Svelte. NestJS suppresses Express. Vite suppressed when implied by Nuxt, SvelteKit, Astro, React Router, TanStack Start, or Qwik. Versions read from <code>node_modules/{pkg}/package.json</code>.</td></tr>
-    <tr><td>6 Language</td><td>TypeScript</td><td><code>typescript</code> dep key. Rendered after the frameworks, before the add-ons.</td></tr>
     <tr><td>4 Add-ons</td><td>shadcn/ui / TanStack Query / tRPC / Inertia</td><td><code>components.json</code> for shadcn/ui. Dep key for others (<code>@tanstack/react-query</code>, <code>@trpc/server</code> or <code>@trpc/client</code>, <code>@inertiajs/react</code> or <code>@inertiajs/vue3</code>).</td></tr>
     <tr><td>5 Testing</td><td>Jest / Vitest / Testing Library / Storybook / Playwright / Cypress</td><td>Package.json dep keys. Testing Library: any <code>@testing-library/*</code> dep.</td></tr>
     <tr><td>6 Tooling</td><td>Oxlint / ESLint / Prettier / Biome</td><td>Dep key or config file (<code>.eslintrc*</code>, <code>eslint.config.{js,mjs}</code>, <code>.prettierrc*</code>, <code>prettier.config.js</code>, <code>biome.json</code>).</td></tr>
@@ -1056,6 +1056,14 @@ flush "$_bar_gradient"</code></pre>
       </div>
       <div class="seg">
         <span class="seg-inner">
+          <span style="color:#f7df1e">&#xE628;</span>
+          <span style="color:#f5f0c8">&nbsp;TypeScript&nbsp;</span>
+          <span style="color:#f7df1e">v5.4</span>
+        </span>
+        <span class="seg-sep">&#xE0B4;</span>
+      </div>
+      <div class="seg">
+        <span class="seg-inner">
           <span style="color:#f7df1e">&#xF4AE;</span>
           <span style="color:#f5f0c8">&nbsp;pnpm</span>
         </span>
@@ -1073,14 +1081,6 @@ flush "$_bar_gradient"</code></pre>
           <span style="color:#f7df1e">&#xE7CA;</span>
           <span style="color:#f5f0c8">&nbsp;Next.js&nbsp;</span>
           <span style="color:#f7df1e">v14.2</span>
-        </span>
-        <span class="seg-sep">&#xE0B4;</span>
-      </div>
-      <div class="seg">
-        <span class="seg-inner">
-          <span style="color:#f7df1e">&#xE628;</span>
-          <span style="color:#f5f0c8">&nbsp;TypeScript&nbsp;</span>
-          <span style="color:#f7df1e">v5.4</span>
         </span>
         <span class="seg-sep">&#xE0B4;</span>
       </div>
@@ -2273,7 +2273,7 @@ flush "$_bar_gradient"</code></pre>
     <tr><td>5 Namespace</td><td>ns:&lt;ns&gt;</td><td><code>namespace</code> from <code>sfdx-project.json</code>. Hidden when not set.</td></tr>
     <tr><td>5 Testing</td><td>Jest (LWC)</td><td><code>@salesforce/sfdx-lwc-jest</code> dep in package.json.</td></tr>
     <tr><td>6 Tooling</td><td>Code Analyzer</td><td><code>code-analyzer.yml</code> / <code>code-analyzer.yaml</code>, or <code>@salesforce/plugin-code-analyzer</code>, <code>@salesforce/sfdx-scanner</code> or <code>sfdx-scanner</code> dep in package.json.</td></tr>
-    <tr><td>6 Tooling</td><td>PMD</td><td><code>.pmdrc</code>, <code>pmd</code> binary, or <code>code-analyzer.yml</code>.</td></tr>
+    <tr><td>6 Tooling</td><td>PMD</td><td><code>.pmdrc</code> or <code>pmd</code> binary. Suppressed when Code Analyzer is detected (Code Analyzer wraps PMD).</td></tr>
     <tr><td>6 Tooling</td><td>ESLint (LWC)</td><td><code>@salesforce/eslint-config-lwc</code> dep in package.json.</td></tr>
     <tr><td>6 Tooling</td><td>Prettier Apex</td><td><code>prettier-plugin-apex</code> dep in package.json.</td></tr>
   </tbody>
@@ -2328,13 +2328,6 @@ flush "$_bar_gradient"</code></pre>
         <span class="seg-inner">
           <span style="color:#1B96FF">&#xF00C;</span>
           <span style="color:#c7e0f4">&nbsp;Code Analyzer</span>
-        </span>
-        <span class="seg-sep">&#xE0B4;</span>
-      </div>
-      <div class="seg">
-        <span class="seg-inner">
-          <span style="color:#1B96FF">&#xF00C;</span>
-          <span style="color:#c7e0f4">&nbsp;PMD</span>
         </span>
         <span class="seg-sep">&#xE0B4;</span>
       </div>

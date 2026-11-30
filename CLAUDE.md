@@ -144,6 +144,7 @@ Every language/ecosystem bar in `bars/` follows this canonical 6-slot order. Slo
 | Python     | isort        | ruff      | ruff detected → suppress isort (ruff handles import sorting) |
 | Ruby       | RuboCop      | Standard  | Standard detected → show Standard only      |
 | Python     | flake8, pylint | ruff    | ruff detected → suppress flake8 and pylint  |
+| Salesforce | PMD          | Code Analyzer | Code Analyzer detected → show Code Analyzer only (it wraps PMD) |
 | Python     | pyright      | basedpyright | basedpyright detected → suppress pyright |
 
 **Single-purpose tool preference** — when two tools serve the same job and cannot meaningfully coexist, prefer one:

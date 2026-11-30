@@ -423,7 +423,7 @@ PHP runtime version, then packages from `composer.lock`: frameworks (Laravel, Lu
 
 **Signal:** `package.json`, `deno.json`, `deno.jsonc`, `deno.lock`
 
-Runtimes (Node, Bun, Deno), package manager, monorepo tools (Turborepo, Nx), then installed versions from `node_modules` for: Next.js, React, Remix, React Router, TanStack Start, Expo, React Native, Nuxt, Vue, SvelteKit, Svelte, Angular, Astro, Electron, SolidJS, Preact, Qwik, Fastify, NestJS, Express, Hono, Elysia, Koa, Vite (suppressed when implied by a meta-framework), TypeScript, add-ons (shadcn/ui, TanStack Query, tRPC, Inertia), testing (Jest, Vitest, Testing Library, Storybook, Playwright, Cypress), linters and formatters (Oxlint, ESLint, Prettier, Biome), ORMs (Prisma, Drizzle, TypeORM, Mongoose, Kysely) and styling (Tailwind CSS, MUI, DaisyUI, UnoCSS). Built-in palette: yellow tones.
+Runtimes (Node, Bun, Deno) and TypeScript, package manager, monorepo tools (Turborepo, Nx), then installed versions from `node_modules` for: Next.js, React, Remix, React Router, TanStack Start, Expo, React Native, Nuxt, Vue, SvelteKit, Svelte, Angular, Astro, Electron, SolidJS, Preact, Qwik, Fastify, NestJS, Express, Hono, Elysia, Koa, Vite (suppressed when implied by a meta-framework), add-ons (shadcn/ui, TanStack Query, tRPC, Inertia), testing (Jest, Vitest, Testing Library, Storybook, Playwright, Cypress), linters and formatters (Oxlint, ESLint, Prettier, Biome), ORMs (Prisma, Drizzle, TypeORM, Mongoose, Kysely) and styling (Tailwind CSS, MUI, DaisyUI, UnoCSS). Built-in palette: yellow tones.
 
 #### `go` — Go ecosystem
 
@@ -467,7 +467,7 @@ Build tool (Maven or Gradle) with Java version, framework (Spring Boot, Quarkus,
 
 **Signal:** `sfdx-project.json`
 
-SF CLI version, default target org with sandbox indicator, source API version, namespace, LWC Jest, and tooling (Code Analyzer, PMD, ESLint for LWC, Prettier Apex). Org resolved from project `.sf/config.json` → project `.sfdx/sfdx-config.json` → global `~/.sf/config.json`. Built-in palette: Salesforce Lightning cloud blue.
+SF CLI version, default target org with sandbox indicator, source API version, namespace, LWC Jest, and tooling (Code Analyzer, which suppresses PMD; ESLint for LWC, Prettier Apex). Org resolved from project `.sf/config.json` → project `.sfdx/sfdx-config.json` → global `~/.sf/config.json`. Built-in palette: Salesforce Lightning cloud blue.
 
 #### `c-cpp` — C / C++ ecosystem
 
