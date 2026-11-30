@@ -221,3 +221,76 @@ EOF
 
   [[ "$BAR_OUTPUT" == *"safe@org.example"* ]]
 }
+
+# ── LWC Jest (slot 5), Code Analyzer and Prettier Apex (slot 6) ───────────────
+
+_sf_package_json() {
+  jq -n --args '{devDependencies: ($ARGS.positional | map({(.): "*"}) | add)}' "$@" \
+    > "$FAKE_PROJ/package.json"
+}
+
+@test "salesforce: LWC Jest detected from package.json" {
+  _minimal_sfdx_json
+  _sf_package_json @salesforce/sfdx-lwc-jest
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Jest (LWC)"* ]] || false
+}
+
+@test "salesforce: no LWC Jest without the dependency" {
+  _minimal_sfdx_json
+  _sf_package_json @salesforce/eslint-config-lwc
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" != *"Jest"* ]] || false
+}
+
+@test "salesforce: Prettier Apex detected from package.json" {
+  _minimal_sfdx_json
+  _sf_package_json prettier-plugin-apex
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Prettier Apex"* ]] || false
+}
+
+@test "salesforce: Code Analyzer detected from code-analyzer.yml" {
+  _minimal_sfdx_json
+  touch "$FAKE_PROJ/code-analyzer.yml"
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Code Analyzer"* ]] || false
+}
+
+@test "salesforce: Code Analyzer detected from code-analyzer.yaml" {
+  _minimal_sfdx_json
+  touch "$FAKE_PROJ/code-analyzer.yaml"
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Code Analyzer"* ]] || false
+}
+
+@test "salesforce: Code Analyzer detected from @salesforce/plugin-code-analyzer" {
+  _minimal_sfdx_json
+  _sf_package_json @salesforce/plugin-code-analyzer
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Code Analyzer"* ]] || false
+}
+
+@test "salesforce: Code Analyzer detected from @salesforce/sfdx-scanner" {
+  _minimal_sfdx_json
+  _sf_package_json @salesforce/sfdx-scanner
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Code Analyzer"* ]] || false
+}
+
+@test "salesforce: no Code Analyzer or Prettier Apex when absent" {
+  _minimal_sfdx_json
+  _sf_package_json @salesforce/sfdx-lwc-jest
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" != *"Code Analyzer"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Prettier"* ]] || false
+}
+
+@test "salesforce: testing renders before tooling, analyzers before formatters" {
+  _minimal_sfdx_json
+  touch "$FAKE_PROJ/.pmdrc"
+  _sf_package_json @salesforce/sfdx-lwc-jest @salesforce/eslint-config-lwc \
+    prettier-plugin-apex @salesforce/plugin-code-analyzer
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"API"*"Jest (LWC)"*"Code Analyzer"*"PMD"*"ESLint (LWC)"*"Prettier Apex"* ]] || false
+}
