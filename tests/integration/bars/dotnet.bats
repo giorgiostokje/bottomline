@@ -335,3 +335,25 @@ EOF
   [[ ${#xunit} -lt ${#moq} ]] || false
   [[ ${#moq} -lt ${#sc} ]] || false
 }
+
+# ── Cache fingerprint covers the project files ───────────────────────────────
+
+@test "dotnet: cache invalidates when the .csproj changes within TTL" {
+  printf '%s\n' '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>' > "$FAKE_PROJ/App.csproj"
+  touch -t 202001010000 "$FAKE_PROJ/App.csproj"
+  bar_run dotnet "$FAKE_PROJ" 60
+  [[ "$BAR_OUTPUT" == *"net8.0"* ]] || false
+  printf '%s\n' '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup></Project>' > "$FAKE_PROJ/App.csproj"
+  bar_run dotnet "$FAKE_PROJ" 60
+  [[ "$BAR_OUTPUT" == *"net9.0"* ]] || false
+}
+
+@test "dotnet: cache invalidates when the .fsproj changes within TTL" {
+  printf '%s\n' '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>' > "$FAKE_PROJ/App.fsproj"
+  touch -t 202001010000 "$FAKE_PROJ/App.fsproj"
+  bar_run dotnet "$FAKE_PROJ" 60
+  [[ "$BAR_OUTPUT" == *"net8.0"* ]] || false
+  printf '%s\n' '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net9.0</TargetFramework></PropertyGroup></Project>' > "$FAKE_PROJ/App.fsproj"
+  bar_run dotnet "$FAKE_PROJ" 60
+  [[ "$BAR_OUTPUT" == *"net9.0"* ]] || false
+}

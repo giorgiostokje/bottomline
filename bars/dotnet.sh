@@ -9,13 +9,16 @@ SIGNAL_DIR="${BOTTOMLINE_SIGNAL_DIR:-$PROJ}"
 # shellcheck source=lib/helpers.sh
 source "$BOTTOMLINE_LIB/helpers.sh"
 
-bl_bar_init dotnet "#e8d9f5" "#512BD4" '["#1a0640","#2d0e6e"]' "$SIGNAL_DIR/global.json" "$SIGNAL_DIR/Directory.Build.props" "$SIGNAL_DIR/Directory.Build.targets"
-
 shopt -s nullglob
 _csproj=("$SIGNAL_DIR"/*.csproj)
 _fsproj=("$SIGNAL_DIR"/*.fsproj)
 _sln=("$SIGNAL_DIR"/*.sln)
 shopt -u nullglob
+
+# Cache fingerprint: the fixed signal files plus the (at most two) project files
+# this bar reads — the first .csproj and the first .fsproj.
+bl_bar_init dotnet "#e8d9f5" "#512BD4" '["#1a0640","#2d0e6e"]' "$SIGNAL_DIR/global.json" "$SIGNAL_DIR/Directory.Build.props" "$SIGNAL_DIR/Directory.Build.targets" \
+  "${_csproj[0]:-}" "${_fsproj[0]:-}"
 [[ ${#_csproj[@]} -eq 0 && ${#_fsproj[@]} -eq 0 && ${#_sln[@]} -eq 0 \
   && ! -f "$SIGNAL_DIR/global.json" \
   && ! -f "$SIGNAL_DIR/Directory.Build.props" \
