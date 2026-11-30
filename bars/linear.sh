@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bottomline bar: Linear project management
-# Segments (default order): label, cycle, in_progress, review, assigned
+# Segments (default order): label, branch_issue, cycle, in_progress, review, assigned
 # Opt-in segments: team, priority, overdue, due_soon, cycle_days, blocked, mentions
 #
 # Cache deviation: this bar does NOT use bl_bar_init because (1) refresh
@@ -36,18 +36,19 @@ case "$BOTTOMLINE_ICON_TYPE" in
     IC_DAYS=$'\xef\x89\x92'       # U+F252  nf-fa-hourglass_half
     IC_BLOCKED=$'\xef\x81\x9e'    # U+F05E  nf-fa-ban
     IC_MENTIONS=$'\xef\x87\xba'   # U+F1FA  nf-fa-at
+    IC_ISSUE=$'\xef\x84\xa6'      # U+F126  nf-fa-code_fork
     ;;
   emoji)
     IC_LINEAR='◈'
     IC_CYCLE='🔄'; IC_PROGRESS='⏳'; IC_REVIEW='👁'
     IC_ASSIGNED='📋'; IC_PRIORITY='❗'; IC_OVERDUE='📅'; IC_DUE='📅'
-    IC_DAYS='⌛'; IC_BLOCKED='🚫'; IC_MENTIONS='@'
+    IC_DAYS='⌛'; IC_BLOCKED='🚫'; IC_MENTIONS='@'; IC_ISSUE='⑂'
     ;;
   *)
     IC_LINEAR=''
     IC_CYCLE=''; IC_PROGRESS=''; IC_REVIEW=''
     IC_ASSIGNED=''; IC_PRIORITY='!'; IC_OVERDUE=''; IC_DUE=''
-    IC_DAYS=''; IC_BLOCKED=''; IC_MENTIONS='@'
+    IC_DAYS=''; IC_BLOCKED=''; IC_MENTIONS='@'; IC_ISSUE=''
     ;;
 esac
 
@@ -59,9 +60,34 @@ _team=$(printf '%s' "$_params" | jq -r '.team // empty')
 
 [[ -z "$_api_key" || -z "$_team" ]] && exit 0
 
+# ── Segment list ──────────────────────────────────────────────────────────────
+_default_segs='["label","branch_issue","cycle","in_progress","review","assigned"]'
+_seg_list="${BOTTOMLINE_BAR_SEGMENTS:-$_default_segs}"
+
+# ── Branch issue ──────────────────────────────────────────────────────────────
+# An issue identifier of the configured team in the current git branch name
+# (feat/ENG-123-foo, eng-123-foo; case-insensitive). Its number is fetched in
+# the same GraphQL request below; nothing is fetched when there is no match.
+_branch_issue_num=''
+if [[ -n "${BOTTOMLINE_PROJECT_DIR:-}" && "$_team" =~ ^[A-Za-z0-9]+$ ]] \
+   && printf '%s' "$_seg_list" | jq -e 'index("branch_issue") != null' > /dev/null 2>&1 \
+   && command -v git > /dev/null 2>&1; then
+  _branch=$(git -C "$BOTTOMLINE_PROJECT_DIR" symbolic-ref --short -q HEAD 2>/dev/null)
+  _branch_lc=$(printf '%s' "$_branch" | tr '[:upper:]' '[:lower:]')
+  _team_lc=$(printf '%s' "$_team" | tr '[:upper:]' '[:lower:]')
+  _issue_re="(^|[^a-z0-9])${_team_lc}-([0-9]+)([^0-9]|$)"
+  if [[ "$_branch_lc" =~ $_issue_re ]]; then
+    _branch_issue_num=$(( 10#${BASH_REMATCH[2]} ))
+  fi
+  unset _branch _branch_lc _team_lc _issue_re
+fi
+
 # ── Caching setup ─────────────────────────────────────────────────────────────
+# The branch issue number joins the cache key, so a branch switch refetches.
 _bl_ttl="${BOTTOMLINE_BAR_REFRESH_MINUTES:-0}"
-_cache_file=$(bl_cache_path "linear" "$(( _bl_ttl > 0 ? _bl_ttl : 1 ))" "${_team}:${_api_key}")
+_cache_key="${_team}:${_api_key}"
+[[ -n "$_branch_issue_num" ]] && _cache_key+=":${_branch_issue_num}"
+_cache_file=$(bl_cache_path "linear" "$(( _bl_ttl > 0 ? _bl_ttl : 1 ))" "$_cache_key")
 _cache_dir=$(dirname "$_cache_file")
 
 # Stale-cache glob: same name+projhash+fingerprint, any bucket
@@ -76,7 +102,22 @@ fi
 
 # ── API call ──────────────────────────────────────────────────────────────────
 # shellcheck disable=SC2016
-_gql='query BottomlineLinear($team: String!) {
+_gql_vars='$team: String!'
+_gql_branch=''
+if [[ -n "$_branch_issue_num" ]]; then
+  # shellcheck disable=SC2016
+  _gql_vars+=', $num: Float!'
+  # shellcheck disable=SC2016
+  _gql_branch='
+  branchIssue: issues(
+    filter: { team: { key: { eq: $team } }, number: { eq: $num } }
+    first: 1
+  ) {
+    nodes { identifier state { name type } }
+  }'
+fi
+# shellcheck disable=SC2016
+_gql='query BottomlineLinear('"$_gql_vars"') {'"$_gql_branch"'
   teams(filter: { key: { eq: $team } }) {
     nodes {
       name
@@ -104,8 +145,8 @@ _gql='query BottomlineLinear($team: String!) {
   notificationsUnreadCount
 }'
 
-_body=$(jq -n --arg q "$_gql" --arg t "$_team" \
-  '{"query":$q,"variables":{"team":$t}}')
+_body=$(jq -n --arg q "$_gql" --arg t "$_team" --arg n "$_branch_issue_num" \
+  '{"query":$q,"variables":({"team":$t} + (if $n != "" then {"num":($n|tonumber)} else {} end))}')
 
 _response=$(curl -s -X POST "https://api.linear.app/graphql" \
   -H "Authorization: $_api_key" \
@@ -148,6 +189,11 @@ _cycle_total=$(printf '%s' "$_response" | jq -r '(.data.teams.nodes[0].activeCyc
 _issues=$(printf '%s' "$_response" | jq -c '.data.viewer.assignedIssues.nodes // []')
 _notif_count=$(printf '%s' "$_response" | jq '.data.notificationsUnreadCount // 0')
 _today=$(date +%Y-%m-%d)   # used by overdue/due_soon opt-in segments
+_bi_id='' _bi_state=''
+if [[ -n "$_branch_issue_num" ]]; then
+  _bi_id=$(printf '%s' "$_response" | jq -r '.data.branchIssue.nodes[0].identifier // empty')
+  _bi_state=$(printf '%s' "$_response" | jq -r '.data.branchIssue.nodes[0].state.name // empty')
+fi
 
 _count_in_progress=$(printf '%s' "$_issues" | jq \
   --arg cid "$_cycle_id" '[.[] | select(
@@ -205,15 +251,15 @@ if [[ -n "$_cycle_id" ]]; then
   fi
 fi
 
-# ── Segment list ──────────────────────────────────────────────────────────────
-_default_segs='["label","cycle","in_progress","review","assigned"]'
-_seg_list="${BOTTOMLINE_BAR_SEGMENTS:-$_default_segs}"
-
 # ── Render ────────────────────────────────────────────────────────────────────
 while IFS= read -r _seg_name; do
   case "$_seg_name" in
     label)
       bl_data_seg "$IC_LINEAR" Linear "$_team" "" "1"
+      ;;
+    branch_issue)
+      [[ -n "$_bi_id" ]] && \
+        bl_data_seg "$IC_ISSUE" "$_bi_id" "$_bi_state" "" "1"
       ;;
     team)
       [[ -n "$_team_name" ]] && \
