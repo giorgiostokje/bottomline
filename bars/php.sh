@@ -36,6 +36,11 @@ bl_icon_set IC_PRO      $'\xef\x82\x91' '🏅'  # U+F091  nf-fa-trophy
 bl_icon_set IC_DB       $'\xef\x87\x80' '🗄'   # U+F1C0  nf-fa-database
 bl_icon_set IC_LINT     $'\xef\x80\x8c' '✓'    # U+F00C  nf-fa-check
 bl_icon_set IC_WARN     $'\xef\x81\xb1' '⚠'   # U+F071  nf-fa-warning
+bl_icon_set IC_HORIZON  $'\xef\x87\x9a' '📨'  # U+F1DA  nf-fa-history  (queue dashboard)
+bl_icon_set IC_PULSE    $'\xef\x88\x9e' '💓'  # U+F21E  nf-fa-heartbeat
+bl_icon_set IC_SANCTUM  $'\xef\x82\x84' '🔑'  # U+F084  nf-fa-key
+bl_icon_set IC_FOLIO    $'\xef\x85\x9b' '📄'  # U+F15B  nf-fa-file
+bl_icon_set IC_VOLT     $'\xef\x87\xa6' '🔌'  # U+F1E6  nf-fa-plug
 
 # PHP version from the active binary (fast — no framework bootstrap).
 php_version=''
@@ -65,6 +70,17 @@ pint_version=''
 csfixer_version=''
 doctrine_version=''
 rector_version=''
+horizon_version=''
+pulse_version=''
+sanctum_version=''
+folio_version=''
+volt_version=''
+dusk_version=''
+infection_version=''
+codeception_version=''
+behat_version=''
+psalm_version=''
+phpcs_version=''
 
 if [[ -f "$lock" ]]; then
   while IFS=$'\t' read -r name version; do
@@ -91,6 +107,17 @@ if [[ -f "$lock" ]]; then
       friendsofphp/php-cs-fixer) csfixer_version="${version#v}"  ;;
       doctrine/orm)              doctrine_version="${version#v}" ;;
       rector/rector)             rector_version="${version#v}"  ;;
+      laravel/horizon)           horizon_version="${version#v}" ;;
+      laravel/pulse)             pulse_version="${version#v}"   ;;
+      laravel/sanctum)           sanctum_version="${version#v}" ;;
+      laravel/folio)             folio_version="${version#v}"   ;;
+      livewire/volt)             volt_version="${version#v}"    ;;
+      laravel/dusk)              dusk_version="${version#v}"    ;;
+      infection/infection)       infection_version="${version#v}" ;;
+      codeception/codeception)   codeception_version="${version#v}" ;;
+      behat/behat)               behat_version="${version#v}"   ;;
+      vimeo/psalm)               psalm_version="${version#v}"   ;;
+      squizlabs/php_codesniffer) phpcs_version="${version#v}"   ;;
     esac
   done < <(jq -r '(.packages + (.["packages-dev"] // [])) | .[] | [.name, .version] | @tsv' "$lock" 2>/dev/null)
 fi
@@ -111,6 +138,13 @@ fi
 [[ -z "$phpstan_version" ]] && { [[ -f "$PROJ/phpstan.neon" || -f "$PROJ/phpstan.dist.neon" ]] && phpstan_version='present'; }
 # PHP-CS-Fixer config fallback
 [[ -z "$csfixer_version" ]] && { [[ -f "$PROJ/.php-cs-fixer.php" || -f "$PROJ/.php-cs-fixer.dist.php" ]] && csfixer_version='present'; }
+# Psalm config fallback
+[[ -z "$psalm_version" ]] && { [[ -f "$PROJ/psalm.xml" || -f "$PROJ/psalm.xml.dist" ]] && psalm_version='present'; }
+# PHP_CodeSniffer config fallback (the file names phpcs looks for by default)
+[[ -z "$phpcs_version" ]] && { [[ -f "$PROJ/phpcs.xml" || -f "$PROJ/phpcs.xml.dist" || -f "$PROJ/.phpcs.xml" || -f "$PROJ/.phpcs.xml.dist" ]] && phpcs_version='present'; }
+
+# bl_seg with "present" (config file only) rendered as no version.
+_seg_ver() { local v="$3"; [[ "$v" == 'present' ]] && v=''; bl_seg "$1" "$2" "$v"; }
 
 # Flock: `flock sites` lists every linked and parked site and every git worktree
 # of one, with its URL and path. Take the URL of the row whose PATH is this
@@ -164,6 +198,10 @@ fi
 
 [[ -n "$reverb_version" ]] \
   && bl_version_seg "$IC_REVERB" Reverb "$reverb_version"
+[[ -n "$horizon_version" ]] && bl_seg "$IC_HORIZON" Horizon "$horizon_version"
+[[ -n "$pulse_version" ]]   && bl_seg "$IC_PULSE" Pulse "$pulse_version"
+[[ -n "$sanctum_version" ]] && bl_seg "$IC_SANCTUM" Sanctum "$sanctum_version"
+[[ -n "$folio_version" ]]   && bl_seg "$IC_FOLIO" Folio "$folio_version"
 
 # ── Livewire + Flux ───────────────────────────────────────────────────────────
 [[ -n "$livewire_version" ]] \
@@ -174,6 +212,7 @@ if [[ -n "$livewire_version" && -n "$flux_version" ]]; then
   [[ "$flux_pro" == "true" ]] && local_pro=" ${FG_ACCENT}${IC_PRO}"
   add_seg "${FG_ACCENT}${IC_FLUX} ${FG_TEXT}Flux ${N}${FG_ACCENT}v${flux_version}${local_pro}"
 fi
+[[ -n "$volt_version" ]] && bl_seg "$IC_VOLT" Volt "$volt_version"
 
 # ── Inertia ───────────────────────────────────────────────────────────────────
 [[ -n "$inertia_version" ]] \
@@ -189,6 +228,12 @@ if [[ -n "$pest_version" ]]; then
 elif [[ -n "$phpunit_version" ]]; then
   bl_version_seg "$IC_TEST" PHPUnit "$phpunit_version"
 fi
+# Dusk (browser), Infection (mutation), Codeception and Behat (acceptance/BDD)
+# serve other jobs than Pest/PHPUnit: show each one present, no suppression.
+[[ -n "$dusk_version" ]]        && bl_seg "$IC_TEST" Dusk "$dusk_version"
+[[ -n "$infection_version" ]]   && bl_seg "$IC_TEST" Infection "$infection_version"
+[[ -n "$codeception_version" ]] && bl_seg "$IC_TEST" Codeception "$codeception_version"
+[[ -n "$behat_version" ]]       && bl_seg "$IC_TEST" Behat "$behat_version"
 
 # ── Static analysis (slot 6) ──────────────────────────────────────────────
 # Larastan wraps PHPStan for Laravel — show Larastan only when present.
@@ -201,6 +246,7 @@ elif [[ -n "$phpstan_version" ]]; then
     bl_version_seg "$IC_PHPSTAN" PHPStan "$phpstan_version"
   fi
 fi
+[[ -n "$psalm_version" ]] && _seg_ver "$IC_PHPSTAN" Psalm "$psalm_version"
 # Pint wraps PHP-CS-Fixer for Laravel — show Pint only when present.
 if [[ -n "$pint_version" ]]; then
   bl_version_seg "$IC_CSFIXER" Pint "$pint_version"
@@ -211,6 +257,8 @@ elif [[ -n "$csfixer_version" ]]; then
     bl_version_seg "$IC_CSFIXER" "PHP CS Fixer" "$csfixer_version"
   fi
 fi
+
+[[ -n "$phpcs_version" ]] && _seg_ver "$IC_CSFIXER" PHP_CodeSniffer "$phpcs_version"
 
 # ── ORM (slot 6 — after static analysis) ───────────────────────────────────
 if [[ -n "$doctrine_version" && -z "$laravel_version" ]]; then

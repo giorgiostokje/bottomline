@@ -151,3 +151,215 @@ teardown() { teardown_fake_proj; }
   devise_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo 'Devise' | head -1 | cut -d: -f1)
   [[ -n "$rake_pos" && -n "$devise_pos" && "$rake_pos" -gt "$devise_pos" ]]
 }
+
+# ── Bundler (slot 2) ──────────────────────────────────────────────────────────
+
+@test "ruby: renders Bundler version from BUNDLED WITH" {
+  printf "source 'https://rubygems.org'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    rake (13.1.0)\n\nBUNDLED WITH\n   2.5.6\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Bundler v2.5.6"* ]]
+}
+
+
+@test "ruby: Bundler appears between Ruby and Rails" {
+  printf '3.3.0\n' > "$FAKE_PROJ/.ruby-version"
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    rails (7.1.3)\n\nBUNDLED WITH\n   2.5.6\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Ruby v3.3.0 | Bundler v2.5.6 | Rails v7.1.3"* ]]
+}
+
+@test "ruby: gem version ignores dependency lines of other gems" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    importmap-rails (2.0.1)\n      rails (>= 6.0)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+}
+
+# ── Add-ons (slot 4) ──────────────────────────────────────────────────────────
+
+@test "ruby: renders Hotwire when turbo-rails in Gemfile.lock" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    turbo-rails (2.0.5)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Hotwire"* ]]
+}
+
+@test "ruby: renders one Hotwire segment for turbo-rails and stimulus-rails" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    stimulus-rails (1.3.3)\n    turbo-rails (2.0.5)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  count=$(printf '%s' "$BAR_OUTPUT" | grep -o 'Hotwire' | wc -l | tr -d ' ')
+  [ "$count" -eq 1 ]
+}
+
+@test "ruby: renders Hotwire when only stimulus-rails in Gemfile.lock" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    stimulus-rails (1.3.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Hotwire"* ]]
+}
+
+
+@test "ruby: renders ViewComponent version from Gemfile.lock" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    view_component (3.12.1)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"ViewComponent v3.12.1"* ]]
+}
+
+@test "ruby: renders GraphQL version when graphql gem in Gemfile.lock" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    graphql (2.3.1)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"GraphQL v2.3.1"* ]]
+}
+
+@test "ruby: renders Pundit version from Gemfile.lock" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    pundit (2.3.2)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Pundit v2.3.2"* ]]
+}
+
+@test "ruby: add-ons sit between framework and testing in order" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    graphql (2.3.1)\n    pundit (2.3.2)\n    rails (7.1.3)\n    rspec (3.13.0)\n    turbo-rails (2.0.5)\n    view_component (3.12.1)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3 | Hotwire | ViewComponent v3.12.1 | GraphQL v2.3.1 | Pundit v2.3.2 | RSpec"* ]]
+}
+
+# ── Static analysis (slot 6) ──────────────────────────────────────────────────
+
+@test "ruby: renders Standard version from Gemfile.lock" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    standard (1.37.0)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Standard v1.37.0"* ]]
+}
+
+@test "ruby: renders Standard when .standard.yml present" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'ruby_version: 3.3\n' > "$FAKE_PROJ/.standard.yml"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Standard"* ]]
+}
+
+@test "ruby: Standard suppresses RuboCop" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    rubocop (1.64.1)\n    standard (1.37.0)\n      rubocop (~> 1.64.0)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Standard"* ]]
+  [[ "$BAR_OUTPUT" != *"RuboCop"* ]]
+}
+
+@test "ruby: renders erb_lint version from Gemfile.lock" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    erb_lint (0.5.0)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"erb_lint v0.5.0"* ]]
+}
+
+@test "ruby: renders erb_lint when .erb-lint.yml present" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'linters: {}\n' > "$FAKE_PROJ/.erb-lint.yml"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"erb_lint"* ]]
+}
+
+@test "ruby: static analysis order is Sorbet, RuboCop, erb_lint, Brakeman" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    brakeman (6.1.2)\n    erb_lint (0.5.0)\n    rubocop (1.64.1)\n    sorbet-runtime (0.5.11123)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Sorbet v0.5.11123 | RuboCop v1.64.1 | erb_lint v0.5.0 | Brakeman v6.1.2"* ]]
+}
+
+# ── Service packages (slot 6) ─────────────────────────────────────────────────
+
+@test "ruby: renders Solid Queue version from Gemfile.lock" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    solid_queue (1.1.0)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Solid Queue v1.1.0"* ]]
+}
+
+@test "ruby: renders GoodJob version from Gemfile.lock" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    good_job (4.1.0)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"GoodJob v4.1.0"* ]]
+}
+
+@test "ruby: job backends follow static analysis and precede Devise" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    brakeman (6.1.2)\n    devise (4.9.0)\n    good_job (4.1.0)\n    sidekiq (7.2.0)\n    solid_queue (1.1.0)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Brakeman v6.1.2 | Sidekiq v7.2.0 | Solid Queue v1.1.0 | GoodJob v4.1.0 | Devise v4.9.0"* ]]
+}
+
+# ── Spec lines only: a gem that is only another gem's dependency is not shown ─
+
+@test "ruby: no RSpec when it is only a dependency of another gem" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    rspec-rails (6.1.0)\n      rspec-core (~> 3.13)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+  [[ "$BAR_OUTPUT" != *"RSpec"* ]]
+}
+
+@test "ruby: no Minitest when it is only a dependency of another gem" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    activesupport (7.1.3)\n      minitest (>= 5.1)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+  [[ "$BAR_OUTPUT" != *"Minitest"* ]]
+}
+
+@test "ruby: no factory_bot when it is only a dependency of another gem" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    factory_bot_instrumentation (1.0.0)\n      factory_bot (~> 6.4)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+  [[ "$BAR_OUTPUT" != *"factory_bot"* ]]
+}
+
+@test "ruby: no Sorbet when it is only a dependency of another gem" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    tapioca (0.13.0)\n      sorbet-runtime (>= 0.5)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+  [[ "$BAR_OUTPUT" != *"Sorbet"* ]]
+}
+
+@test "ruby: no Sidekiq when it is only a dependency of another gem" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    sidekiq-cron (1.12.0)\n      sidekiq (>= 6)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+  [[ "$BAR_OUTPUT" != *"Sidekiq"* ]]
+}
+
+@test "ruby: no Devise when it is only a dependency of another gem" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    devise-jwt (0.11.0)\n      devise (~> 4.0)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+  [[ "$BAR_OUTPUT" != *"Devise"* ]]
+}
+
+@test "ruby: no Brakeman when it is only a dependency of another gem" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    rails_best_practices (1.23.0)\n      brakeman (>= 6)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+  [[ "$BAR_OUTPUT" != *"Brakeman"* ]]
+}
+
+@test "ruby: no RuboCop when it is only a dependency of another gem" {
+  printf "source 'https://rubygems.org'\ngem 'rails'\n" > "$FAKE_PROJ/Gemfile"
+  printf 'GEM\n  specs:\n    rubocop-rails (2.24.0)\n      rubocop (>= 1.33.0)\n    rails (7.1.3)\n' > "$FAKE_PROJ/Gemfile.lock"
+  bar_run ruby "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Rails v7.1.3"* ]]
+  [[ "$BAR_OUTPUT" != *"RuboCop"* ]]
+}

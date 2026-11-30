@@ -51,7 +51,7 @@
       },
       { "script": "ruby", "signals": ["Gemfile"] },
       { "script": "javascript", "signals": ["package.json", "deno.json", "deno.jsonc", "deno.lock"] },
-      { "script": "lua", "signals": [".luarc.json", ".luarc.jsonc", ".lua-version", "*.rockspec"] },
+      { "script": "lua", "signals": [".luarc.json", ".luarc.jsonc", ".lua-version", "*.rockspec", "lua/*.lua", "lua/*/init.lua", "plugin/*.lua"] },
       { "script": "dart", "signals": ["pubspec.yaml"] },
       { "script": "php", "signals": ["composer.json"] },
       {

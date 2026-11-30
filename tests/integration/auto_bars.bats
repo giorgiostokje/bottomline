@@ -147,3 +147,28 @@ teardown() { teardown_fake_home; }
   [[ "$BL_OUTPUT" == *"5.9"* ]]
   [[ "$BL_OUTPUT" != *"5.7"* ]]
 }
+
+# ── Lua module-tree signals (Neovim plugin layout) ────────────────────────────
+
+@test "auto_bars: Neovim plugin layout (lua/ + plugin/) triggers the lua bar" {
+  local proj_dir; proj_dir=$(mktemp -d)
+  mkdir -p "$proj_dir/lua/foo" "$proj_dir/plugin"
+  printf 'return {}\n' > "$proj_dir/lua/foo/init.lua"
+  printf 'command! Foo lua require("foo")\n' > "$proj_dir/plugin/foo.vim"
+  local user_cfg='{"auto_bars":{"enabled":true},"segments":{"enabled":[]}}'
+  local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
+  bl_run "$json" "$user_cfg"
+  rm -rf "$proj_dir"
+  [[ "$BL_OUTPUT" == *"Neovim plugin"* ]]
+}
+
+@test "auto_bars: Vimscript-only plugin/ and empty lua/ do not trigger the lua bar" {
+  local proj_dir; proj_dir=$(mktemp -d)
+  mkdir -p "$proj_dir/lua" "$proj_dir/plugin"
+  printf 'command! Foo echo 1\n' > "$proj_dir/plugin/foo.vim"
+  local user_cfg='{"auto_bars":{"enabled":true},"segments":{"enabled":[]}}'
+  local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
+  bl_run "$json" "$user_cfg"
+  rm -rf "$proj_dir"
+  [[ "$BL_OUTPUT" != *"Lua"* ]]
+}
