@@ -363,3 +363,49 @@ teardown() { teardown_fake_proj; }
   [[ "$BAR_OUTPUT" == *"Nimble"* ]] || return 1
   [[ "$BAR_OUTPUT" == *"SnapshotTesting"* ]] || return 1
 }
+
+# ── Xcode project: Quick and Swift Testing layering ──────────────────────────
+
+@test "swift: Xcode project renders Quick and suppresses XCTest" {
+  mkdir -p "$FAKE_PROJ/MyApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm"
+  printf 'productType = "com.apple.product-type.bundle.unit-test";\n' > "$FAKE_PROJ/MyApp.xcodeproj/project.pbxproj"
+  printf '%s\n' '{"pins":[{"identity":"quick"},{"identity":"nimble"}],"version":2}' \
+    > "$FAKE_PROJ/MyApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+  bar_run swift "$FAKE_PROJ"
+  local quick_pos nimble_pos
+  quick_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo 'Quick' | head -1 | cut -d: -f1)
+  nimble_pos=$(printf '%s' "$BAR_OUTPUT" | grep -bo 'Nimble' | head -1 | cut -d: -f1)
+  [[ -n "$quick_pos" && -n "$nimble_pos" ]] || return 1
+  [[ "$quick_pos" -lt "$nimble_pos" ]] || return 1
+  [[ "$BAR_OUTPUT" != *"XCTest"* ]] || return 1
+}
+
+@test "swift: Xcode project renders Quick from Podfile.lock and suppresses XCTest" {
+  mkdir -p "$FAKE_PROJ/MyApp.xcodeproj"
+  printf 'productType = "com.apple.product-type.bundle.unit-test";\n' > "$FAKE_PROJ/MyApp.xcodeproj/project.pbxproj"
+  printf 'PODS:\n  - Quick (7.4.0)\n\nCOCOAPODS: 1.15.2\n' > "$FAKE_PROJ/Podfile.lock"
+  bar_run swift "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Quick"* ]] || return 1
+  [[ "$BAR_OUTPUT" != *"XCTest"* ]] || return 1
+}
+
+@test "swift: Xcode project renders Swift Testing from a workspace Package.resolved and suppresses XCTest" {
+  mkdir -p "$FAKE_PROJ/MyApp.xcodeproj" "$FAKE_PROJ/MyApp.xcworkspace/xcshareddata/swiftpm"
+  printf 'productType = "com.apple.product-type.bundle.unit-test";\n' > "$FAKE_PROJ/MyApp.xcodeproj/project.pbxproj"
+  printf '%s\n' '{"pins":[{"identity":"swift-testing"}],"version":2}' \
+    > "$FAKE_PROJ/MyApp.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+  bar_run swift "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Swift Testing"* ]] || return 1
+  [[ "$BAR_OUTPUT" != *"XCTest"* ]] || return 1
+}
+
+@test "swift: Xcode project keeps XCTest when neither Quick nor Swift Testing is present" {
+  mkdir -p "$FAKE_PROJ/MyApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm"
+  printf 'productType = "com.apple.product-type.bundle.unit-test";\n' > "$FAKE_PROJ/MyApp.xcodeproj/project.pbxproj"
+  printf '%s\n' '{"pins":[{"identity":"alamofire"}],"version":2}' \
+    > "$FAKE_PROJ/MyApp.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+  bar_run swift "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"XCTest"* ]] || return 1
+  [[ "$BAR_OUTPUT" != *"Quick"* ]] || return 1
+  [[ "$BAR_OUTPUT" != *"Swift Testing"* ]] || return 1
+}

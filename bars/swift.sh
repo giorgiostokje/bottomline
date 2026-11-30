@@ -178,10 +178,28 @@ else
   $has_cocoapods && bl_seg "$IC_PKG" CocoaPods "$cocoapods_version"
   $has_carthage  && bl_seg "$IC_PKG" Carthage
 
-  # Slot 5: Testing — XCTest when a unit-test or UI-test target is declared
-  $has_nimble && bl_seg "$IC_TEST" Nimble
-  grep -qE 'unit-test|ui-testing' "$xcodeproj_pbxproj" 2>/dev/null && bl_seg "$IC_TEST" XCTest
-  $has_snapshot && bl_seg "$IC_TEST" SnapshotTesting
+  # Slot 5: Testing — Quick / Swift Testing from the project's Package.resolved
+  # (or Quick from Podfile.lock); XCTest when a unit-test or UI-test target is
+  # declared, unless Quick or Swift Testing is present (same layering as SPM).
+  has_quick=false has_swift_testing=false
+  for _r in "${_resolved_files[@]}"; do
+    [[ -f "$_r" ]] || continue
+    grep -qi '"quick"' "$_r" 2>/dev/null && has_quick=true
+    grep -qi '"swift-testing"' "$_r" 2>/dev/null && has_swift_testing=true
+  done
+  unset _r
+  grep -qE '^  - "?Quick[ /(]' "$podlock" 2>/dev/null && has_quick=true
+
+  has_xctest=false
+  grep -qE 'unit-test|ui-testing' "$xcodeproj_pbxproj" 2>/dev/null && has_xctest=true
+  $has_quick && has_xctest=false
+  $has_swift_testing && has_xctest=false
+
+  $has_quick         && bl_seg "$IC_TEST" Quick
+  $has_nimble        && bl_seg "$IC_TEST" Nimble
+  $has_swift_testing && bl_seg "$IC_TEST" "Swift Testing"
+  $has_xctest        && bl_seg "$IC_TEST" XCTest
+  $has_snapshot      && bl_seg "$IC_TEST" SnapshotTesting
 fi
 
 # ── Slot 6: Tooling (both SPM and Xcode paths) ───────────────────────────────
