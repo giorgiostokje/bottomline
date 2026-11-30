@@ -705,3 +705,13 @@ EOF
   [[ "$BAR_OUTPUT" == *"Kotest v5.9.1"* ]] || return 1
   [[ "$BAR_OUTPUT" == *"Detekt v1.23.6"* ]] || return 1
 }
+
+# ── BOTTOMLINE_SIGNAL_DIR: config file beside a manifest in a subdirectory ───
+
+@test "kotlin: renders Detekt from a config file in the SIGNAL_DIR subdirectory" {
+  mkdir -p "$FAKE_PROJ/app"
+  printf 'plugins {\n    kotlin("jvm") version "1.9.22"\n}\n' > "$FAKE_PROJ/app/build.gradle.kts"
+  touch "$FAKE_PROJ/app/detekt.yml"
+  bar_run kotlin "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/app"
+  [[ "$BAR_OUTPUT" == *"Detekt"* ]] || false
+}

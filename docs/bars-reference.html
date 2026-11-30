@@ -1909,8 +1909,8 @@ flush "$_bar_gradient"</code></pre>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
     <tr><td>1 Runtime</td><td>Dart &gt;=X.Y.Z &lt;pkg-name&gt;</td><td>SDK constraint from <code>environment.sdk</code>; package name from <code>name:</code> in pubspec.yaml.</td></tr>
+    <tr><td>2 Monorepo</td><td>Melos [version]</td><td><code>melos.yaml</code>, a <code>melos</code> dep, or a <code>melos:</code> key in pubspec.yaml.</td></tr>
     <tr><td>3 Framework</td><td>Flutter [version or channel]</td><td><code>sdk: flutter</code> in pubspec.yaml, or an FVM pin. Version (or channel, such as <code>stable</code>) from <code>.fvmrc</code> <code>flutter</code>, else legacy <code>.fvm/fvm_config.json</code> <code>flutterSdkVersion</code>.</td></tr>
-    <tr><td>2 Monorepo</td><td>Melos [version]</td><td><code>melos.yaml</code>, a <code>melos</code> dep, or a <code>melos:</code> key in pubspec.yaml. Rendered after Flutter.</td></tr>
     <tr><td>4 Add-ons</td><td>Riverpod / BLoC / Provider</td><td>Dep keys in pubspec.yaml (first match: riverpod → bloc → provider).</td></tr>
     <tr><td>4 Add-ons</td><td>Dio / go_router / get_it</td><td>Dep keys <code>dio</code>, <code>go_router</code>, <code>get_it</code> in pubspec.yaml. Versions from pubspec.lock, else the pubspec.yaml constraint.</td></tr>
     <tr><td>5 Testing</td><td>flutter_test / test</td><td>Presence as dep in pubspec.yaml. <code>flutter_test</code> suppresses <code>test</code>.</td></tr>

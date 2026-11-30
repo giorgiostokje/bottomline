@@ -409,3 +409,13 @@ teardown() { teardown_fake_proj; }
   [[ "$BAR_OUTPUT" != *"Quick"* ]] || return 1
   [[ "$BAR_OUTPUT" != *"Swift Testing"* ]] || return 1
 }
+
+# ── BOTTOMLINE_SIGNAL_DIR: config file beside a manifest in a subdirectory ───
+
+@test "swift: renders SwiftLint from a config file in the SIGNAL_DIR subdirectory" {
+  mkdir -p "$FAKE_PROJ/ios"
+  printf 'import PackageDescription\nlet package = Package(name: "x")\n' > "$FAKE_PROJ/ios/Package.swift"
+  printf 'disabled_rules: []\n' > "$FAKE_PROJ/ios/.swiftlint.yml"
+  bar_run swift "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/ios"
+  [[ "$BAR_OUTPUT" == *"SwiftLint"* ]] || false
+}

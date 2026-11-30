@@ -235,7 +235,7 @@ EOF
 }
 
 
-@test "dart: Melos sits in slot 2, after Flutter and before slot-4 add-ons" {
+@test "dart: Melos sits in slot 2, before Flutter (slot 3) and slot-4 add-ons" {
   printf 'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n  dio: ^5.0.0\n' > "$FAKE_PROJ/pubspec.yaml"
   printf 'name: workspace\n' > "$FAKE_PROJ/melos.yaml"
   bar_run dart "$FAKE_PROJ"
@@ -244,8 +244,9 @@ EOF
   melos=${BAR_OUTPUT%%Melos*}
   dio=${BAR_OUTPUT%%Dio*}
   [[ "$BAR_OUTPUT" == *"Melos"* ]] || false
-  [[ ${#flutter} -lt ${#melos} ]] || false
-  [[ ${#melos} -lt ${#dio} ]] || false
+  [[ "$BAR_OUTPUT" == *"Flutter"* ]] || false
+  [[ ${#melos} -lt ${#flutter} ]] || false
+  [[ ${#flutter} -lt ${#dio} ]] || false
 }
 
 # ── Dependency versions (POSIX awk, works with macOS BSD awk) ─────────────────

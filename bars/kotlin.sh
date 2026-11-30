@@ -176,7 +176,7 @@ has_detekt=false has_ktlint=false
 detekt_version='' ktlint_version=''
 
 if _kt_has 'io\.gitlab\.arturbosch\.detekt|detekt' \
-     || [[ -f "$PROJ/.detekt.yml" || -f "$PROJ/detekt.yml" ]]; then
+     || bl_config_file .detekt.yml detekt.yml; then
   has_detekt=true
   detekt_version=$(_kt_version 'io\.gitlab\.arturbosch\.detekt|detekt' 'io[.]gitlab[.]arturbosch[.]detekt|detekt')
 fi

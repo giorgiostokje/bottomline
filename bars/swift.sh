@@ -205,14 +205,14 @@ fi
 
 # ── Slot 6: Tooling (both SPM and Xcode paths) ───────────────────────────────
 has_swiftlint=false
-if [[ -f "$PROJ/.swiftlint.yml" || -f "$PROJ/.swiftlint.yaml" ]]; then
+if bl_config_file .swiftlint.yml .swiftlint.yaml; then
   has_swiftlint=true
 elif command -v swiftlint > /dev/null 2>&1; then
   has_swiftlint=true
 fi
 
 has_swiftformat=false
-if [[ -f "$PROJ/.swiftformat" ]]; then
+if bl_config_file .swiftformat; then
   has_swiftformat=true
 elif command -v swiftformat > /dev/null 2>&1; then
   has_swiftformat=true

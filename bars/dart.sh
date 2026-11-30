@@ -156,7 +156,10 @@ dart_seg="${FG_ACCENT}${IC_DART} ${FG_TEXT}Dart"
 [[ -n "$pkg_name" ]]    && dart_seg+=" ${FG_TEXT}${pkg_name}"
 add_seg "$dart_seg"
 
-# Slot 1: Framework (with the FVM-pinned SDK: a version, or a channel such as stable)
+# Slot 2: Package manager / monorepo tooling
+$has_melos && bl_version_seg "$IC_PKG" Melos "$melos_version"
+
+# Slot 3: Framework (with the FVM-pinned SDK: a version, or a channel such as stable)
 if $is_flutter; then
   if [[ "$fvm_flutter" =~ ^[0-9] ]]; then
     bl_seg "$IC_FLUTTER" Flutter "$fvm_flutter"
@@ -164,9 +167,6 @@ if $is_flutter; then
     bl_data_seg "$IC_FLUTTER" Flutter "$fvm_flutter"
   fi
 fi
-
-# Slot 2: Package manager / monorepo tooling
-$has_melos && bl_version_seg "$IC_PKG" Melos "$melos_version"
 
 # Slot 4: Add-ons
 [[ -n "$state_mgmt" ]] && bl_version_seg "$IC_STATE" "$state_mgmt_display" "$state_mgmt_version"

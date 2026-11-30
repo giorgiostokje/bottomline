@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
 # Bottomline bar: Shell / Bash ecosystem bar
-# Only renders when .sh scripts exist at the project root.
+# Only renders when .sh scripts exist in $SIGNAL_DIR (the project root, or the
+# subdirectory that auto-bar detection found).
 
 PROJ="${BOTTOMLINE_PROJECT_DIR:-}"
 [[ -z "$PROJ" ]] && exit 0
+SIGNAL_DIR="${BOTTOMLINE_SIGNAL_DIR:-$PROJ}"
 
 # shellcheck source=lib/helpers.sh
 source "$BOTTOMLINE_LIB/helpers.sh"
 
 bl_bar_init shell "#c8e8b0" "#4eb144" '["#0b1a06","#18330e"]'
 
-# Hard guard: exit silently when no shell scripts exist at the project root.
+# Hard guard: exit silently when no shell scripts exist in SIGNAL_DIR.
 _has_sh=false
-for _f in "$PROJ"/*.sh; do [[ -f "$_f" ]] && _has_sh=true && break; done
+for _f in "$SIGNAL_DIR"/*.sh; do [[ -f "$_f" ]] && _has_sh=true && break; done
 $_has_sh || exit 0
 unset _f _has_sh
 
@@ -25,11 +27,11 @@ bl_icon_set IC_MAKE  $'\xef\x82\x85' '⚙'   # U+F085  nf-fa-cogs
 # ── Target shell ──────────────────────────────────────────────────────────────
 # Read declared shell from .shellcheckrc if present; fall back to bash.
 target_shell='bash'
-if [[ -f "$PROJ/.shellcheckrc" ]]; then
+if _scrc=$(bl_config_path .shellcheckrc); then
   _sc_shell=$(awk -F= '/^shell[ \t]*=/{gsub(/[ \t]/,"",$2); print $2; exit}' \
-    "$PROJ/.shellcheckrc" 2>/dev/null)
+    "$_scrc" 2>/dev/null)
   [[ -n "$_sc_shell" ]] && target_shell="$_sc_shell"
-  unset _sc_shell
+  unset _sc_shell _scrc
 fi
 
 # ── Bash version ──────────────────────────────────────────────────────────────
@@ -57,7 +59,7 @@ has_bats=false
 [[ -n "$bats_version" ]] && has_bats=true
 # Fallback: any .bats file in the project tree (max 3 levels deep)
 if ! $has_bats; then
-  if find "$PROJ" -maxdepth 3 -type f -name '*.bats' -print -quit 2>/dev/null | grep -q .; then
+  if find "$SIGNAL_DIR" -maxdepth 3 -type f -name '*.bats' -print -quit 2>/dev/null | grep -q .; then
     has_bats=true
   fi
 fi
@@ -66,22 +68,22 @@ fi
 # Config/file signals first; bashunit also by binary on PATH. No versions:
 # none of these has a lockfile or manifest to read one from cheaply.
 has_shellspec=false
-if [[ -f "$PROJ/.shellspec" ]]; then
+if bl_config_file .shellspec; then
   has_shellspec=true
 else
-  for _f in "$PROJ"/spec/*_spec.sh; do [[ -f "$_f" ]] && has_shellspec=true && break; done
+  for _f in "$SIGNAL_DIR"/spec/*_spec.sh; do [[ -f "$_f" ]] && has_shellspec=true && break; done
 fi
 
 has_bashunit=false
-if [[ -f "$PROJ/lib/bashunit" ]] || command -v bashunit > /dev/null 2>&1; then
+if [[ -f "$SIGNAL_DIR/lib/bashunit" ]] || command -v bashunit > /dev/null 2>&1; then
   has_bashunit=true
 fi
 
 has_shunit2=false
-if find "$PROJ" -maxdepth 3 -type f -name shunit2 -print -quit 2>/dev/null | grep -q .; then
+if find "$SIGNAL_DIR" -maxdepth 3 -type f -name shunit2 -print -quit 2>/dev/null | grep -q .; then
   has_shunit2=true
 elif grep -qsE '^[[:space:]]*(\.|source)[[:space:]].*shunit2' \
-       "$PROJ"/*.sh "$PROJ"/test/*.sh "$PROJ"/tests/*.sh 2>/dev/null; then
+       "$SIGNAL_DIR"/*.sh "$SIGNAL_DIR"/test/*.sh "$SIGNAL_DIR"/tests/*.sh 2>/dev/null; then
   has_shunit2=true
 fi
 unset _f
@@ -91,14 +93,14 @@ unset _f
 has_shfmt=false
 if command -v shfmt > /dev/null 2>&1; then
   has_shfmt=true
-elif [[ -f "$PROJ/.editorconfig" ]] && \
-     grep -qsE '^[[:space:]]*shell_variant[[:space:]]*=|^\[.*[.{,](sh|bash)[],}]' "$PROJ/.editorconfig"; then
+elif _ec=$(bl_config_path .editorconfig) && \
+     grep -qsE '^[[:space:]]*shell_variant[[:space:]]*=|^\[.*[.{,](sh|bash)[],}]' "$_ec"; then
   has_shfmt=true
 fi
 
 # ── make ──────────────────────────────────────────────────────────────────────
 has_make=false
-[[ -f "$PROJ/Makefile" ]] && has_make=true
+[[ -f "$SIGNAL_DIR/Makefile" ]] && has_make=true
 
 # ── Segments (canonical slot order) ───────────────────────────────────────────
 

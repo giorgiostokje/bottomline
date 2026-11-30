@@ -294,3 +294,13 @@ _sf_package_json() {
   bar_run salesforce "$FAKE_PROJ"
   [[ "$BAR_OUTPUT" == *"API"*"Jest (LWC)"*"Code Analyzer"*"PMD"*"ESLint (LWC)"*"Prettier Apex"* ]] || false
 }
+
+# ── BOTTOMLINE_SIGNAL_DIR: config file beside a manifest in a subdirectory ───
+
+@test "salesforce: PMD detected from code-analyzer.yml in the SIGNAL_DIR subdirectory" {
+  mkdir -p "$FAKE_PROJ/sf"
+  printf '{"packageDirectories":[{"path":"force-app","default":true}],"sourceApiVersion":"60.0"}\n' > "$FAKE_PROJ/sf/sfdx-project.json"
+  touch "$FAKE_PROJ/sf/code-analyzer.yml"
+  bar_run salesforce "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/sf"
+  [[ "$BAR_OUTPUT" == *"PMD"* ]] || false
+}

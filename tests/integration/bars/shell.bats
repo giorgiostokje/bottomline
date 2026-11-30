@@ -172,3 +172,13 @@ teardown() { teardown_fake_proj; }
   bar_run shell "$FAKE_PROJ"
   [[ "$BAR_OUTPUT" == *"ShellSpec"*"shfmt"*"make"* ]] || false
 }
+
+# ── BOTTOMLINE_SIGNAL_DIR: config file beside a manifest in a subdirectory ───
+
+@test "shell: renders ShellSpec from .shellspec in the SIGNAL_DIR subdirectory" {
+  mkdir -p "$FAKE_PROJ/scripts"
+  printf '#!/bin/bash\n' > "$FAKE_PROJ/scripts/foo.sh"
+  printf -- '--require spec_helper\n' > "$FAKE_PROJ/scripts/.shellspec"
+  bar_run shell "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/scripts"
+  [[ "$BAR_OUTPUT" == *"ShellSpec"* ]] || false
+}
