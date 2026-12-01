@@ -811,7 +811,7 @@ flush "$_bar_gradient"</code></pre>
   <thead><tr><th>Slot</th><th>Segment</th><th>Detection</th></tr></thead>
   <tbody>
     <tr><td>1 Runtime</td><td>Rust [channel] · [edition] [workspace]</td><td>Toolchain channel from the <code>rust-toolchain.toml</code> <code>channel</code> key (double or single quotes; no key, no channel) or the legacy <code>rust-toolchain</code> file (a numeric channel shows as <code>vX.Y</code>); <code>Cargo.toml</code> <code>edition</code> key; <code>[workspace]</code> section for workspace flag.</td></tr>
-    <tr><td>3 Framework</td><td>Actix Web / axum / Rocket / warp</td><td>Grep <code>Cargo.toml</code> for dep key. First match wins. Version from <code>Cargo.lock</code>.</td></tr>
+    <tr><td>3 Framework</td><td>Laravel Rust / Actix Web / axum / Rocket / warp</td><td>Grep <code>Cargo.toml</code> for dep key (<code>laravel-rust</code> for Laravel Rust). First match wins, so Laravel Rust suppresses the axum it is built on. Version from <code>Cargo.lock</code>.</td></tr>
     <tr><td>3 Framework</td><td>Leptos / Dioxus / Tauri / Bevy</td><td><code>Cargo.toml</code> dependency (<code>name = </code>, <code>name.workspace = true</code>, or a <code>[dependencies.name]</code> table). Shown beside a web framework; all present are shown.</td></tr>
     <tr><td>3 Framework</td><td>Clap</td><td>Grep <code>Cargo.toml</code> for <code>clap</code> dep key.</td></tr>
     <tr><td>4 Add-ons</td><td>Tokio, Tonic</td><td>Grep <code>Cargo.toml</code>. Tonic shown after Tokio.</td></tr>

@@ -37,6 +37,7 @@ bl_icon_set IC_CLI       $'\xef\x84\xa1' '⌨'    # U+F121  nf-fa-terminal (CLI 
 bl_icon_set IC_PROTO     $'\xef\x80\xa2' '📡'   # U+F022  nf-fa-broadcast (gRPC)
 bl_icon_set IC_DESKTOP   $'\xef\x84\x88' '🖥'   # U+F108  nf-fa-desktop (desktop app framework)
 bl_icon_set IC_GAME      $'\xef\x84\xa2' '🎮'   # same glyph as the Lua bar's IC_GAME (game engine)
+bl_icon_set IC_LARAVEL   $'\xee\x9c\xbf' '🔥'   # U+E73F  nf-dev-laravel (same as the PHP bar)
 
 # True when Cargo.toml declares the crate as a dependency: `name = ...` or
 # `name.workspace = true` inside a dependency table ([dependencies],
@@ -93,9 +94,11 @@ toolchain_display="$toolchain"
 framework=''
 framework_display=''
 framework_version=''
-for fw in actix-web axum rocket warp; do
+# Laravel Rust comes first: it is built on axum, so it suppresses axum.
+for fw in laravel-rust actix-web axum rocket warp; do
   if cargo_has_dep "$fw"; then
     case "$fw" in
+      laravel-rust) framework_display='Laravel Rust' ;;
       actix-web) framework_display='Actix Web' ;;
       axum)      framework_display='axum'      ;;
       rocket)    framework_display='Rocket'    ;;
@@ -195,7 +198,9 @@ $is_workspace && rust_seg+=" ${FG_ACCENT}${IC_WORKSPACE}${FG_TEXT} workspace"
 add_seg "$rust_seg"
 
 # Slot 3: Framework
-[[ -n "$framework" ]] && bl_version_seg "$IC_WEB" "$framework_display" "$framework_version"
+_fw_ic="$IC_WEB"
+[[ "$framework" == laravel-rust ]] && _fw_ic="$IC_LARAVEL"
+[[ -n "$framework" ]] && bl_version_seg "$_fw_ic" "$framework_display" "$framework_version"
 for _fw in "${app_frameworks[@]}"; do
   IFS='|' read -r _ic _label _ver <<< "$_fw"
   bl_version_seg "$_ic" "$_label" "$_ver"

@@ -443,7 +443,7 @@ Python runtime, package manager (uv/Poetry/PDM/Hatch/Pipenv), detected framework
 
 #### `rust` — Rust ecosystem
 
-**Signal:** `Cargo.toml` — Rust toolchain channel, edition, workspace flag, frameworks (Actix Web, axum, Rocket, warp, Leptos, Dioxus, Tauri, Bevy, Clap), Tokio, Tonic, testing (nextest, insta, proptest, mockall, Criterion), Clippy, sqlx, diesel, SeaORM. Built-in palette: orange-red tones.
+**Signal:** `Cargo.toml` — Rust toolchain channel, edition, workspace flag, frameworks (Laravel Rust, Actix Web, axum, Rocket, warp, Leptos, Dioxus, Tauri, Bevy, Clap), Tokio, Tonic, testing (nextest, insta, proptest, mockall, Criterion), Clippy, sqlx, diesel, SeaORM. Built-in palette: orange-red tones.
 
 #### `ruby` — Ruby ecosystem
 

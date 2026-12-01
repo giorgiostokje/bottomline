@@ -246,3 +246,25 @@ teardown() { teardown_fake_proj; }
   bar_run rust "$FAKE_PROJ"
   [[ "$BAR_OUTPUT" == *"proptest"* ]] || false
 }
+
+# ── Laravel Rust (slot 3) ────────────────────────────────────────────────────
+
+@test "rust: renders Laravel Rust with version from Cargo.lock" {
+  printf '[package]\nname="app"\nedition="2024"\n\n[dependencies]\nlaravel-rust = { version = "0.4", features = ["database-postgres"] }\n' > "$FAKE_PROJ/Cargo.toml"
+  printf '[[package]]\nname = "laravel-rust"\nversion = "0.4.2"\n' > "$FAKE_PROJ/Cargo.lock"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Laravel Rust v0.4.2"* ]] || false
+}
+
+@test "rust: Laravel Rust suppresses the axum it is built on" {
+  printf '[package]\nname="app"\nedition="2024"\n\n[dependencies]\naxum = "0.8"\nlaravel-rust = "0.4"\ntokio = "1"\n' > "$FAKE_PROJ/Cargo.toml"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Laravel Rust"*"Tokio"* ]] || false
+  [[ "$BAR_OUTPUT" != *"axum"* ]] || false
+}
+
+@test "rust: Laravel Rust from a [dependencies.laravel-rust] table" {
+  printf '[package]\nname="app"\nedition="2024"\n\n[dependencies.laravel-rust]\nversion = "0.4"\n' > "$FAKE_PROJ/Cargo.toml"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Laravel Rust"* ]] || false
+}
