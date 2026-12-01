@@ -26,9 +26,9 @@ teardown() {
   bl_bar_init python "#c8dff0" "#ffd740" '["#0c1e30","#183352"]' \
     "$PROJ/pyproject.toml"
   plain_text=$(printf '%s' "$FG_TEXT" | strip_ansi)
-  [[ -n "$FG_TEXT" ]]
-  [[ -n "$FG_ACCENT" ]]
-  [[ "$_bar_gradient" == '["#0c1e30","#183352"]' ]]
+  [[ -n "$FG_TEXT" ]] || false
+  [[ -n "$FG_ACCENT" ]] || false
+  [[ "$_bar_gradient" == '["#0c1e30","#183352"]' ]] || false
 }
 
 @test "bl_bar_init: respects BOTTOMLINE_BAR_COLORS=1 (uses BOTTOMLINE_GRADIENT)" {
@@ -36,21 +36,21 @@ teardown() {
   BOTTOMLINE_GRADIENT='"#1a1a1a"'
   bl_bar_init python "#c8dff0" "#ffd740" '["#0c1e30","#183352"]' \
     "$PROJ/pyproject.toml"
-  [[ "$_bar_gradient" == '"#1a1a1a"' ]]
+  [[ "$_bar_gradient" == '"#1a1a1a"' ]] || false
 }
 
 @test "bl_bar_init: _bl_ttl=0 disables caching (no _bl_cache set)" {
   BOTTOMLINE_BAR_REFRESH_MINUTES=0
   bl_bar_init python "#c8dff0" "#ffd740" '["#0c1e30","#183352"]' \
     "$PROJ/pyproject.toml"
-  [[ "$_bl_ttl" -eq 0 ]]
+  [[ "$_bl_ttl" -eq 0 ]] || false
 }
 
 @test "bl_bar_init: _bl_ttl from env var" {
   BOTTOMLINE_BAR_REFRESH_MINUTES=10
   bl_bar_init python "#c8dff0" "#ffd740" '["#0c1e30","#183352"]' \
     "$PROJ/pyproject.toml"
-  [[ "$_bl_ttl" -eq 10 ]]
+  [[ "$_bl_ttl" -eq 10 ]] || false
 }
 
 @test "bl_bar_init: cache hit prints cached output and exits" {
@@ -74,34 +74,34 @@ teardown() {
     echo "DID_NOT_EXIT"
   '
   [ "$status" -eq 0 ]
-  [[ "$output" == *"cached_output"* ]]
-  [[ "$output" != *"DID_NOT_EXIT"* ]]
+  [[ "$output" == *"cached_output"* ]] || false
+  [[ "$output" != *"DID_NOT_EXIT"* ]] || false
 }
 
 @test "bl_bar_init: non-numeric BOTTOMLINE_BAR_REFRESH_MINUTES falls back to 5" {
   BOTTOMLINE_BAR_REFRESH_MINUTES="foo"
   bl_bar_init python "#c8dff0" "#ffd740" '["#0c1e30","#183352"]' \
     "$PROJ/pyproject.toml"
-  [[ "$_bl_ttl" -eq 5 ]]
+  [[ "$_bl_ttl" -eq 5 ]] || false
 }
 
 @test "bl_bar_init: BOTTOMLINE_BAR_REFRESH_MINUTES=0 stays 0" {
   BOTTOMLINE_BAR_REFRESH_MINUTES=0
   bl_bar_init python "#c8dff0" "#ffd740" '["#0c1e30","#183352"]' \
     "$PROJ/pyproject.toml"
-  [[ "$_bl_ttl" -eq 0 ]]
+  [[ "$_bl_ttl" -eq 0 ]] || false
 }
 
 @test "bl_bar_init: BOTTOMLINE_BAR_REFRESH_MINUTES=10 stays 10" {
   BOTTOMLINE_BAR_REFRESH_MINUTES=10
   bl_bar_init python "#c8dff0" "#ffd740" '["#0c1e30","#183352"]' \
     "$PROJ/pyproject.toml"
-  [[ "$_bl_ttl" -eq 10 ]]
+  [[ "$_bl_ttl" -eq 10 ]] || false
 }
 
 @test "bl_bar_init: non-numeric TTL produces no stderr noise" {
   BOTTOMLINE_BAR_REFRESH_MINUTES="foo"
   run bl_bar_init python "#c8dff0" "#ffd740" '["#0c1e30","#183352"]' \
     "$PROJ/pyproject.toml"
-  [[ "$output" != *"integer expression expected"* ]]
+  [[ "$output" != *"integer expression expected"* ]] || false
 }

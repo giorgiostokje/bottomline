@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bottomline bar: JavaScript / Node.js ecosystem bar
-# Only renders when the project contains a package.json.
+# Renders when the project contains a package.json, or a Deno config/lockfile.
 
 PROJ="${BOTTOMLINE_PROJECT_DIR:-}"
 [[ -z "$PROJ" ]] && exit 0
@@ -12,9 +12,13 @@ source "$BOTTOMLINE_LIB/helpers.sh"
 bl_bar_init javascript "#f5f0c8" "#f7df1e" '["#1c1a00","#2d2b00"]' \
   "$SIGNAL_DIR/package.json" "$SIGNAL_DIR/package-lock.json" \
   "$SIGNAL_DIR/pnpm-lock.yaml" "$SIGNAL_DIR/yarn.lock" \
-  "$SIGNAL_DIR/bun.lockb" "$SIGNAL_DIR/bun.lock"
+  "$SIGNAL_DIR/bun.lockb" "$SIGNAL_DIR/bun.lock" "$SIGNAL_DIR/.bun-version" \
+  "$SIGNAL_DIR/deno.json" "$SIGNAL_DIR/deno.jsonc" "$SIGNAL_DIR/deno.lock" \
+  "$SIGNAL_DIR/turbo.json" "$SIGNAL_DIR/nx.json" "$PROJ/turbo.json" "$PROJ/nx.json"
 
-[[ ! -f "$SIGNAL_DIR/package.json" ]] && exit 0
+has_deno=false
+[[ -f "$SIGNAL_DIR/deno.json" || -f "$SIGNAL_DIR/deno.jsonc" || -f "$SIGNAL_DIR/deno.lock" ]] && has_deno=true
+[[ ! -f "$SIGNAL_DIR/package.json" ]] && ! $has_deno && exit 0
 
 bl_icon_set IC_REACT    $'\xee\x9e\xba' '⚛'   # U+E7BA  nf-dev-react
 bl_icon_set IC_NEXT     $'\xee\x9f\x8a' '▲'   # U+E7CA  nf-dev-nextjs
@@ -34,6 +38,8 @@ bl_icon_set IC_WEB      $'\xef\x83\xac' '🌐'  # U+F0AC  nf-fa-globe
 bl_icon_set IC_NEST     $'\xef\x83\xac' '🐈'  # U+F0AC  nf-fa-globe  (NestJS)
 bl_icon_set IC_TS       $'\xee\x98\xa8' '🔷'  # U+E628  nf-seti-typescript
 bl_icon_set IC_NODE     $'\xee\x9c\x98' '🟢'  # U+E718  nf-seti-nodejs
+bl_icon_set IC_BUN      $'\xee\x9d\xaf' '🥟'  # U+E76F  nf-dev-bun
+bl_icon_set IC_DENO     $'\xee\x9f\x80' '🦕'  # U+E7C0  nf-dev-denojs
 bl_icon_set IC_PKG      $'\xef\x92\xae' '📦'  # U+F4AE  nf-mdi-package
 bl_icon_set IC_TEST     $'\xef\x81\x80' '🧪'  # U+F040  nf-fa-pencil
 bl_icon_set IC_CSS      $'\xee\x9d\x89' '🎨'  # U+E749  nf-dev-css3
@@ -52,6 +58,23 @@ elif [[ -f "$SIGNAL_DIR/package.json" ]]; then
   node_version=$(jq -r '.engines.node // empty' "$SIGNAL_DIR/package.json" 2>/dev/null | sed 's/[^0-9.]//g')
 fi
 
+# ── Bun runtime (bun.lock / bun.lockb / packageManager "bun@x") ───────────────
+# Version priority: .bun-version → packageManager "bun@x".
+pkg_manager_field=''
+[[ -f "$SIGNAL_DIR/package.json" ]] && \
+  pkg_manager_field=$(jq -r '.packageManager // empty' "$SIGNAL_DIR/package.json" 2>/dev/null)
+has_bun=false bun_version=''
+[[ -f "$SIGNAL_DIR/bun.lockb" || -f "$SIGNAL_DIR/bun.lock" || "$pkg_manager_field" == bun@* ]] && has_bun=true
+if $has_bun; then
+  if [[ -f "$SIGNAL_DIR/.bun-version" ]]; then
+    bun_version=$(awk '/^[0-9]|^v[0-9]/{gsub(/^v/,""); print; exit}' "$SIGNAL_DIR/.bun-version" 2>/dev/null)
+  fi
+  if [[ -z "$bun_version" && "$pkg_manager_field" == bun@* ]]; then
+    bun_version="${pkg_manager_field#bun@}"
+    bun_version="${bun_version%%+*}"
+  fi
+fi
+
 # ── Package manager (lockfile-driven) ─────────────────────────────────────────
 pkg_mgr=''
 if [[ -f "$SIGNAL_DIR/pnpm-lock.yaml" ]]; then
@@ -62,6 +85,8 @@ elif [[ -f "$SIGNAL_DIR/bun.lockb" || -f "$SIGNAL_DIR/bun.lock" ]]; then
   pkg_mgr='bun'
 elif [[ -f "$SIGNAL_DIR/package-lock.json" ]]; then
   pkg_mgr='npm'
+elif [[ "$pkg_manager_field" == bun@* ]]; then
+  pkg_mgr='bun'
 fi
 
 # Returns the installed version from node_modules, or empty if not found.
@@ -86,6 +111,10 @@ has_testing_library=false has_storybook=false
 has_tailwind=false has_eslint=false has_prettier=false has_biome=false
 has_oxlint=false  has_prisma=false  has_drizzle=false
 has_mui=false     has_daisyui=false has_unocss=false
+has_turbo=false   has_nx=false
+has_react_router=false has_tanstack_start=false tanstack_start_pkg='' has_qwik=false
+has_elysia=false  has_koa=false
+has_typeorm=false has_mongoose=false has_kysely=false
 
 while IFS= read -r dep; do
   case "$dep" in
@@ -105,6 +134,17 @@ while IFS= read -r dep; do
     astro)            has_astro=true     ;;
     @remix-run/react) has_remix=true     ;;
     @remix-run/node)  has_remix=true     ;;
+    @react-router/dev) has_react_router=true ;;
+    @tanstack/react-start) has_tanstack_start=true; tanstack_start_pkg=$dep ;;
+    @tanstack/start)  has_tanstack_start=true; tanstack_start_pkg=${tanstack_start_pkg:-$dep} ;;
+    @builder.io/qwik) has_qwik=true      ;;
+    elysia)           has_elysia=true    ;;
+    koa)              has_koa=true       ;;
+    turbo)            has_turbo=true     ;;
+    nx)               has_nx=true        ;;
+    typeorm)          has_typeorm=true   ;;
+    mongoose)         has_mongoose=true  ;;
+    kysely)           has_kysely=true    ;;
     electron)         has_electron=true  ;;
     express)          has_express=true   ;;
     fastify)          has_fastify=true   ;;
@@ -138,9 +178,12 @@ while IFS= read -r dep; do
 done < <(jq -r '((.dependencies // {}) + (.devDependencies // {})) | keys[]' "$pkg" 2>/dev/null)
 
 # Config-file fallbacks
-if ! $has_eslint; then [[ -f "$SIGNAL_DIR/.eslintrc" || -f "$SIGNAL_DIR/.eslintrc.js" || -f "$SIGNAL_DIR/.eslintrc.cjs" || -f "$SIGNAL_DIR/.eslintrc.json" || -f "$SIGNAL_DIR/eslint.config.js" || -f "$SIGNAL_DIR/eslint.config.mjs" ]] && has_eslint=true; fi
-if ! $has_prettier; then [[ -f "$SIGNAL_DIR/.prettierrc" || -f "$SIGNAL_DIR/.prettierrc.json" || -f "$SIGNAL_DIR/.prettierrc.js" || -f "$SIGNAL_DIR/prettier.config.js" ]] && has_prettier=true; fi
-if ! $has_biome; then [[ -f "$SIGNAL_DIR/biome.json" ]] && has_biome=true; fi
+# Beside package.json, or at the project root (a monorepo keeps them there).
+if ! $has_eslint; then bl_config_file .eslintrc .eslintrc.js .eslintrc.cjs .eslintrc.json eslint.config.js eslint.config.mjs && has_eslint=true; fi
+if ! $has_prettier; then bl_config_file .prettierrc .prettierrc.json .prettierrc.js prettier.config.js && has_prettier=true; fi
+if ! $has_biome; then bl_config_file biome.json && has_biome=true; fi
+bl_config_file turbo.json && has_turbo=true
+bl_config_file nx.json && has_nx=true
 [[ -f "$SIGNAL_DIR/components.json" ]] && has_shadcn=true
 _testing_lib_dep=$(jq -r '((.dependencies // {}) + (.devDependencies // {})) | keys[] | select(startswith("@testing-library/"))' "$pkg" 2>/dev/null | head -1)
 [[ -n "$_testing_lib_dep" ]] && has_testing_library=true
@@ -155,14 +198,22 @@ js_seg() {
 
 # Slot 1: Runtime
 [[ -n "$node_version" ]] && bl_seg "$IC_NODE" Node "$node_version"
+$has_bun  && bl_seg "$IC_BUN" Bun "$bun_version"
+$has_deno && bl_seg "$IC_DENO" Deno
+$has_ts   && js_seg "$IC_TS" "TypeScript" "typescript"
 
-# Slot 2: Package manager
+# Slot 2: Package manager, then monorepo tools
 [[ -n "$pkg_mgr" ]] && bl_seg "$IC_PKG" "$pkg_mgr"
+$has_turbo && js_seg "$IC_PKG" "Turborepo" "turbo"
+$has_nx    && js_seg "$IC_PKG" "Nx" "nx"
 
 # ── React ecosystem ───────────────────────────────────────────────────────────
 $has_next  && js_seg "$IC_NEXT"  "Next.js" "next"
-( $has_react && ! $has_next && ! $has_remix ) && js_seg "$IC_REACT" "React" "react"
+( $has_react && ! $has_next && ! $has_remix && ! $has_react_router && ! $has_tanstack_start ) \
+  && js_seg "$IC_REACT" "React" "react"
 $has_remix && js_seg "$IC_REMIX" "Remix" "@remix-run/react"
+$has_react_router && js_seg "$IC_REMIX" "React Router" "@react-router/dev"
+$has_tanstack_start && js_seg "$IC_REACT" "TanStack Start" "$tanstack_start_pkg"
 
 # ── Mobile ────────────────────────────────────────────────────────────────────
 $has_expo && js_seg "$IC_EXPO" "Expo" "expo"
@@ -182,19 +233,20 @@ $has_astro    && js_seg "$IC_ASTRO"    "Astro"    "astro"
 $has_electron && js_seg "$IC_ELECTRON" "Electron" "electron"
 $has_solid    && js_seg "$IC_SOLID"    "SolidJS"  "solid-js"
 $has_preact   && js_seg "$IC_REACT"    "Preact"   "preact"
+$has_qwik     && js_seg "$IC_WEB"      "Qwik"     "@builder.io/qwik"
 
 # ── Server frameworks ─────────────────────────────────────────────────────────
 $has_fastify  && js_seg "$IC_WEB"      "Fastify"  "fastify"
 $has_nest     && js_seg "$IC_NEST"     "NestJS"   "@nestjs/core"
 ( $has_express && ! $has_nest ) && js_seg "$IC_WEB" "Express" "express"
 $has_hono     && js_seg "$IC_WEB"      "Hono"     "hono"
+$has_elysia   && js_seg "$IC_WEB"      "Elysia"   "elysia"
+$has_koa      && js_seg "$IC_WEB"      "Koa"      "koa"
 
 # Vite — suppress when implied by Vite-native meta-frameworks.
-( $has_vite && ! $has_nuxt && ! $has_sveltekit && ! $has_astro ) \
+( $has_vite && ! $has_nuxt && ! $has_sveltekit && ! $has_astro \
+    && ! $has_react_router && ! $has_tanstack_start && ! $has_qwik ) \
   && js_seg "$IC_VITE" "Vite" "vite"
-
-# ── Language ──────────────────────────────────────────────────────────────────
-$has_ts && js_seg "$IC_TS" "TypeScript" "typescript"
 
 # ── Add-ons ──────────────────────────────────────────────────────────────────
 $has_shadcn        && bl_seg "$IC_CSS" "shadcn/ui"
@@ -218,6 +270,9 @@ $has_prettier && js_seg "$IC_FMT"  "Prettier"      "prettier"
 $has_biome    && js_seg "$IC_LINT" "Biome"         "@biomejs/biome"
 $has_prisma   && js_seg "$IC_DB"   "Prisma"        "prisma"
 $has_drizzle  && js_seg "$IC_DB"   "Drizzle"       "drizzle-orm"
+$has_typeorm  && js_seg "$IC_DB"   "TypeORM"       "typeorm"
+$has_mongoose && js_seg "$IC_DB"   "Mongoose"      "mongoose"
+$has_kysely   && js_seg "$IC_DB"   "Kysely"        "kysely"
 $has_tailwind && js_seg "$IC_CSS"  "Tailwind CSS"  "tailwindcss"
 $has_mui      && js_seg "$IC_CSS"  "MUI"           "@mui/material"
 ( $has_daisyui && $has_tailwind ) && bl_seg "$IC_CSS" "DaisyUI"

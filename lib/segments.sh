@@ -79,8 +79,9 @@ build_context() {
 
 build_directory() {
   [[ -z "$cdir" ]] && return
-  local content="${FG_ACCENT}${IC_DIRECTORY} ${FG_TEXT}${dir_label}"
-  add_seg "$(link "file://${cdir}" "$content")"
+  local content="${FG_ACCENT}${IC_DIRECTORY} ${FG_TEXT}${dir_label}" url
+  bl_clean_to url "file://${cdir}" 4096
+  add_seg "$(link "$url" "$content")"
 }
 
 build_branch() {

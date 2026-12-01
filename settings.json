@@ -30,7 +30,7 @@
     "search_depth": 0,
     "refresh_minutes": 5,
     "scripts": [
-      { "script": "c-cpp", "signals": ["CMakeLists.txt", "meson.build", "configure.ac"] },
+      { "script": "c-cpp", "signals": ["CMakeLists.txt", "meson.build", "configure.ac", "xmake.lua", "MODULE.bazel", "WORKSPACE", "WORKSPACE.bazel"] },
       { "script": "rust", "signals": ["Cargo.toml"] },
       { "script": "go", "signals": ["go.mod"] },
       { "script": "shell", "signals": [".shellcheckrc"] },
@@ -38,7 +38,14 @@
       { "script": "elixir", "signals": ["mix.exs"] },
       {
         "script": "dotnet",
-        "signals": ["global.json", "Directory.Build.props", "Directory.Build.targets"]
+        "signals": [
+          "global.json",
+          "Directory.Build.props",
+          "Directory.Build.targets",
+          "*.csproj",
+          "*.fsproj",
+          "*.sln"
+        ]
       },
       {
         "script": "java",
@@ -50,8 +57,8 @@
         "signals": ["pyproject.toml", "requirements.txt", "Pipfile", "setup.py"]
       },
       { "script": "ruby", "signals": ["Gemfile"] },
-      { "script": "javascript", "signals": ["package.json"] },
-      { "script": "lua", "signals": [".luarc.json", ".luarc.jsonc", ".lua-version", "*.rockspec"] },
+      { "script": "javascript", "signals": ["package.json", "deno.json", "deno.jsonc", "deno.lock"] },
+      { "script": "lua", "signals": [".luarc.json", ".luarc.jsonc", ".lua-version", "*.rockspec", "lua/*.lua", "lua/*/init.lua", "plugin/*.lua"] },
       { "script": "dart", "signals": ["pubspec.yaml"] },
       { "script": "php", "signals": ["composer.json"] },
       {

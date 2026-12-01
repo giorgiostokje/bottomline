@@ -72,7 +72,7 @@ _only() {
 
 @test "model: renders display_name" {
   bl_run '{"model":{"display_name":"sonnet"}}' "$(_only model)"
-  [[ "$BL_OUTPUT" == *"sonnet"* ]]
+  [[ "$BL_OUTPUT" == *"sonnet"* ]] || false
 }
 ```
 
@@ -104,7 +104,7 @@ Add `cleanup_transcript` to `teardown()`.
   local user_cfg='{"segments":{"usage":{"90":{"color":"danger"}}}}'
   bl_run '{"rate_limits":{"five_hour":{"used_percentage":95}}}' "$user_cfg"
   # Default danger is #e05a4e = rgb(224,90,78)
-  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;224;90;78m'* ]]
+  [[ "$BL_OUTPUT_RAW" == *$'\e[38;2;224;90;78m'* ]] || false
 }
 ```
 
@@ -125,7 +125,7 @@ teardown() { teardown_fake_proj; }
 @test "go: renders version from go.mod" {
   printf 'module example.com/app\n\ngo 1.22\n' > "$FAKE_PROJ/go.mod"
   bar_run go "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"1.22"* ]]
+  [[ "$BAR_OUTPUT" == *"1.22"* ]] || false
 }
 ```
 
@@ -162,7 +162,7 @@ Note the `| tr -d ' \n|'` — `bar_run` uses `BOTTOMLINE_SEP='|'` so separators 
     bash "$BOTTOMLINE_ROOT/bars/random-facts.sh"
   )
   BAR_OUTPUT=$(printf '%s' "$BAR_OUTPUT_RAW" | strip_ansi)
-  [[ "$BAR_OUTPUT" == *"(offline)"* || -n "$BAR_OUTPUT" ]]
+  [[ "$BAR_OUTPUT" == *"(offline)"* || -n "$BAR_OUTPUT" ]] || false
 }
 ```
 
@@ -182,7 +182,7 @@ Every language bar exposes two new mandatory segment categories: testing framewo
 @test "<bar>: renders <linter> when present in lockfile" {
   printf '<lockfile-content>\n' > "$FAKE_PROJ/<lockfile>"
   bar_run <bar> "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"<Linter>"* ]]
+  [[ "$BAR_OUTPUT" == *"<Linter>"* ]] || false
 }
 ```
 
@@ -193,7 +193,7 @@ Every language bar exposes two new mandatory segment categories: testing framewo
   printf '#!/bin/sh\necho "<tool> 1.2.3"\n' > "$FAKE_PROJ/<tool>"
   chmod +x "$FAKE_PROJ/<tool>"
   PATH="$FAKE_PROJ:$PATH" bar_run <bar> "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"<tool>"* ]]
+  [[ "$BAR_OUTPUT" == *"<tool>"* ]] || false
 }
 ```
 
@@ -205,12 +205,20 @@ Every language bar exposes two new mandatory segment categories: testing framewo
     > "$FAKE_PROJ/composer.lock"
   printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
   bar_run php "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Pest"* ]]
-  [[ "$BAR_OUTPUT" != *"PHPUnit"* ]]
+  [[ "$BAR_OUTPUT" == *"Pest"* ]] || false
+  [[ "$BAR_OUTPUT" != *"PHPUnit"* ]] || false
 }
 ```
 
 Layering suppression tests are MANDATORY for: php (Pest/PHPUnit), dart (flutter_test/test), swift (Quick/XCTest), go (Ginkgo/testify), java (JUnit5/JUnit4).
+
+---
+
+## Critical gotcha: `[[ ]]` needs `|| false`
+
+Bats runs under `/bin/bash` 3.2 on macOS. There a false `[[ ... ]]` does not trigger `set -e`, so only the last command of a test decides its result: a false `[[ ]]` earlier in the test passes silently. Write every `[[ ... ]]` assertion as `[[ ... ]] || false` (or `|| return 1`). `[ ... ]` and `run` are not affected. A `! cmd` line fails a test only as its last command: elsewhere use `run ! cmd`.
+
+Prove a new test is red without the change it covers before you call it done.
 
 ---
 

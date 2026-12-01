@@ -26,14 +26,14 @@ EOF
 @test "salesforce: renders Salesforce label" {
   _minimal_sfdx_json
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Salesforce"* ]]
+  [[ "$BAR_OUTPUT" == *"Salesforce"* ]] || false
 }
 
 @test "salesforce: shows source API version" {
   _minimal_sfdx_json
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"API"* ]]
-  [[ "$BAR_OUTPUT" == *"59.0"* ]]
+  [[ "$BAR_OUTPUT" == *"API"* ]] || false
+  [[ "$BAR_OUTPUT" == *"59.0"* ]] || false
 }
 
 @test "salesforce: shows target org from project .sf/config.json" {
@@ -41,7 +41,7 @@ EOF
   mkdir -p "$FAKE_PROJ/.sf"
   printf '{"target-org":"my-dev-org"}\n' > "$FAKE_PROJ/.sf/config.json"
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"my-dev-org"* ]]
+  [[ "$BAR_OUTPUT" == *"my-dev-org"* ]] || false
 }
 
 @test "salesforce: shows target org from legacy .sfdx/sfdx-config.json" {
@@ -49,7 +49,7 @@ EOF
   mkdir -p "$FAKE_PROJ/.sfdx"
   printf '{"defaultusername":"legacy-org"}\n' > "$FAKE_PROJ/.sfdx/sfdx-config.json"
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"legacy-org"* ]]
+  [[ "$BAR_OUTPUT" == *"legacy-org"* ]] || false
 }
 
 @test "salesforce: .sf/config.json takes priority over .sfdx/sfdx-config.json" {
@@ -59,8 +59,8 @@ EOF
   mkdir -p "$FAKE_PROJ/.sfdx"
   printf '{"defaultusername":"legacy-org"}\n' > "$FAKE_PROJ/.sfdx/sfdx-config.json"
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"sf-org"* ]]
-  [[ "$BAR_OUTPUT" != *"legacy-org"* ]]
+  [[ "$BAR_OUTPUT" == *"sf-org"* ]] || false
+  [[ "$BAR_OUTPUT" != *"legacy-org"* ]] || false
 }
 
 @test "salesforce: shows sandbox indicator for test.salesforce.com" {
@@ -74,7 +74,7 @@ EOF
   mkdir -p "$FAKE_PROJ/.sf"
   printf '{"target-org":"my-sandbox"}\n' > "$FAKE_PROJ/.sf/config.json"
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"sandbox"* ]]
+  [[ "$BAR_OUTPUT" == *"sandbox"* ]] || false
 }
 
 @test "salesforce: no sandbox indicator for production login URL" {
@@ -82,7 +82,7 @@ EOF
   mkdir -p "$FAKE_PROJ/.sf"
   printf '{"target-org":"my-prod-org"}\n' > "$FAKE_PROJ/.sf/config.json"
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"sandbox"* ]]
+  [[ "$BAR_OUTPUT" != *"sandbox"* ]] || false
 }
 
 @test "salesforce: shows sandbox indicator from auth file when sfdcLoginUrl is production" {
@@ -104,14 +104,14 @@ EOF
   )
   BAR_OUTPUT=$(printf '%s' "$BAR_OUTPUT_RAW" | strip_ansi)
   rm -rf "$fake_home"
-  [[ "$BAR_OUTPUT" == *"sandbox"* ]]
+  [[ "$BAR_OUTPUT" == *"sandbox"* ]] || false
 }
 
 @test "salesforce: no org segment when no config files present" {
   _minimal_sfdx_json
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"Salesforce"* ]]
-  [[ "$BAR_OUTPUT" != *"my-dev-org"* ]]
+  [[ "$BAR_OUTPUT" == *"Salesforce"* ]] || false
+  [[ "$BAR_OUTPUT" != *"my-dev-org"* ]] || false
 }
 
 @test "salesforce: shows namespace when set in project config" {
@@ -124,13 +124,13 @@ EOF
 }
 EOF
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"myns"* ]]
+  [[ "$BAR_OUTPUT" == *"myns"* ]] || false
 }
 
 @test "salesforce: omits namespace when not set" {
   _minimal_sfdx_json
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"ns:"* ]]
+  [[ "$BAR_OUTPUT" != *"ns:"* ]] || false
 }
 
 @test "salesforce: resolves alias to username via legacy ~/.sfdx/alias.json" {
@@ -158,7 +158,7 @@ EOF
   )
   BAR_OUTPUT=$(printf '%s' "$BAR_OUTPUT_RAW" | strip_ansi)
   rm -rf "$fake_home"
-  [[ "$BAR_OUTPUT" == *"user@example.com.staging"* ]]
+  [[ "$BAR_OUTPUT" == *"user@example.com.staging"* ]] || false
 }
 
 @test "salesforce: shows username directly when target-org is an email" {
@@ -166,21 +166,30 @@ EOF
   mkdir -p "$FAKE_PROJ/.sf"
   printf '{"target-org":"dev@example.com"}\n' > "$FAKE_PROJ/.sf/config.json"
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"dev@example.com"* ]]
+  [[ "$BAR_OUTPUT" == *"dev@example.com"* ]] || false
 }
 
 @test "salesforce: PMD detected from .pmdrc config file" {
   _minimal_sfdx_json
   touch "$FAKE_PROJ/.pmdrc"
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"PMD"* ]]
+  [[ "$BAR_OUTPUT" == *"PMD"* ]] || false
 }
 
-@test "salesforce: PMD detected from code-analyzer.yml (Salesforce Code Analyzer)" {
+@test "salesforce: code-analyzer.yml shows Code Analyzer, not PMD (Code Analyzer wraps PMD)" {
   _minimal_sfdx_json
   touch "$FAKE_PROJ/code-analyzer.yml"
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"PMD"* ]]
+  [[ "$BAR_OUTPUT" == *"Code Analyzer"* ]] || false
+  [[ "$BAR_OUTPUT" != *"PMD"* ]] || false
+}
+
+@test "salesforce: Code Analyzer suppresses PMD from .pmdrc" {
+  _minimal_sfdx_json
+  touch "$FAKE_PROJ/.pmdrc" "$FAKE_PROJ/code-analyzer.yml"
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Code Analyzer"* ]] || false
+  [[ "$BAR_OUTPUT" != *"PMD"* ]] || false
 }
 
 @test "salesforce: ESLint LWC detected from package.json" {
@@ -193,15 +202,15 @@ EOF
 }
 EOF
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"ESLint"* ]]
-  [[ "$BAR_OUTPUT" == *"LWC"* ]]
+  [[ "$BAR_OUTPUT" == *"ESLint"* ]] || false
+  [[ "$BAR_OUTPUT" == *"LWC"* ]] || false
 }
 
 @test "salesforce: neither PMD nor ESLint when absent" {
   _minimal_sfdx_json
   bar_run salesforce "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"PMD"* ]]
-  [[ "$BAR_OUTPUT" != *"ESLint"* ]]
+  [[ "$BAR_OUTPUT" != *"PMD"* ]] || false
+  [[ "$BAR_OUTPUT" != *"ESLint"* ]] || false
 }
 
 @test "salesforce: sanitises target_org path separators before legacy ~/.sfdx lookup" {
@@ -219,5 +228,89 @@ EOF
   HOME="$saved_home"
   rm -rf "$fake_home"
 
-  [[ "$BAR_OUTPUT" == *"safe@org.example"* ]]
+  [[ "$BAR_OUTPUT" == *"safe@org.example"* ]] || false
+}
+
+# ── LWC Jest (slot 5), Code Analyzer and Prettier Apex (slot 6) ───────────────
+
+_sf_package_json() {
+  jq -n --args '{devDependencies: ($ARGS.positional | map({(.): "*"}) | add)}' "$@" \
+    > "$FAKE_PROJ/package.json"
+}
+
+@test "salesforce: LWC Jest detected from package.json" {
+  _minimal_sfdx_json
+  _sf_package_json @salesforce/sfdx-lwc-jest
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Jest (LWC)"* ]] || false
+}
+
+@test "salesforce: no LWC Jest without the dependency" {
+  _minimal_sfdx_json
+  _sf_package_json @salesforce/eslint-config-lwc
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" != *"Jest"* ]] || false
+}
+
+@test "salesforce: Prettier Apex detected from package.json" {
+  _minimal_sfdx_json
+  _sf_package_json prettier-plugin-apex
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Prettier Apex"* ]] || false
+}
+
+@test "salesforce: Code Analyzer detected from code-analyzer.yml" {
+  _minimal_sfdx_json
+  touch "$FAKE_PROJ/code-analyzer.yml"
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Code Analyzer"* ]] || false
+}
+
+@test "salesforce: Code Analyzer detected from code-analyzer.yaml" {
+  _minimal_sfdx_json
+  touch "$FAKE_PROJ/code-analyzer.yaml"
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Code Analyzer"* ]] || false
+}
+
+@test "salesforce: Code Analyzer detected from @salesforce/plugin-code-analyzer" {
+  _minimal_sfdx_json
+  _sf_package_json @salesforce/plugin-code-analyzer
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Code Analyzer"* ]] || false
+}
+
+@test "salesforce: Code Analyzer detected from @salesforce/sfdx-scanner" {
+  _minimal_sfdx_json
+  _sf_package_json @salesforce/sfdx-scanner
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Code Analyzer"* ]] || false
+}
+
+@test "salesforce: no Code Analyzer or Prettier Apex when absent" {
+  _minimal_sfdx_json
+  _sf_package_json @salesforce/sfdx-lwc-jest
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" != *"Code Analyzer"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Prettier"* ]] || false
+}
+
+@test "salesforce: testing renders before tooling, analyzers before formatters" {
+  _minimal_sfdx_json
+  touch "$FAKE_PROJ/.pmdrc"
+  _sf_package_json @salesforce/sfdx-lwc-jest @salesforce/eslint-config-lwc \
+    prettier-plugin-apex @salesforce/plugin-code-analyzer
+  bar_run salesforce "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"API"*"Jest (LWC)"*"Code Analyzer"*"ESLint (LWC)"*"Prettier Apex"* ]] || false
+  [[ "$BAR_OUTPUT" != *"PMD"* ]] || false
+}
+
+# ── BOTTOMLINE_SIGNAL_DIR: config file beside a manifest in a subdirectory ───
+
+@test "salesforce: Code Analyzer detected from code-analyzer.yml in the SIGNAL_DIR subdirectory" {
+  mkdir -p "$FAKE_PROJ/sf"
+  printf '{"packageDirectories":[{"path":"force-app","default":true}],"sourceApiVersion":"60.0"}\n' > "$FAKE_PROJ/sf/sfdx-project.json"
+  touch "$FAKE_PROJ/sf/code-analyzer.yml"
+  bar_run salesforce "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/sf"
+  [[ "$BAR_OUTPUT" == *"Code Analyzer"* ]] || false
 }

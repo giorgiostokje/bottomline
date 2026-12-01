@@ -16,7 +16,7 @@ teardown() { teardown_fake_home; }
   local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
   bl_run "$json" "$user_cfg"
   rm -rf "$proj_dir"
-  [[ "$BL_OUTPUT" == *"Swift"* ]]
+  [[ "$BL_OUTPUT" == *"Swift"* ]] || false
 }
 
 @test "auto_bars: no bar when signal absent from root (search_depth=0 default)" {
@@ -25,7 +25,7 @@ teardown() { teardown_fake_home; }
   local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
   bl_run "$json" "$user_cfg"
   rm -rf "$proj_dir"
-  [[ "$BL_OUTPUT" != *"Swift"* ]]
+  [[ "$BL_OUTPUT" != *"Swift"* ]] || false
 }
 
 # ── Subdir signal not detected when search_depth=0 ────────────────────────────
@@ -38,7 +38,7 @@ teardown() { teardown_fake_home; }
   local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
   bl_run "$json" "$user_cfg"
   rm -rf "$proj_dir"
-  [[ "$BL_OUTPUT" != *"Swift"* ]]
+  [[ "$BL_OUTPUT" != *"Swift"* ]] || false
 }
 
 # ── Subdir detection enabled ──────────────────────────────────────────────────
@@ -51,7 +51,7 @@ teardown() { teardown_fake_home; }
   local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
   bl_run "$json" "$user_cfg"
   rm -rf "$proj_dir"
-  [[ "$BL_OUTPUT" == *"Swift"* ]]
+  [[ "$BL_OUTPUT" == *"Swift"* ]] || false
 }
 
 @test "auto_bars: nested signal detected at depth 2 with search_depth=2" {
@@ -62,7 +62,7 @@ teardown() { teardown_fake_home; }
   local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
   bl_run "$json" "$user_cfg"
   rm -rf "$proj_dir"
-  [[ "$BL_OUTPUT" == *"Swift"* ]]
+  [[ "$BL_OUTPUT" == *"Swift"* ]] || false
 }
 
 @test "auto_bars: signal at depth 2 NOT detected with search_depth=1" {
@@ -73,7 +73,7 @@ teardown() { teardown_fake_home; }
   local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
   bl_run "$json" "$user_cfg"
   rm -rf "$proj_dir"
-  [[ "$BL_OUTPUT" != *"Swift"* ]]
+  [[ "$BL_OUTPUT" != *"Swift"* ]] || false
 }
 
 @test "auto_bars: root-level *.xcodeproj directory detected" {
@@ -83,7 +83,7 @@ teardown() { teardown_fake_home; }
   local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
   bl_run "$json" '{"auto_bars":{"enabled":true},"segments":{"enabled":[]}}'
   rm -rf "$proj_dir"
-  [[ "$BL_OUTPUT" == *"Swift"* ]]
+  [[ "$BL_OUTPUT" == *"Swift"* ]] || false
 }
 
 @test "auto_bars: nested *.xcodeproj directory detected at depth 1 with search_depth=1" {
@@ -94,7 +94,7 @@ teardown() { teardown_fake_home; }
   local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
   bl_run "$json" "$user_cfg"
   rm -rf "$proj_dir"
-  [[ "$BL_OUTPUT" == *"Swift"* ]]
+  [[ "$BL_OUTPUT" == *"Swift"* ]] || false
 }
 
 # ── Pruning ───────────────────────────────────────────────────────────────────
@@ -107,7 +107,7 @@ teardown() { teardown_fake_home; }
   local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
   bl_run "$json" "$user_cfg"
   rm -rf "$proj_dir"
-  [[ "$BL_OUTPUT" != *"Swift"* ]]
+  [[ "$BL_OUTPUT" != *"Swift"* ]] || false
 }
 
 @test "auto_bars: vendor dir is pruned during subdir search" {
@@ -118,7 +118,7 @@ teardown() { teardown_fake_home; }
   local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
   bl_run "$json" "$user_cfg"
   rm -rf "$proj_dir"
-  [[ "$BL_OUTPUT" != *"Swift"* ]]
+  [[ "$BL_OUTPUT" != *"Swift"* ]] || false
 }
 
 @test "auto_bars: .build dir is pruned during subdir search" {
@@ -129,7 +129,7 @@ teardown() { teardown_fake_home; }
   local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
   bl_run "$json" "$user_cfg"
   rm -rf "$proj_dir"
-  [[ "$BL_OUTPUT" != *"Swift"* ]]
+  [[ "$BL_OUTPUT" != *"Swift"* ]] || false
 }
 
 # ── Shallowest match wins ─────────────────────────────────────────────────────
@@ -143,7 +143,69 @@ teardown() { teardown_fake_home; }
   local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
   bl_run "$json" "$user_cfg"
   rm -rf "$proj_dir"
-  [[ "$BL_OUTPUT" == *"Swift"* ]]
-  [[ "$BL_OUTPUT" == *"5.9"* ]]
-  [[ "$BL_OUTPUT" != *"5.7"* ]]
+  [[ "$BL_OUTPUT" == *"Swift"* ]] || false
+  [[ "$BL_OUTPUT" == *"5.9"* ]] || false
+  [[ "$BL_OUTPUT" != *"5.7"* ]] || false
+}
+
+# ── Lua module-tree signals (Neovim plugin layout) ────────────────────────────
+
+@test "auto_bars: Neovim plugin layout (lua/ + plugin/) triggers the lua bar" {
+  local proj_dir; proj_dir=$(mktemp -d)
+  mkdir -p "$proj_dir/lua/foo" "$proj_dir/plugin"
+  printf 'return {}\n' > "$proj_dir/lua/foo/init.lua"
+  printf 'command! Foo lua require("foo")\n' > "$proj_dir/plugin/foo.vim"
+  local user_cfg='{"auto_bars":{"enabled":true},"segments":{"enabled":[]}}'
+  local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
+  bl_run "$json" "$user_cfg"
+  rm -rf "$proj_dir"
+  [[ "$BL_OUTPUT" == *"Neovim plugin"* ]] || false
+}
+
+@test "auto_bars: Vimscript-only plugin/ and empty lua/ do not trigger the lua bar" {
+  local proj_dir; proj_dir=$(mktemp -d)
+  mkdir -p "$proj_dir/lua" "$proj_dir/plugin"
+  printf 'command! Foo echo 1\n' > "$proj_dir/plugin/foo.vim"
+  local user_cfg='{"auto_bars":{"enabled":true},"segments":{"enabled":[]}}'
+  local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
+  bl_run "$json" "$user_cfg"
+  rm -rf "$proj_dir"
+  [[ "$BL_OUTPUT" != *"Lua"* ]] || false
+}
+
+@test "auto_bars: root-level *.csproj detects the dotnet bar" {
+  local proj_dir; proj_dir=$(mktemp -d)
+  printf '%s\n' '<Project Sdk="Microsoft.NET.Sdk"></Project>' > "$proj_dir/App.csproj"
+  local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
+  bl_run "$json" '{"auto_bars":{"enabled":true},"segments":{"enabled":[]}}'
+  rm -rf "$proj_dir"
+  [[ "$BL_OUTPUT" == *".NET"* ]] || false
+}
+
+@test "auto_bars: root-level *.fsproj detects the dotnet bar" {
+  local proj_dir; proj_dir=$(mktemp -d)
+  printf '%s\n' '<Project Sdk="Microsoft.NET.Sdk"></Project>' > "$proj_dir/App.fsproj"
+  local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
+  bl_run "$json" '{"auto_bars":{"enabled":true},"segments":{"enabled":[]}}'
+  rm -rf "$proj_dir"
+  [[ "$BL_OUTPUT" == *".NET"* ]] || false
+}
+
+@test "auto_bars: root-level *.sln detects the dotnet bar" {
+  local proj_dir; proj_dir=$(mktemp -d)
+  printf 'Microsoft Visual Studio Solution File, Format Version 12.00\n' > "$proj_dir/App.sln"
+  local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
+  bl_run "$json" '{"auto_bars":{"enabled":true},"segments":{"enabled":[]}}'
+  rm -rf "$proj_dir"
+  [[ "$BL_OUTPUT" == *".NET"* ]] || false
+}
+
+@test "auto_bars: nested *.csproj detects the dotnet bar at depth 1 with search_depth=1" {
+  local proj_dir; proj_dir=$(mktemp -d)
+  mkdir -p "$proj_dir/src"
+  printf '%s\n' '<Project Sdk="Microsoft.NET.Sdk"></Project>' > "$proj_dir/src/App.csproj"
+  local json; json=$(printf '{}' | jq --arg d "$proj_dir" '.workspace.current_dir = $d')
+  bl_run "$json" '{"auto_bars":{"enabled":true,"search_depth":1},"segments":{"enabled":[]}}'
+  rm -rf "$proj_dir"
+  [[ "$BL_OUTPUT" == *".NET"* ]] || false
 }

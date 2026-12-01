@@ -71,6 +71,8 @@ Themes sit above per-file color keys: when `appearance.theme` is set, it overrid
 
 **Bats gotcha:** never write `"${var:-{}}"` in test helpers or bats-loaded scripts. Bash parses `${1:-{}` as the expansion (default = `{`) and appends the remaining `}` as a literal, corrupting JSON with nested braces. Use a plain `"$1"` with a separate empty check instead.
 
+**Bats gotcha — `[[ ]]` on bash 3.2:** bats runs under `/bin/bash` 3.2 on macOS, where a failing `[[ ... ]]` does not trigger `set -e`. Only the last command of a test decides its result, so a false `[[ ]]` earlier in the test passes silently. Write every `[[ ... ]]` assertion as `[[ ... ]] || false` (or `|| return 1`). `[ ... ]` and `run` are not affected. A `! cmd` line never fails a test except as its last command (bats documents this): use `run ! cmd` or `cmd && false` elsewhere.
+
 ### Skills
 
 End-user skills live in `skills/` and are exposed as `/bottomline:<name>` in Claude Code:
@@ -106,6 +108,11 @@ Every language/ecosystem bar in `bars/` follows this canonical 6-slot order. Slo
 | 5    | Testing         | RSpec, pytest, Jest, JUnit, bats, Pest, Ginkgo    |
 | 6    | Tooling         | ShellCheck, golangci-lint, GORM, Tailwind CSS     |
 
+**Slot notes:**
+
+- Monorepo tools (Turborepo, Nx) go in slot 2, after the package manager.
+- `kotlin.sh` reads the root build file, the module build files one level down (`*/build.gradle.kts`, `*/build.gradle`) and `gradle/libs.versions.toml` for every segment; a version comes from the build files first, then from the catalog.
+
 **Required coverage:** every language bar must include at least one slot-5 (testing) and one slot-6 (static analysis) segment when the relevant tool is detected. Bars that physically cannot detect testing (e.g. `salesforce.sh`) document the reason in a comment.
 
 **Tooling sub-order (slot 6):** within the tooling slot, items must appear in this order:
@@ -124,7 +131,7 @@ Every language/ecosystem bar in `bars/` follows this canonical 6-slot order. Slo
 |--------|---------------------|----------------------|--------------------------------------------|
 | PHP    | PHPUnit             | Pest                 | Pest detected → show Pest only             |
 | Dart   | `test` package      | `flutter_test`       | Flutter app → show `flutter_test` only     |
-| Swift  | XCTest              | Quick/Swift Testing | Quick present → show Quick, suppress XCTest; Swift Testing also suppresses XCTest |
+| Swift  | XCTest              | Quick/Swift Testing | Quick present → show Quick, suppress XCTest; Swift Testing also suppresses XCTest. Applies to SPM and Xcode projects. Nimble is a matcher library, shown beside Quick or XCTest |
 | Go     | go test (stdlib)    | Ginkgo               | Ginkgo present → show Ginkgo, suppress testify |
 | Java   | JUnit 4             | JUnit 5              | Both present → show JUnit 5 only           |
 
@@ -135,18 +142,25 @@ Every language/ecosystem bar in `bars/` follows this canonical 6-slot order. Slo
 | PHP        | PHPStan      | Larastan  | Larastan detected → show Larastan only      |
 | PHP        | PHP-CS-Fixer | Pint      | Pint detected → show Pint only              |
 | Python     | isort        | ruff      | ruff detected → suppress isort (ruff handles import sorting) |
+| Ruby       | RuboCop      | Standard  | Standard detected → show Standard only      |
+| Python     | flake8, pylint | ruff    | ruff detected → suppress flake8 and pylint  |
+| Salesforce | PMD          | Code Analyzer | Code Analyzer detected → show Code Analyzer only (it wraps PMD) |
+| Python     | pyright      | basedpyright | basedpyright detected → suppress pyright |
 
 **Single-purpose tool preference** — when two tools serve the same job and cannot meaningfully coexist, prefer one:
 
 | Stack      | Tool A  | Tool B    | Rule                                              |
 |------------|---------|-----------|---------------------------------------------------|
 | Java       | Flyway  | Liquibase | Flyway detected → suppress Liquibase (same DB migration job) |
+| Go         | golang-migrate | goose | golang-migrate detected → suppress goose (same DB migration job) |
 
 **Framework adapter suppression** — when a meta-framework wraps an adapter internally, suppress the adapter:
 
 | Stack      | Adapter | Meta-framework | Rule                                              |
 |------------|---------|----------------|---------------------------------------------------|
 | JavaScript | Express | NestJS         | NestJS detected → suppress Express                |
+| JavaScript | React   | React Router v7 (`@react-router/dev`), TanStack Start | Either detected → suppress bare React (Next.js and Remix do the same) |
+| JavaScript | Vite    | React Router v7, TanStack Start, Qwik | Any detected → suppress Vite (Nuxt, SvelteKit and Astro do the same) |
 
 Frameworks that serve **different jobs** (unit vs E2E, linting vs formatting, test vs type-check) are *not* suppressed — show all present.
 
@@ -172,6 +186,8 @@ Never write raw byte literals into config JSON, and never write hex codepoint st
 **State color rule:** when `state` is set and a version or qualifier is present, that accent part changes color; the label/primary stays text. When there is no version/qualifier, the label/primary changes color. Icon is never recolored.
 
 `bl_version_seg` is an alias for `bl_seg` kept for backward compatibility — existing call sites need no change.
+
+**Untrusted text:** file-, git-, API- and payload-derived values pass through `bl_clean` / `bl_clean_to` (`lib/ansi.sh`), which strips control characters so a value cannot inject terminal escapes. `bl_seg`, `bl_data_seg` and `bl_version_seg` apply it to label/primary/version/qualifier; a raw `add_seg` site that interpolates such a value must call `bl_clean_to` on it first. Never apply it to icons or to escapes a helper adds itself.
 
 ### `bl_version_seg` empty-icon behavior
 

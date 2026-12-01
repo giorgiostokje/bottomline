@@ -97,6 +97,14 @@ bl_read_state() {
   [[ -n "$HOME" ]] && short_dir="${cdir/#$HOME/~}"
   dir_label="${short_dir##*/}"; [[ -z "$dir_label" ]] && dir_label="$short_dir"
 
+  # Payload- and git-derived text is rendered into the terminal: strip control
+  # characters so a value cannot inject escapes (lib/ansi.sh bl_clean).
+  bl_clean_to model "$model"
+  bl_clean_to effort "$effort"
+  bl_clean_to branch "$branch"
+  bl_clean_to branch_url "$branch_url" 2048
+  bl_clean_to dir_label "$dir_label"
+
   five_rem=$(secs_until_reset "$five_raw")
   week_rem=$(secs_until_reset "$week_raw")
 }

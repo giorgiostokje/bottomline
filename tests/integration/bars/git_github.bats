@@ -48,8 +48,8 @@ MOCK
   _make_gh '[{"status":"completed","conclusion":"success"}]' \
            '{"state":"OPEN","number":1,"isDraft":false,"reviewDecision":null}'
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"passed"* ]]
-  [[ "$BAR_OUTPUT" != *"PR #"* ]]
+  [[ "$BAR_OUTPUT" != *"passed"* ]] || false
+  [[ "$BAR_OUTPUT" != *"PR #"* ]] || false
 }
 
 @test "git: no GitHub segments when gh returns an error" {
@@ -59,8 +59,8 @@ exit 1
 MOCK
   chmod +x "$_mock_bin/gh"
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"passed"* ]]
-  [[ "$BAR_OUTPUT" != *"PR #"* ]]
+  [[ "$BAR_OUTPUT" != *"passed"* ]] || false
+  [[ "$BAR_OUTPUT" != *"PR #"* ]] || false
 }
 
 @test "git: no GitHub segments when in detached HEAD" {
@@ -68,8 +68,8 @@ MOCK
   _make_gh '[{"status":"completed","conclusion":"success"}]' \
            '{"state":"OPEN","number":1,"isDraft":false,"reviewDecision":null}'
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"passed"* ]]
-  [[ "$BAR_OUTPUT" != *"PR #"* ]]
+  [[ "$BAR_OUTPUT" != *"passed"* ]] || false
+  [[ "$BAR_OUTPUT" != *"PR #"* ]] || false
 }
 
 # ── CI status ─────────────────────────────────────────────────────────────────
@@ -77,46 +77,46 @@ MOCK
 @test "git: CI success shows 'passed'" {
   _make_gh '[{"status":"completed","conclusion":"success"}]' '{}'
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"passed"* ]]
+  [[ "$BAR_OUTPUT" == *"passed"* ]] || false
 }
 
 @test "git: CI failure shows 'failed'" {
   _make_gh '[{"status":"completed","conclusion":"failure"}]' '{}'
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"failed"* ]]
+  [[ "$BAR_OUTPUT" == *"failed"* ]] || false
 }
 
 @test "git: CI timed_out shows 'timed out'" {
   _make_gh '[{"status":"completed","conclusion":"timed_out"}]' '{}'
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"timed out"* ]]
+  [[ "$BAR_OUTPUT" == *"timed out"* ]] || false
 }
 
 @test "git: CI in_progress shows 'running'" {
   _make_gh '[{"status":"in_progress","conclusion":null}]' '{}'
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"running"* ]]
+  [[ "$BAR_OUTPUT" == *"running"* ]] || false
 }
 
 @test "git: CI queued shows 'queued'" {
   _make_gh '[{"status":"queued","conclusion":null}]' '{}'
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"queued"* ]]
+  [[ "$BAR_OUTPUT" == *"queued"* ]] || false
 }
 
 @test "git: CI cancelled produces no CI segment" {
   _make_gh '[{"status":"completed","conclusion":"cancelled"}]' '{}'
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"cancelled"* ]]
+  [[ "$BAR_OUTPUT" != *"cancelled"* ]] || false
 }
 
 @test "git: no CI segment when run list is empty" {
   _make_gh '[]' '{}'
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"passed"* ]]
-  [[ "$BAR_OUTPUT" != *"failed"* ]]
-  [[ "$BAR_OUTPUT" != *"running"* ]]
-  [[ "$BAR_OUTPUT" != *"queued"* ]]
+  [[ "$BAR_OUTPUT" != *"passed"* ]] || false
+  [[ "$BAR_OUTPUT" != *"failed"* ]] || false
+  [[ "$BAR_OUTPUT" != *"running"* ]] || false
+  [[ "$BAR_OUTPUT" != *"queued"* ]] || false
 }
 
 # ── PR state ──────────────────────────────────────────────────────────────────
@@ -124,48 +124,48 @@ MOCK
 @test "git: open PR with no reviews shows PR number" {
   _make_gh '[]' '{"state":"OPEN","number":42,"isDraft":false,"reviewDecision":null}'
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"PR #42"* ]]
+  [[ "$BAR_OUTPUT" == *"PR #42"* ]] || false
   # IC_PR plain fallback is '#'; verify icon precedes "PR" in output
-  [[ "$BAR_OUTPUT" == *"# PR #42"* ]]
+  [[ "$BAR_OUTPUT" == *"# PR #42"* ]] || false
 }
 
 @test "git: draft PR shows 'draft'" {
   _make_gh '[]' '{"state":"OPEN","number":7,"isDraft":true,"reviewDecision":null}'
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"PR #7"* ]]
-  [[ "$BAR_OUTPUT" == *"draft"* ]]
+  [[ "$BAR_OUTPUT" == *"PR #7"* ]] || false
+  [[ "$BAR_OUTPUT" == *"draft"* ]] || false
 }
 
 @test "git: approved PR shows PR number and approval status" {
   _make_gh '[]' '{"state":"OPEN","number":12,"isDraft":false,"reviewDecision":"APPROVED"}'
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"PR #12"* ]]
-  [[ "$BAR_OUTPUT" == *"approved"* ]]
+  [[ "$BAR_OUTPUT" == *"PR #12"* ]] || false
+  [[ "$BAR_OUTPUT" == *"approved"* ]] || false
 }
 
 @test "git: changes-requested PR shows 'changes'" {
   _make_gh '[]' '{"state":"OPEN","number":99,"isDraft":false,"reviewDecision":"CHANGES_REQUESTED"}'
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"PR #99"* ]]
-  [[ "$BAR_OUTPUT" == *"changes"* ]]
+  [[ "$BAR_OUTPUT" == *"PR #99"* ]] || false
+  [[ "$BAR_OUTPUT" == *"changes"* ]] || false
 }
 
 @test "git: closed PR produces no PR segment" {
   _make_gh '[]' '{"state":"CLOSED","number":5,"isDraft":false,"reviewDecision":null}'
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"PR #5"* ]]
+  [[ "$BAR_OUTPUT" != *"PR #5"* ]] || false
 }
 
 @test "git: merged PR produces no PR segment" {
   _make_gh '[]' '{"state":"MERGED","number":3,"isDraft":false,"reviewDecision":null}'
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"PR #3"* ]]
+  [[ "$BAR_OUTPUT" != *"PR #3"* ]] || false
 }
 
 @test "git: empty gh pr view output produces no PR segment" {
   _make_gh '[]' ''
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" != *"PR #"* ]]
+  [[ "$BAR_OUTPUT" != *"PR #"* ]] || false
 }
 
 # ── Combined ──────────────────────────────────────────────────────────────────
@@ -174,8 +174,8 @@ MOCK
   _make_gh '[{"status":"completed","conclusion":"success"}]' \
            '{"state":"OPEN","number":42,"isDraft":false,"reviewDecision":"APPROVED"}'
   bar_run git "$FAKE_PROJ"
-  [[ "$BAR_OUTPUT" == *"passed"* ]]
-  [[ "$BAR_OUTPUT" == *"PR #42"* ]]
+  [[ "$BAR_OUTPUT" == *"passed"* ]] || false
+  [[ "$BAR_OUTPUT" == *"PR #42"* ]] || false
 }
 
 @test "git: CI gear icon and PR fork icon present in emoji mode" {
@@ -198,6 +198,6 @@ MOCK
     bash "$BOTTOMLINE_ROOT/bars/git.sh"
   )
   _stripped=$(printf '%s' "$_raw" | strip_ansi)
-  [[ "$_stripped" == *"⚙"* ]]   # IC_CI gear (nf-fa-cog emoji fallback)
-  [[ "$_stripped" == *"⑂"* ]]   # IC_PR fork (nf-fa-code_fork emoji fallback)
+  [[ "$_stripped" == *"⚙"* ]] || false   # IC_CI gear (nf-fa-cog emoji fallback)
+  [[ "$_stripped" == *"⑂"* ]] || false   # IC_PR fork (nf-fa-code_fork emoji fallback)
 }

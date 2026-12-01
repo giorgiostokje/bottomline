@@ -18,8 +18,8 @@ setup() {
   bl_version_seg "$IC_PYTHON" Python "3.11"
   [ ${#_sc[@]} -eq 1 ]
   plain=$(printf '%s' "${_sc[0]}" | strip_ansi)
-  [[ "$plain" == *"Python"* ]]
-  [[ "$plain" == *"v3.11"* ]]
+  [[ "$plain" == *"Python"* ]] || false
+  [[ "$plain" == *"v3.11"* ]] || false
 }
 
 @test "bl_version_seg: icon + label only (empty version)" {
@@ -27,22 +27,22 @@ setup() {
   bl_version_seg "$IC_PYTHON" Python ""
   [ ${#_sc[@]} -eq 1 ]
   plain=$(printf '%s' "${_sc[0]}" | strip_ansi)
-  [[ "$plain" == *"Python"* ]]
-  [[ "$plain" != *"v"* ]]
+  [[ "$plain" == *"Python"* ]] || false
+  [[ "$plain" != *"v"* ]] || false
 }
 
 @test "bl_version_seg: no icon (icon-type=none)" {
   bl_version_seg "" Python "3.11"
   [ ${#_sc[@]} -eq 1 ]
   plain=$(printf '%s' "${_sc[0]}" | strip_ansi)
-  [[ "$plain" == "Python v3.11" ]]
+  [[ "$plain" == "Python v3.11" ]] || false
 }
 
 @test "bl_version_seg: no icon, no version" {
   bl_version_seg "" Python ""
   [ ${#_sc[@]} -eq 1 ]
   plain=$(printf '%s' "${_sc[0]}" | strip_ansi)
-  [[ "$plain" == "Python" ]]
+  [[ "$plain" == "Python" ]] || false
 }
 
 @test "bl_version_seg: multiple calls accumulate segments" {

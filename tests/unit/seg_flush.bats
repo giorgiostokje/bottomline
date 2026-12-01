@@ -23,7 +23,7 @@ source "$BOTTOMLINE_ROOT/lib/helpers.sh"
   [ "$status" -eq 0 ]
   [ -n "$output" ]
   plain=$(printf '%s' "$output" | strip_ansi)
-  [[ "$plain" == *"hello"* ]]
+  [[ "$plain" == *"hello"* ]] || false
   sep_count=$(printf '%s' "$plain" | tr -cd '>' | wc -c | tr -d ' ')
   [ "$sep_count" -eq 1 ]
 }
@@ -33,9 +33,9 @@ source "$BOTTOMLINE_ROOT/lib/helpers.sh"
   run flush '"#1a1a1a"'
   [ "$status" -eq 0 ]
   plain=$(printf '%s' "$output" | strip_ansi)
-  [[ "$plain" == *"one"* ]]
-  [[ "$plain" == *"two"* ]]
-  [[ "$plain" == *"three"* ]]
+  [[ "$plain" == *"one"* ]] || false
+  [[ "$plain" == *"two"* ]] || false
+  [[ "$plain" == *"three"* ]] || false
   sep_count=$(printf '%s' "$plain" | tr -cd '>' | wc -c | tr -d ' ')
   [ "$sep_count" -eq 3 ]
 }
@@ -45,8 +45,8 @@ source "$BOTTOMLINE_ROOT/lib/helpers.sh"
   raw=$(flush '["#000000","#FFFFFF"]')
   [ -n "$raw" ]
   plain=$(printf '%s' "$raw" | strip_ansi)
-  [[ "$plain" == *"alpha"* ]]
-  [[ "$plain" == *"beta"* ]]
+  [[ "$plain" == *"alpha"* ]] || false
+  [[ "$plain" == *"beta"* ]] || false
 }
 
 @test "flush: separator placement — one separator between adjacent segments plus one after last" {

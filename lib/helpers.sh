@@ -31,10 +31,11 @@ bl_cache_write() {
   fi
 }
 
+# A directory counts too: its mtime changes when an entry is added or removed.
 bl_mtime_fingerprint() {
   local mtimes=''
   for f in "$@"; do
-    if [[ -f "$f" ]]; then
+    if [[ -f "$f" || -d "$f" ]]; then
       mtimes+=$(stat -c '%Y' "$f" 2>/dev/null || stat -f '%m' "$f" 2>/dev/null || printf '0')
       mtimes+=$'\n'
     else
@@ -122,13 +123,36 @@ bl_icon_set() {
   esac
 }
 
+# bl_config_file <name>...
+# True when any named file exists beside the manifest ($SIGNAL_DIR, which
+# differs from $PROJ when the manifest is in a subdirectory) or at the project
+# root ($PROJ). Use it for tool config files (linters, formatters, runners).
+bl_config_file() { bl_config_path "$@" > /dev/null; }
+
+# bl_config_path <name>...
+# Prints the path of the first named file found, $SIGNAL_DIR before $PROJ;
+# returns 1 when none exists.
+# shellcheck disable=SC2153  # SIGNAL_DIR and PROJ are set by the calling bar
+bl_config_path() {
+  local _bl_n _bl_d
+  for _bl_d in "${SIGNAL_DIR:-$PROJ}" "$PROJ"; do
+    [[ -n "$_bl_d" ]] || continue
+    for _bl_n in "$@"; do
+      [[ -f "$_bl_d/$_bl_n" ]] && { printf '%s' "$_bl_d/$_bl_n"; return 0; }
+    done
+  done
+  return 1
+}
+
 # bl_seg <icon> <label> [version] [state]
 # Universal segment helper. Icon always accent regardless of state.
 # state="warn": label (or version if present) turns FG_WARN; appends ⚠.
 # state="crit": label (or version if present) turns FG_CRIT; appends 🛑.
 # Empty icon: no leading FG_ACCENT escape (icon-type=none behaviour).
+# Label and version pass through bl_clean (lib/ansi.sh); the icon does not.
 bl_seg() {
-  local icon="$1" label="$2" version="${3:-}" state="${4:-}"
+  local icon="$1" label version state="${4:-}"
+  bl_clean_to label "$2"; bl_clean_to version "${3:-}"
   local lc="$FG_TEXT" vc="$FG_ACCENT" trail=""
   if [[ "$state" == "warn" ]]; then
     if [[ -z "$version" ]]; then lc="$FG_WARN"; else vc="$FG_WARN"; fi
@@ -152,9 +176,10 @@ bl_seg() {
 # Two-element data segment. Primary is FG_TEXT; qualifier is normal-weight FG_ACCENT.
 # bullet="1": insert "·" separator (use when primary and qualifier are logically independent).
 # suffix: icon appended after qualifier, colored by state (replaces ⚠/🛑 trail when non-empty).
-# state/trail rules same as bl_seg.
+# state/trail rules same as bl_seg. Primary and qualifier pass through bl_clean.
 bl_data_seg() {
-  local icon="$1" primary="$2" qualifier="${3:-}" state="${4:-}" bullet="${5:-}" suffix="${6:-}"
+  local icon="$1" primary qualifier state="${4:-}" bullet="${5:-}" suffix="${6:-}"
+  bl_clean_to primary "$2"; bl_clean_to qualifier "${3:-}"
   local pc="$FG_TEXT" qc="$FG_ACCENT" sc="$FG_ACCENT" trail=""
   if [[ "$state" == "warn" ]]; then
     if [[ -z "$qualifier" ]]; then pc="$FG_WARN"; else qc="$FG_WARN"; fi
