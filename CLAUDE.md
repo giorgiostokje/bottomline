@@ -161,7 +161,7 @@ Every language/ecosystem bar in `bars/` follows this canonical 6-slot order. Slo
 | JavaScript | Express | NestJS         | NestJS detected → suppress Express                |
 | Rust       | axum    | Laravel Rust (`laravel-rust`) | Laravel Rust detected → suppress axum (it is built on axum) |
 | JavaScript | React   | React Router v7 (`@react-router/dev`), TanStack Start | Either detected → suppress bare React (Next.js and Remix do the same) |
-| JavaScript | Vite    | React Router v7, TanStack Start, Qwik | Any detected → suppress Vite (Nuxt, SvelteKit and Astro do the same) |
+| JavaScript | Vite    | React Router v7, TanStack Start, Qwik, Vite+ (`vite-plus`) | Any detected → suppress Vite (Nuxt, SvelteKit and Astro do the same) |
 
 Frameworks that serve **different jobs** (unit vs E2E, linting vs formatting, test vs type-check) are *not* suppressed — show all present.
 
