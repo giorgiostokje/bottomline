@@ -423,7 +423,7 @@ PHP runtime version, then packages from `composer.lock`: frameworks (Laravel, Lu
 
 **Signal:** `package.json`, `deno.json`, `deno.jsonc`, `deno.lock`
 
-Runtimes (Node, Bun, Deno) and TypeScript, package manager, monorepo tools (Turborepo, Nx), then installed versions from `node_modules` for: Next.js, React, Remix, React Router, TanStack Start, Expo, React Native, Nuxt, Vue, SvelteKit, Svelte, Angular, Astro, Electron, SolidJS, Preact, Qwik, Fastify, NestJS, Express, Hono, Elysia, Koa, Vite (suppressed when implied by a meta-framework), add-ons (shadcn/ui, TanStack Query, tRPC, Inertia), testing (Jest, Vitest, Testing Library, Storybook, Playwright, Cypress), linters and formatters (Oxlint, ESLint, Prettier, Biome), ORMs (Prisma, Drizzle, TypeORM, Mongoose, Kysely) and styling (Tailwind CSS, MUI, DaisyUI, UnoCSS). Built-in palette: yellow tones.
+Runtimes (Node, Bun, Deno) and TypeScript, package manager, monorepo tools (Turborepo, Nx), then installed versions from `node_modules` for: Next.js, React, Remix, React Router, TanStack Start, Expo, React Native, Nuxt, Vue, SvelteKit, Svelte, Angular, Astro, Electron, SolidJS, Preact, Qwik, Fastify, NestJS, Express, Hono, Elysia, Koa, Vite+, Vite (suppressed when implied by Vite+ or a meta-framework), add-ons (shadcn/ui, TanStack Query, tRPC, Inertia), testing (Jest, Vitest, Testing Library, Storybook, Playwright, Cypress), linters and formatters (Oxlint, ESLint, Oxfmt, Prettier, Biome; with Vite+, also from the `lint` and `fmt` blocks of `vite.config.*`), ORMs (Prisma, Drizzle, TypeORM, Mongoose, Kysely) and styling (Tailwind CSS, MUI, DaisyUI, UnoCSS). Built-in palette: yellow tones.
 
 #### `go` — Go ecosystem
 

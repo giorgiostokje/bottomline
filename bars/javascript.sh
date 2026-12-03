@@ -109,7 +109,8 @@ has_shadcn=false  has_tanstack_query=false has_trpc=false has_inertia=false
 has_jest=false has_vitest=false has_playwright=false has_cypress=false
 has_testing_library=false has_storybook=false
 has_tailwind=false has_eslint=false has_prettier=false has_biome=false
-has_oxlint=false  has_prisma=false  has_drizzle=false
+has_oxlint=false  has_oxfmt=false   has_vite_plus=false
+has_prisma=false  has_drizzle=false
 has_mui=false     has_daisyui=false has_unocss=false
 has_turbo=false   has_nx=false
 has_react_router=false has_tanstack_start=false tanstack_start_pkg='' has_qwik=false
@@ -129,6 +130,7 @@ while IFS= read -r dep; do
     solid-js)         has_solid=true     ;;
     preact)           has_preact=true    ;;
     vite)             has_vite=true      ;;
+    vite-plus)        has_vite_plus=true ;;
     @angular/core)    has_angular=true   ;;
     typescript)       has_ts=true        ;;
     astro)            has_astro=true     ;;
@@ -164,6 +166,7 @@ while IFS= read -r dep; do
     @storybook/vue3)  has_storybook=true ;;
     @storybook/svelte) has_storybook=true ;;
     oxlint)           has_oxlint=true    ;;
+    oxfmt)            has_oxfmt=true     ;;
     prisma)           has_prisma=true    ;;
     @prisma/client)   has_prisma=true    ;;
     drizzle-orm)      has_drizzle=true   ;;
@@ -182,6 +185,16 @@ done < <(jq -r '((.dependencies // {}) + (.devDependencies // {})) | keys[]' "$p
 if ! $has_eslint; then bl_config_file .eslintrc .eslintrc.js .eslintrc.cjs .eslintrc.json eslint.config.js eslint.config.mjs && has_eslint=true; fi
 if ! $has_prettier; then bl_config_file .prettierrc .prettierrc.json .prettierrc.js prettier.config.js && has_prettier=true; fi
 if ! $has_biome; then bl_config_file biome.json && has_biome=true; fi
+if ! $has_oxlint; then bl_config_file .oxlintrc.json .oxlintrc.jsonc oxlint.config.ts oxlint.config.mts && has_oxlint=true; fi
+if ! $has_oxfmt; then bl_config_file .oxfmtrc.json .oxfmtrc.jsonc oxfmt.config.ts oxfmt.config.mts && has_oxfmt=true; fi
+# Vite+ runs Oxlint (vp lint) and Oxfmt (vp fmt) from the lint and fmt blocks of vite.config.*.
+if $has_vite_plus; then
+  _vite_cfg=$(bl_config_path vite.config.ts vite.config.mts vite.config.js vite.config.mjs) || _vite_cfg=''
+  if [[ -n "$_vite_cfg" ]]; then
+    grep -Eq '^[[:space:]]*lint[[:space:]]*:' "$_vite_cfg" 2>/dev/null && has_oxlint=true
+    grep -Eq '^[[:space:]]*fmt[[:space:]]*:' "$_vite_cfg" 2>/dev/null && has_oxfmt=true
+  fi
+fi
 bl_config_file turbo.json && has_turbo=true
 bl_config_file nx.json && has_nx=true
 [[ -f "$SIGNAL_DIR/components.json" ]] && has_shadcn=true
@@ -243,8 +256,10 @@ $has_hono     && js_seg "$IC_WEB"      "Hono"     "hono"
 $has_elysia   && js_seg "$IC_WEB"      "Elysia"   "elysia"
 $has_koa      && js_seg "$IC_WEB"      "Koa"      "koa"
 
-# Vite — suppress when implied by Vite-native meta-frameworks.
-( $has_vite && ! $has_nuxt && ! $has_sveltekit && ! $has_astro \
+# Vite+ wraps Vite (its `vite` dep is an alias of @voidzero-dev/vite-plus-core).
+$has_vite_plus && js_seg "$IC_VITE" "Vite+" "vite-plus"
+# Vite — suppress when implied by Vite+ or a Vite-native meta-framework.
+( $has_vite && ! $has_vite_plus && ! $has_nuxt && ! $has_sveltekit && ! $has_astro \
     && ! $has_react_router && ! $has_tanstack_start && ! $has_qwik ) \
   && js_seg "$IC_VITE" "Vite" "vite"
 
@@ -266,6 +281,7 @@ $has_cypress         && js_seg "$IC_TEST" "Cypress" "cypress"
 # Sub-order: static analysis → ORM/DB → styling
 $has_oxlint   && js_seg "$IC_LINT" "Oxlint"        "oxlint"
 $has_eslint   && js_seg "$IC_LINT" "ESLint"        "eslint"
+$has_oxfmt    && js_seg "$IC_FMT"  "Oxfmt"         "oxfmt"
 $has_prettier && js_seg "$IC_FMT"  "Prettier"      "prettier"
 $has_biome    && js_seg "$IC_LINT" "Biome"         "@biomejs/biome"
 $has_prisma   && js_seg "$IC_DB"   "Prisma"        "prisma"

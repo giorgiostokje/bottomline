@@ -489,3 +489,81 @@ _pos() { printf '%s' "$BAR_OUTPUT" | grep -bo -- "$1" | head -1 | cut -d: -f1; }
   [[ "$BAR_OUTPUT" == *"Biome"* ]] || false
   [[ "$BAR_OUTPUT" == *"Turbo"* ]] || false
 }
+
+# ── Vite+, Oxlint and Oxfmt ───────────────────────────────────────────────────
+
+@test "javascript: Vite+ detected from vite-plus dep, suppresses the Vite it wraps" {
+  printf '%s\n' '{"devDependencies":{"vite":"npm:@voidzero-dev/vite-plus-core@0.1.0","vite-plus":"^0.1.0"}}' > "$FAKE_PROJ/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Vite+"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Vite "* ]] || false
+  [ "$(grep -o 'Vite' <<<"$BAR_OUTPUT" | wc -l | tr -d ' ')" -eq 1 ]
+}
+
+@test "javascript: Vite+ version read from node_modules" {
+  printf '%s\n' '{"devDependencies":{"vite-plus":"^0.1.0"}}' > "$FAKE_PROJ/package.json"
+  mkdir -p "$FAKE_PROJ/node_modules/vite-plus"
+  printf '{"version":"0.1.12"}\n' > "$FAKE_PROJ/node_modules/vite-plus/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Vite+ v0.1.12"* ]] || false
+}
+
+@test "javascript: Oxfmt detected from oxfmt dep and ordered before Prettier" {
+  printf '%s\n' '{"devDependencies":{"oxfmt":"^0.20.0","prettier":"^3.0.0"}}' > "$FAKE_PROJ/package.json"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Oxfmt"* ]] || false
+  [ "$(_pos Prettier)" -gt "$(_pos Oxfmt)" ]
+}
+
+@test "javascript: Oxlint and Oxfmt detected from their config files" {
+  printf '{"name":"x"}\n' > "$FAKE_PROJ/package.json"
+  printf '{}\n' > "$FAKE_PROJ/.oxlintrc.json"
+  printf '{}\n' > "$FAKE_PROJ/.oxfmtrc.jsonc"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Oxlint"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Oxfmt"* ]] || false
+}
+
+@test "javascript: Oxlint and Oxfmt TypeScript config files at the monorepo root" {
+  mkdir -p "$FAKE_PROJ/apps/web"
+  printf '{"name":"web"}\n' > "$FAKE_PROJ/apps/web/package.json"
+  printf 'export default {};\n' > "$FAKE_PROJ/oxlint.config.ts"
+  printf 'export default {};\n' > "$FAKE_PROJ/oxfmt.config.mts"
+  bar_run javascript "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/apps/web"
+  [[ "$BAR_OUTPUT" == *"Oxlint"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Oxfmt"* ]] || false
+}
+
+@test "javascript: Vite+ lint and fmt blocks in vite.config.ts show Oxlint and Oxfmt" {
+  printf '%s\n' '{"devDependencies":{"vite-plus":"^0.1.0"}}' > "$FAKE_PROJ/package.json"
+  cat > "$FAKE_PROJ/vite.config.ts" <<'EOF'
+import { defineConfig } from 'vite-plus';
+
+export default defineConfig({
+  lint: { options: { typeAware: true } },
+  fmt: {
+    singleQuote: true,
+  },
+});
+EOF
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Oxlint"* ]] || false
+  [[ "$BAR_OUTPUT" == *"Oxfmt"* ]] || false
+}
+
+@test "javascript: Vite+ without lint or fmt blocks shows neither Oxlint nor Oxfmt" {
+  printf '%s\n' '{"devDependencies":{"vite-plus":"^0.1.0"}}' > "$FAKE_PROJ/package.json"
+  printf "import { defineConfig } from 'vite-plus';\nexport default defineConfig({});\n" > "$FAKE_PROJ/vite.config.ts"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" != *"Oxlint"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Oxfmt"* ]] || false
+}
+
+@test "javascript: lint and fmt blocks in vite.config.ts without Vite+ show nothing" {
+  printf '%s\n' '{"devDependencies":{"vite":"^7.0.0"}}' > "$FAKE_PROJ/package.json"
+  printf 'export default { lint: {}, fmt: {} };\n' > "$FAKE_PROJ/vite.config.ts"
+  printf '  lint: {},\n  fmt: {},\n' >> "$FAKE_PROJ/vite.config.ts"
+  bar_run javascript "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" != *"Oxlint"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Oxfmt"* ]] || false
+}
