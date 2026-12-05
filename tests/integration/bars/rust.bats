@@ -4,7 +4,7 @@
 bats_require_minimum_version 1.5.0
 load '../../helpers'
 
-setup()    { setup_fake_proj; }
+setup()    { setup_fake_proj; hide_laravel_cli; }
 teardown() { teardown_fake_proj; }
 
 @test "rust: exits silently when no Cargo.toml" {
@@ -267,4 +267,20 @@ teardown() { teardown_fake_proj; }
   printf '[package]\nname="app"\nedition="2024"\n\n[dependencies.laravel-rust]\nversion = "0.4"\n' > "$FAKE_PROJ/Cargo.toml"
   bar_run rust "$FAKE_PROJ"
   [[ "$BAR_OUTPUT" == *"Laravel Rust"* ]] || false
+}
+
+# ── Laravel CLI ───────────────────────────────────────────────────────────────
+
+@test "rust: renders Laravel CLI version after Laravel Rust" {
+  printf '[package]\nname="app"\nedition="2024"\n\n[dependencies]\nlaravel-rust = "0.4"\n' > "$FAKE_PROJ/Cargo.toml"
+  printf '#!/bin/sh\necho "Laravel CLI 0.3.0"\n' > "$FAKE_PROJ/bin/laravel"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Laravel Rust"*"Laravel CLI v0.3.0"* ]] || false
+}
+
+@test "rust: no Laravel CLI without Laravel Rust" {
+  printf '[package]\nname="app"\nedition="2024"\n\n[dependencies]\naxum = "0.8"\n' > "$FAKE_PROJ/Cargo.toml"
+  printf '#!/bin/sh\necho "Laravel CLI 0.3.0"\n' > "$FAKE_PROJ/bin/laravel"
+  bar_run rust "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" != *"Laravel CLI"* ]] || false
 }

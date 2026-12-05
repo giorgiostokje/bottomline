@@ -38,6 +38,7 @@ bl_icon_set IC_PROTO     $'\xef\x80\xa2' '📡'   # U+F022  nf-fa-broadcast (gRP
 bl_icon_set IC_DESKTOP   $'\xef\x84\x88' '🖥'   # U+F108  nf-fa-desktop (desktop app framework)
 bl_icon_set IC_GAME      $'\xef\x84\xa2' '🎮'   # same glyph as the Lua bar's IC_GAME (game engine)
 bl_icon_set IC_LARAVEL   $'\xee\x9c\xbf' '🔥'   # U+E73F  nf-dev-laravel (same as the PHP bar)
+bl_icon_set IC_LARAVEL_CLI $'\xef\x84\xa0' '💻'  # U+F120  nf-fa-terminal
 
 # True when Cargo.toml declares the crate as a dependency: `name = ...` or
 # `name.workspace = true` inside a dependency table ([dependencies],
@@ -201,6 +202,9 @@ add_seg "$rust_seg"
 _fw_ic="$IC_WEB"
 [[ "$framework" == laravel-rust ]] && _fw_ic="$IC_LARAVEL"
 [[ -n "$framework" ]] && bl_version_seg "$_fw_ic" "$framework_display" "$framework_version"
+if [[ "$framework" == laravel-rust ]] && laravel_cli_version=$(bl_laravel_cli_version); then
+  bl_seg "$IC_LARAVEL_CLI" "Laravel CLI" "$laravel_cli_version"
+fi
 for _fw in "${app_frameworks[@]}"; do
   IFS='|' read -r _ic _label _ver <<< "$_fw"
   bl_version_seg "$_ic" "$_label" "$_ver"

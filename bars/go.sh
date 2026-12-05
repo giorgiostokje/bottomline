@@ -22,6 +22,8 @@ bl_icon_set IC_DB        $'\xef\x87\x80' '🗄'  # U+F1C0  nf-fa-database
 bl_icon_set IC_LINT      $'\xef\x80\x8c' '✓'   # U+F00C  nf-fa-check
 bl_icon_set IC_CLI       $'\xef\x84\xa1' '⌨'   # U+F121  nf-fa-keyboard
 bl_icon_set IC_PROTO     $'\xef\x80\xa2' '📡'   # U+F022  nf-fa-signal
+bl_icon_set IC_LARAVEL   $'\xee\x9c\xbf' '🔥'   # U+E73F  nf-dev-laravel (same as the PHP bar)
+bl_icon_set IC_LARAVEL_CLI $'\xef\x84\xa0' '💻'  # U+F120  nf-fa-terminal
 
 
 # ── Read go.mod ───────────────────────────────────────────────────────────────
@@ -44,7 +46,15 @@ go_direct_dep() {
 framework=''
 framework_display=''
 framework_version=''
+# Laravel Go (module go.laravel.com, laravel.com/go) comes first. Its driver
+# packages (go.laravel.com/db/...) do not match: go_direct_dep wants the
+# module path followed by a version.
+if framework_version=$(go_direct_dep 'go\.laravel\.com'); then
+  framework=laravel
+  framework_display='Laravel Go'
+fi
 for fw in gin echo fiber chi; do
+  [[ -n "$framework" ]] && break
   case "$fw" in
     gin)   pat='github.com/gin-gonic/gin'   ; disp='Gin'   ;;
     echo)  pat='github.com/labstack/echo'   ; disp='Echo'  ;;
@@ -148,7 +158,12 @@ $is_workspace && go_seg+=" ${FG_ACCENT}${IC_WORKSPACE}${FG_TEXT} workspace"
 add_seg "$go_seg"
 
 # Slot 3: Framework
-[[ -n "$framework" ]] && bl_seg "$IC_WEB" "$framework_display" "$framework_version"
+_fw_ic="$IC_WEB"
+[[ "$framework" == laravel ]] && _fw_ic="$IC_LARAVEL"
+[[ -n "$framework" ]] && bl_seg "$_fw_ic" "$framework_display" "$framework_version"
+if [[ "$framework" == laravel ]] && laravel_cli_version=$(bl_laravel_cli_version); then
+  bl_seg "$IC_LARAVEL_CLI" "Laravel CLI" "$laravel_cli_version"
+fi
 $has_templ && bl_seg "$IC_WEB" templ "$templ_version"
 $has_grpc && bl_seg "$IC_PROTO" gRPC "$grpc_version"
 $has_cobra && bl_seg "$IC_CLI" Cobra "$cobra_version"

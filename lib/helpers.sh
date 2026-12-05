@@ -209,6 +209,20 @@ bl_data_seg() {
 # Alias kept for backward compatibility. Delegates to bl_seg with no state.
 bl_version_seg() { bl_seg "$1" "$2" "${3:-}"; }
 
+# bl_laravel_cli_version
+# Prints the version of the Laravel CLI (the `laravel` binary that
+# laravel.com/install.sh puts in ~/.laravel/bin) from `laravel --version`,
+# whose output starts with "Laravel CLI". Returns 1 when no `laravel` is on
+# PATH or it is another binary, such as the older Composer "Laravel Installer".
+# Bars show it beside a Laravel framework segment (PHP, Go, Rust).
+bl_laravel_cli_version() {
+  command -v laravel > /dev/null 2>&1 || return 1
+  local out
+  out=$(laravel --version 2>/dev/null | head -1)
+  [[ "$out" == "Laravel CLI"* ]] || return 1
+  printf '%s' "$out" | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1
+}
+
 # bl_log <level> <script> <message>
 # Appends a timestamped entry to the log file when BOTTOMLINE_LOG_LEVEL is set
 # to a value at or above <level> in severity (error > warn > debug).
