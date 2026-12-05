@@ -417,7 +417,7 @@ Segments: current branch (or detached HEAD / tag), linked worktree name, operati
 
 **Signal:** `composer.json`
 
-PHP runtime version, then packages from `composer.lock`: frameworks (Laravel, Lumen, Symfony, CakePHP, Slim), Laravel stack add-ons (Octane, Boost, Reverb, Horizon, Pulse, Sanctum, Folio, Livewire, Flux, Volt, Inertia), Filament, testing (Pest suppresses PHPUnit; Dusk, Infection, Codeception, Behat), static analysis and formatting (Larastan suppresses PHPStan, Psalm, Pint suppresses PHP CS Fixer, PHP_CodeSniffer), Doctrine, Rector, and the local `.test` URL (clickable) from Flock (`flock sites`) or Laravel Herd. Built-in palette: purple tones.
+PHP runtime version, then packages from `composer.lock`: frameworks (Laravel, followed by the Laravel CLI when the `laravel` binary on `PATH` reports "Laravel CLI"; Lumen, Symfony, CakePHP, Slim), Laravel stack add-ons (Octane, Boost, Reverb, Horizon, Pulse, Sanctum, Folio, Livewire, Flux, Volt, Inertia), Filament, testing (Pest suppresses PHPUnit; Dusk, Infection, Codeception, Behat), static analysis and formatting (Larastan suppresses PHPStan, Psalm, Pint suppresses PHP CS Fixer, PHP_CodeSniffer), Doctrine, Rector, and the local `.test` URL (clickable) from Flock (`flock sites`) or Laravel Herd. Built-in palette: purple tones.
 
 #### `javascript` — JavaScript / Node.js ecosystem
 
@@ -427,7 +427,7 @@ Runtimes (Node, Bun, Deno) and TypeScript, package manager, monorepo tools (Turb
 
 #### `go` — Go ecosystem
 
-**Signal:** `go.mod` — Go version, workspace flag when `go.work` is present, framework (Gin, Echo, Fiber, chi), templ, gRPC, Cobra, testing (Ginkgo suppresses testify), golangci-lint, data packages (GORM, ent, sqlc, pgx, golang-migrate suppresses goose), buf. Built-in palette: cyan tones.
+**Signal:** `go.mod` — Go version, workspace flag when `go.work` is present, framework (Laravel Go from the `go.laravel.com` module, followed by the Laravel CLI when the `laravel` binary on `PATH` reports "Laravel CLI"; Gin, Echo, Fiber, chi), templ, gRPC, Cobra, testing (Ginkgo suppresses testify), golangci-lint, data packages (GORM, ent, sqlc, pgx, golang-migrate suppresses goose), buf. Built-in palette: cyan tones.
 
 #### `shell` — Shell / Bash ecosystem
 
@@ -443,7 +443,7 @@ Python runtime, package manager (uv/Poetry/PDM/Hatch/Pipenv), detected framework
 
 #### `rust` — Rust ecosystem
 
-**Signal:** `Cargo.toml` — Rust toolchain channel, edition, workspace flag, frameworks (Laravel Rust, Actix Web, axum, Rocket, warp, Leptos, Dioxus, Tauri, Bevy, Clap), Tokio, Tonic, testing (nextest, insta, proptest, mockall, Criterion), Clippy, sqlx, diesel, SeaORM. Built-in palette: orange-red tones.
+**Signal:** `Cargo.toml` — Rust toolchain channel, edition, workspace flag, frameworks (Laravel Rust, followed by the Laravel CLI when the `laravel` binary on `PATH` reports "Laravel CLI"; Actix Web, axum, Rocket, warp, Leptos, Dioxus, Tauri, Bevy, Clap), Tokio, Tonic, testing (nextest, insta, proptest, mockall, Criterion), Clippy, sqlx, diesel, SeaORM. Built-in palette: orange-red tones.
 
 #### `ruby` — Ruby ecosystem
 

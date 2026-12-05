@@ -4,7 +4,7 @@
 bats_require_minimum_version 1.5.0
 load '../../helpers'
 
-setup()    { setup_fake_proj; }
+setup()    { setup_fake_proj; hide_laravel_cli; }
 teardown() { teardown_fake_proj; }
 
 @test "php: exits silently when no composer.json" {
@@ -457,4 +457,32 @@ EOF
   printf 'level: 5\n' > "$FAKE_PROJ/api/phpstan.neon"
   bar_run php "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/api"
   [[ "$BAR_OUTPUT" == *"PHPStan"* ]] || false
+}
+
+# ── Laravel CLI ───────────────────────────────────────────────────────────────
+
+@test "php: renders Laravel CLI version after Laravel" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '%s\n' '{"packages":[{"name":"laravel/framework","version":"v13.0.0"}],"packages-dev":[]}' \
+    > "$FAKE_PROJ/composer.lock"
+  printf '#!/bin/sh\necho "Laravel CLI 0.3.0"\n' > "$FAKE_PROJ/bin/laravel"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Laravel v13.0.0"*"Laravel CLI v0.3.0"* ]] || false
+}
+
+@test "php: no Laravel CLI segment for the older Laravel Installer" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '%s\n' '{"packages":[{"name":"laravel/framework","version":"v13.0.0"}],"packages-dev":[]}' \
+    > "$FAKE_PROJ/composer.lock"
+  printf '#!/bin/sh\necho "Laravel Installer 5.9.2"\n' > "$FAKE_PROJ/bin/laravel"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" != *"Laravel CLI"* ]] || false
+  [[ "$BAR_OUTPUT" != *"5.9.2"* ]] || false
+}
+
+@test "php: no Laravel CLI segment without Laravel" {
+  printf '{"name":"test/app"}\n' > "$FAKE_PROJ/composer.json"
+  printf '#!/bin/sh\necho "Laravel CLI 0.3.0"\n' > "$FAKE_PROJ/bin/laravel"
+  bar_run php "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" != *"Laravel CLI"* ]] || false
 }

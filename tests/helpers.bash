@@ -138,6 +138,16 @@ setup_fake_proj() {
   FAKE_PROJ=$(mktemp -d)
 }
 
+# Puts a `laravel` stub that prints nothing first on PATH, so a Laravel CLI
+# installed on the machine does not show in bar output. Call after
+# setup_fake_proj. A test fakes the CLI by rewriting $FAKE_PROJ/bin/laravel.
+hide_laravel_cli() {
+  mkdir -p "$FAKE_PROJ/bin"
+  printf '#!/bin/sh\nexit 1\n' > "$FAKE_PROJ/bin/laravel"
+  chmod +x "$FAKE_PROJ/bin/laravel"
+  PATH="$FAKE_PROJ/bin:$PATH"
+}
+
 teardown_fake_proj() {
   if [[ -n "${FAKE_PROJ:-}" ]]; then
     rm -rf "$FAKE_PROJ"

@@ -16,6 +16,7 @@ bl_bar_init php "#ddd6f3" "#9898e0" '["#0d0b1e","#1c1850"]' \
 
 bl_icon_set IC_PHP      $'\xee\x9d\xa5' '🐘'  # U+E765  nf-dev-php
 bl_icon_set IC_LARAVEL  $'\xee\x9c\xbf' '🔥'  # U+E73F  nf-dev-laravel
+bl_icon_set IC_LARAVEL_CLI $'\xef\x84\xa0' '💻'  # U+F120  nf-fa-terminal
 bl_icon_set IC_LUMEN    $'\xee\x9c\xbf' '🔦'  # U+E73F  nf-dev-laravel  (Lumen = Laravel family)
 bl_icon_set IC_SYMFONY  $'\xee\x9d\x97' '🎵'  # U+E757  nf-dev-symfony
 bl_icon_set IC_CAKE     $'\xef\x87\xbd' '🎂'  # U+F1FD  nf-fa-birthday-cake
@@ -175,6 +176,9 @@ fi
 # ── Framework ─────────────────────────────────────────────────────────────────
 [[ -n "$laravel_version" ]] \
   && bl_version_seg "$IC_LARAVEL" Laravel "$laravel_version"
+if [[ -n "$laravel_version" ]] && laravel_cli_version=$(bl_laravel_cli_version); then
+  bl_seg "$IC_LARAVEL_CLI" "Laravel CLI" "$laravel_cli_version"
+fi
 [[ -n "$lumen_version" ]] \
   && bl_version_seg "$IC_LUMEN" Lumen "$lumen_version"
 [[ -n "$symfony_version" ]] \

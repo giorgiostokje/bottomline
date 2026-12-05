@@ -4,7 +4,7 @@
 bats_require_minimum_version 1.5.0
 load '../../helpers'
 
-setup()    { setup_fake_proj; }
+setup()    { setup_fake_proj; hide_laravel_cli; }
 teardown() { teardown_fake_proj; }
 
 @test "go: exits silently when no go.mod" {
@@ -225,4 +225,39 @@ teardown() { teardown_fake_proj; }
   bar_run go "$FAKE_PROJ" 0 '' '' "$FAKE_PROJ/svc"
   [[ "$BAR_OUTPUT" == *"sqlc"* ]] || false
   [[ "$BAR_OUTPUT" == *"buf"* || "$BAR_OUTPUT" == *"Buf"* ]] || false
+}
+
+# ── Laravel Go and the Laravel CLI ───────────────────────────────────────────
+
+@test "go: renders Laravel Go with version from go.mod" {
+  printf 'module app\n\ngo 1.27\n\nrequire (\n  go.laravel.com v0.2.0\n  go.laravel.com/db/sqlite v0.2.0\n)\n' > "$FAKE_PROJ/go.mod"
+  bar_run go "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Laravel Go v0.2.0"* ]] || false
+}
+
+@test "go: Laravel Go wins the framework slot over Gin" {
+  printf 'module app\n\ngo 1.27\n\nrequire (\n  github.com/gin-gonic/gin v1.10.0\n  go.laravel.com v0.2.0\n)\n' > "$FAKE_PROJ/go.mod"
+  bar_run go "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Laravel Go"* ]] || false
+  [[ "$BAR_OUTPUT" != *"Gin"* ]] || false
+}
+
+@test "go: a Laravel Go driver package alone is not Laravel Go" {
+  printf 'module app\n\ngo 1.27\n\nrequire (\n  go.laravel.com/db/sqlite v0.2.0\n)\n' > "$FAKE_PROJ/go.mod"
+  bar_run go "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" != *"Laravel Go"* ]] || false
+}
+
+@test "go: renders Laravel CLI version after Laravel Go" {
+  printf 'module app\n\ngo 1.27\n\nrequire (\n  go.laravel.com v0.2.0\n)\n' > "$FAKE_PROJ/go.mod"
+  printf '#!/bin/sh\necho "Laravel CLI 0.3.0"\n' > "$FAKE_PROJ/bin/laravel"
+  bar_run go "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" == *"Laravel Go v0.2.0"*"Laravel CLI v0.3.0"* ]] || false
+}
+
+@test "go: no Laravel CLI without Laravel Go" {
+  printf 'module app\n\ngo 1.27\n\nrequire (\n  github.com/gin-gonic/gin v1.10.0\n)\n' > "$FAKE_PROJ/go.mod"
+  printf '#!/bin/sh\necho "Laravel CLI 0.3.0"\n' > "$FAKE_PROJ/bin/laravel"
+  bar_run go "$FAKE_PROJ"
+  [[ "$BAR_OUTPUT" != *"Laravel CLI"* ]] || false
 }
