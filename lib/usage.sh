@@ -105,6 +105,11 @@ _bl_usage_stream() {
 
 bl_read_usage() {
   sum_in=0; sum_out=0; sum_cache_read=0; sum_cache_create=0; web_searches=0
+  if [[ "${bl_product:-}" == "antigravity" ]]; then
+    [[ "${payload_in_tokens:-}" =~ ^[0-9]+$ ]] && sum_in=$payload_in_tokens
+    [[ "${payload_out_tokens:-}" =~ ^[0-9]+$ ]] && sum_out=$payload_out_tokens
+    return 0
+  fi
   [[ -n "$transcript" && -f "$transcript" ]] || return 0
   _bl_usage_needed || return 0
 
