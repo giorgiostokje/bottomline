@@ -168,17 +168,61 @@ _only() {
 }
 
 @test "agy: project config in .agents/bottomline.json shadows .claude/bottomline.json" {
-  local proj; proj=$(mktemp -d)
+  local proj="$FAKE_HOME/proj"
   mkdir -p "$proj/.agents" "$proj/.claude"
   printf '%s' '{"segments":{"enabled":["effort"]}}' > "$proj/.agents/bottomline.json"
   printf '%s' '{"segments":{"enabled":["model"]}}'  > "$proj/.claude/bottomline.json"
 
   local json; json=$(jq -n --arg d "$proj" '{product:"antigravity",workspace:{current_dir:$d},model:{display_name:"Gemini 4",effort:"high"}}')
   bl_run "$json"
-  rm -rf "$proj"
 
   [[ "$BL_OUTPUT" == *"high"* ]] || false
   [[ "$BL_OUTPUT" != *"Gemini 4"* ]] || false
+}
+
+@test "agy: malformed quota values do not break rendering of other segments" {
+  local json='{
+    "product": "antigravity",
+    "model": {"display_name": "Gemini 4"},
+    "quota": "none"
+  }'
+  bl_run "$json" "$(_only model,usage_7d)"
+  [[ "$BL_OUTPUT" == *"Gemini 4"* ]] || false
+
+  json='{
+    "product": "antigravity",
+    "model": {"display_name": "Gemini 4"},
+    "quota": {"meta": "v1", "bad": {"remaining_fraction": "0.5"}}
+  }'
+  bl_run "$json" "$(_only model,usage_7d)"
+  [[ "$BL_OUTPUT" == *"Gemini 4"* ]] || false
+}
+
+@test "agy: float reset_in_seconds is floored for reset countdown" {
+  local json='{
+    "product": "antigravity",
+    "quota": {
+      "gemini-5h": {"remaining_fraction": 0.5, "reset_in_seconds": 7200.9}
+    }
+  }'
+  bl_run "$json" "$(_only usage_5h)"
+  [[ "$BL_OUTPUT" == *"50%"* ]] || false
+  [[ "$BL_OUTPUT" == *"2h0m"* ]] || false
+}
+
+@test "claude regression: ignores agy config paths and quota when product is absent" {
+  local proj="$FAKE_HOME/proj"
+  mkdir -p "$FAKE_HOME/.gemini/antigravity-cli" "$proj/.agents" "$proj/.claude"
+  printf '%s' '{"segments":{"enabled":["effort"]}}' > "$FAKE_HOME/.gemini/antigravity-cli/bottomline.json"
+  printf '%s' '{"segments":{"enabled":["effort"]}}' > "$proj/.agents/bottomline.json"
+  printf '%s' '{"segments":{"enabled":["model","usage_7d"]}}' > "$proj/.claude/bottomline.json"
+
+  local json; json=$(jq -n --arg d "$proj" '{workspace:{current_dir:$d},model:{display_name:"Opus"},effort:{level:"high"},quota:{"gemini-weekly":{"remaining_fraction":0.5,"reset_in_seconds":86400}}}')
+  bl_run "$json"
+
+  [[ "$BL_OUTPUT" == *"Opus"* ]] || false
+  [[ "$BL_OUTPUT" != *"high"* ]] || false
+  [[ "$BL_OUTPUT" != *"50%"* ]] || false
 }
 
 @test "agy: custom bar in ~/.gemini/antigravity-cli/bottomline/bars/ shadows ~/.claude/bottomline/bars/" {
@@ -189,6 +233,24 @@ _only() {
   bl_run '{"product":"antigravity"}' '{"segments":{"enabled":[]},"bars":[{"script":"custom"}]}'
   [[ "$BL_OUTPUT" == *"agy-bar"* ]] || false
   [[ "$BL_OUTPUT" != *"claude-bar"* ]] || false
+}
+
+@test "agy: project bar and theme in .agents/bottomline/ shadow .claude/bottomline/" {
+  local proj="$FAKE_HOME/proj"
+  mkdir -p "$proj/.agents/bottomline/bars" "$proj/.claude/bottomline/bars" \
+           "$proj/.agents/bottomline/themes" "$proj/.claude/bottomline/themes"
+  printf '#!/usr/bin/env bash\nprintf "proj-agy-bar"\n'    > "$proj/.agents/bottomline/bars/pbar.sh"
+  printf '#!/usr/bin/env bash\nprintf "proj-claude-bar"\n' > "$proj/.claude/bottomline/bars/pbar.sh"
+  printf '%s' '{"colors":{"text":"#0a141e"}}' > "$proj/.agents/bottomline/themes/ptheme.json"
+  printf '%s' '{"colors":{"text":"#323c46"}}' > "$proj/.claude/bottomline/themes/ptheme.json"
+
+  local json; json=$(jq -n --arg d "$proj" '{product:"antigravity",workspace:{current_dir:$d},model:{display_name:"Gemini 4"}}')
+  bl_run "$json" '{"appearance":{"theme":"ptheme"},"segments":{"enabled":["model"]},"bars":[{"script":"pbar"}]}'
+
+  [[ "$BL_OUTPUT" == *"proj-agy-bar"* ]] || false
+  [[ "$BL_OUTPUT" != *"proj-claude-bar"* ]] || false
+  # #0a141e -> RGB 10;20;30
+  [[ "$BL_OUTPUT_RAW" == *"38;2;10;20;30m"* ]] || false
 }
 
 @test "agy: custom theme in ~/.gemini/antigravity-cli/bottomline/themes/ shadows ~/.claude/bottomline/themes/" {

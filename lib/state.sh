@@ -43,10 +43,12 @@ bl_read_state() {
     pc_observed pc_warm pc_ttl pc_expires pc_recache <<<"$(
     printf '%s' "$input" | jq -r '
       def agy_quota($hourly):
-        (.quota // {}) | to_entries
+        (if .product == "antigravity" and (.quota | type) == "object" then .quota else {} end)
+        | to_entries
         | map(select(
-            .value.disabled != true
-            and .value.remaining_fraction != null
+            (.value | type) == "object"
+            and .value.disabled != true
+            and (.value.remaining_fraction | type) == "number"
             and ((.key | test("5h|five|hour"; "i")) == $hourly)
           ))
         | first;
@@ -55,7 +57,10 @@ bl_read_state() {
         | if . then ([0, ([100, ((1 - .value.remaining_fraction) * 100)] | min)] | max) else null end;
       def agy_quota_reset($hourly):
         agy_quota($hourly)
-        | if . then (.value.reset_in_seconds // .value.reset_time) else null end;
+        | if . then
+            (if (.value.reset_in_seconds | type) == "number" then (.value.reset_in_seconds | floor)
+             else .value.reset_time end)
+          else null end;
       [
         .product,
         (.workspace.current_dir // .cwd),
@@ -64,11 +69,11 @@ bl_read_state() {
         (.effort.level // .model.effort),
         .context_window.context_window_size,
         (if .product == "antigravity" then
-           if .context_window.current_usage != null then
+           if (.context_window.current_usage | type) == "object" then
              ((.context_window.current_usage.input_tokens // 0)
               + (.context_window.current_usage.cache_read_input_tokens // 0)
               + (.context_window.current_usage.cache_creation_input_tokens // 0))
-           elif .context_window.used_percentage != null and (.context_window.context_window_size // 0) > 0 then
+           elif (.context_window.used_percentage | type) == "number" and (.context_window.context_window_size // 0) > 0 then
              ((.context_window.used_percentage * .context_window.context_window_size / 100) | floor)
            else 0 end
          else .context_window.total_input_tokens end),
