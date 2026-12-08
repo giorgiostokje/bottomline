@@ -250,6 +250,15 @@ _bl_render_inline_bar() {
   flush "$_bar_bg"
 }
 
+_bl_bars_cleanup() {
+  local _p
+  for _p in "${_BL_BAR_PIDS[@]}"; do
+    kill "$_p" 2>/dev/null
+  done
+  [[ -n "${_BL_BAR_TMP:-}" ]] && rm -rf "$_BL_BAR_TMP"
+  trap - INT TERM
+}
+
 _bl_run_script_bar() {
   local bar="$1" script_path="$2"
   (
@@ -306,7 +315,12 @@ bl_render_bars() {
 
   # Run script bars concurrently so total wall time is max(bar) rather than
   # sum(bars), then emit all bars in their configured order.
-  local -a _bar_pids=() _bar_kind=() _bar_inline=()
+  _BL_BAR_TMP="$_bar_tmp"
+  _BL_BAR_PIDS=()
+  trap '_bl_bars_cleanup; exit 130' INT
+  trap '_bl_bars_cleanup; exit 143' TERM
+
+  local -a _bar_kind=() _bar_inline=()
   for ((bi=0; bi<bar_count; bi++)); do
     bar=$(printf '%s' "$CFG_BARS" | jq -c ".[$bi]" 2>/dev/null)
     [[ -z "$bar" || "$bar" == "null" ]] && continue
@@ -317,7 +331,7 @@ bl_render_bars() {
       [[ -z "$script_path" ]] && continue
       _bar_kind[bi]="script"
       _bl_run_script_bar "$bar" "$script_path" > "$_bar_tmp/bar_${bi}.out" &
-      _bar_pids+=("$!")
+      _BL_BAR_PIDS+=("$!")
       continue
     fi
 
@@ -326,7 +340,7 @@ bl_render_bars() {
   done
 
   local _pid
-  for _pid in "${_bar_pids[@]}"; do
+  for _pid in "${_BL_BAR_PIDS[@]}"; do
     wait "$_pid" 2>/dev/null
   done
 
@@ -339,5 +353,7 @@ bl_render_bars() {
     fi
   done
 
+  trap - INT TERM
   rm -rf "$_bar_tmp"
+  unset _BL_BAR_TMP _BL_BAR_PIDS
 }

@@ -255,6 +255,9 @@ if ! $is_detached && command -v gh > /dev/null 2>&1; then
     _ci_json='' _pr_json='' _ci_exit=1 _pr_exit=1 _ci_stderr='' _pr_stderr=''
 
     if [[ -n "$_gh_dir" ]]; then
+      _ci_pid='' _pr_pid=''
+      trap '[[ -n "$_ci_pid" ]] && kill "$_ci_pid" 2>/dev/null; [[ -n "$_pr_pid" ]] && kill "$_pr_pid" 2>/dev/null; rm -rf "$_gh_dir"; trap - INT TERM; exit 130' INT
+      trap '[[ -n "$_ci_pid" ]] && kill "$_ci_pid" 2>/dev/null; [[ -n "$_pr_pid" ]] && kill "$_pr_pid" 2>/dev/null; rm -rf "$_gh_dir"; trap - INT TERM; exit 143' TERM
       (
         cd "$PROJ" || exit 1
         if [[ "${BOTTOMLINE_LOG_LEVEL:-off}" != "off" ]]; then
@@ -290,6 +293,7 @@ if ! $is_detached && command -v gh > /dev/null 2>&1; then
       _pr_json=$(cat "$_gh_dir/pr.out" 2>/dev/null)
       _pr_stderr=$(cat "$_gh_dir/pr.err" 2>/dev/null)
       _pr_exit=$(cat "$_gh_dir/pr.rc" 2>/dev/null); [[ -z "$_pr_exit" ]] && _pr_exit=1
+      trap - INT TERM
       rm -rf "$_gh_dir"
     fi
 

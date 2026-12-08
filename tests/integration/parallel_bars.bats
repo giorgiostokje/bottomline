@@ -16,27 +16,30 @@ teardown() {
 
 @test "bars: multiple script bars run in parallel and preserve configured order" {
   mkdir -p "$FAKE_HOME/.claude/bottomline/bars"
-  # Bar A is slower than Bar B, yet must still appear before Bar B in output.
-  cat > "$FAKE_HOME/.claude/bottomline/bars/slow_a.sh" << 'EOF'
+  # Bar A waits briefly for Bar B to start (proving overlap — impossible if
+  # sequential), and finishes after Bar B yet must still appear before Bar B.
+  cat > "$FAKE_HOME/.claude/bottomline/bars/slow_a.sh" << EOF
 #!/usr/bin/env bash
-sleep 1
-printf 'BAR_A'
+i=0
+while [[ ! -f "$FAKE_PROJ/b_started" && \$i -lt 40 ]]; do
+  sleep 0.05
+  i=\$((i + 1))
+done
+if [[ -f "$FAKE_PROJ/b_started" ]]; then
+  printf 'BAR_A_OVERLAP'
+else
+  printf 'BAR_A_SEQUENTIAL'
+fi
 EOF
-  cat > "$FAKE_HOME/.claude/bottomline/bars/fast_b.sh" << 'EOF'
+  cat > "$FAKE_HOME/.claude/bottomline/bars/fast_b.sh" << EOF
 #!/usr/bin/env bash
-sleep 0.2
+: > "$FAKE_PROJ/b_started"
 printf 'BAR_B'
 EOF
 
-  local start end elapsed
-  start=$(date +%s)
   bl_run '{}' '{"segments":{"enabled":[]},"bars":[{"script":"slow_a"},{"script":"fast_b"}]}'
-  end=$(date +%s)
-  elapsed=$(( end - start ))
 
-  [[ "$BL_OUTPUT" == *"BAR_A"*"BAR_B"* ]] || false
-  # Sequential would take >= 1.2s; parallel finishes ~1s (definitely < 3s).
-  (( elapsed < 3 )) || false
+  [[ "$BL_OUTPUT" == *"BAR_A_OVERLAP"*"BAR_B"* ]] || false
 }
 
 @test "bars: mixed script and inline bars preserve configured order" {
