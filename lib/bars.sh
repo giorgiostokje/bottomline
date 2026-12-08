@@ -22,13 +22,21 @@ resolve_bar_script() {
   fi
   local candidate
   if [[ -n "$cdir" ]]; then
+    if [[ "${bl_product:-}" == "antigravity" ]]; then
+      candidate="$cdir/.agents/bottomline/bars/${name}.sh"
+      [[ -f "$candidate" ]] && printf '%s' "$candidate" && return
+    fi
     candidate="$cdir/.claude/bottomline/bars/${name}.sh"
+    [[ -f "$candidate" ]] && printf '%s' "$candidate" && return
+  fi
+  if [[ "${bl_product:-}" == "antigravity" ]]; then
+    candidate="$HOME/.gemini/antigravity-cli/bottomline/bars/${name}.sh"
     [[ -f "$candidate" ]] && printf '%s' "$candidate" && return
   fi
   candidate="$HOME/.claude/bottomline/bars/${name}.sh"
   [[ -f "$candidate" ]] && printf '%s' "$candidate" && return
   candidate="$_BL_DIR/bars/${name}.sh"
-  [[ -f "$candidate" ]] && printf '%s' "$candidate"
+  [[ -f "$candidate" ]] && printf '%s' "$candidate" && return
 }
 
 resolve_bar_color() {

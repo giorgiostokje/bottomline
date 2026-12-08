@@ -147,6 +147,8 @@ build_cost() {
   local c
   if [[ -n "$total_cost" ]]; then
     c=$total_cost
+  elif [[ "${bl_product:-}" == "antigravity" ]]; then
+    return
   else
     (( sum_in + sum_out + sum_cache_read + sum_cache_create + ${web_searches:-0} <= 0 )) && return
     c=$(bl_estimate_cost)

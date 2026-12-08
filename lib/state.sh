@@ -2,10 +2,10 @@
 # lib/state.sh — reads stdin JSON and resolves environmental state.
 # Does I/O against git; the transcript is read by lib/usage.sh.
 #
-# Inputs : stdin (Claude Code JSON payload)
-# Outputs: input, cdir, model, transcript, effort, cw_size,
-#          ctx_used, ctx_from_payload, total_cost,
-#          branch, branch_url, short_dir, dir_label,
+# Inputs : stdin (Claude Code or Antigravity CLI JSON payload)
+# Outputs: input, bl_product, cdir, model, transcript, effort, cw_size,
+#          ctx_used, ctx_from_payload, payload_in_tokens, payload_out_tokens,
+#          total_cost, branch, branch_url, short_dir, dir_label,
 #          five_pct, week_pct, five_rem, week_rem,
 #          pc_observed, pc_warm, pc_ttl, pc_expires, pc_recache
 #          (token totals are read separately by lib/usage.sh)
@@ -37,21 +37,58 @@ bl_read_state() {
 
   # One jq pass over the payload. Fields are joined with the ASCII unit
   # separator (not a tab): IFS whitespace would collapse empty fields.
-  IFS=$'\x1f' read -r cdir model transcript effort hint ctx_payload total_cost \
+  IFS=$'\x1f' read -r bl_product cdir model transcript effort hint ctx_payload \
+    payload_in_tokens payload_out_tokens total_cost \
     five_pct week_pct five_raw week_raw \
     pc_observed pc_warm pc_ttl pc_expires pc_recache <<<"$(
-    printf '%s' "$input" | jq -r '[
+    printf '%s' "$input" | jq -r '
+      def agy_quota($hourly):
+        ((.model.id // .model.display_name // "") | tostring) as $m
+        | (if ($m | test("gemini"; "i")) then "^gemini"
+           elif ($m != "") then "^3p"
+           else "" end) as $pref
+        | (if .product == "antigravity" and (.quota | type) == "object" then .quota else {} end)
+        | to_entries
+        | map(select(
+            (.value | type) == "object"
+            and .value.disabled != true
+            and (.value.remaining_fraction | type) == "number"
+            and ((.key | test("5h|five|hour"; "i")) == $hourly)
+          ))
+        | ((if $pref != "" then map(select(.key | test($pref; "i"))) | first else null end)
+           // first);
+      def agy_quota_pct($hourly):
+        agy_quota($hourly)
+        | if . then ([0, ([100, ((1 - .value.remaining_fraction) * 100)] | min)] | max) else null end;
+      def agy_quota_reset($hourly):
+        agy_quota($hourly)
+        | if . then
+            (if (.value.reset_in_seconds | type) == "number" then (.value.reset_in_seconds | floor)
+             else .value.reset_time end)
+          else null end;
+      [
+        .product,
         (.workspace.current_dir // .cwd),
         .model.display_name,
         .transcript_path,
-        .effort.level,
+        (.effort.level // .model.effort),
         .context_window.context_window_size,
-        .context_window.total_input_tokens,
-        .cost.total_cost_usd,
-        .rate_limits.five_hour.used_percentage,
-        .rate_limits.seven_day.used_percentage,
-        (.rate_limits.five_hour.reset_at // .rate_limits.five_hour.resets_at // .rate_limits.five_hour.resets_in),
-        (.rate_limits.seven_day.reset_at // .rate_limits.seven_day.resets_at // .rate_limits.seven_day.resets_in),
+        (if .product == "antigravity" then
+           if (.context_window.current_usage | type) == "object" then
+             ((.context_window.current_usage.input_tokens // 0)
+              + (.context_window.current_usage.cache_read_input_tokens // 0)
+              + (.context_window.current_usage.cache_creation_input_tokens // 0))
+           elif (.context_window.used_percentage | type) == "number" and (.context_window.context_window_size // 0) > 0 then
+             ((.context_window.used_percentage * .context_window.context_window_size / 100) | floor)
+           else 0 end
+         else .context_window.total_input_tokens end),
+        (if .product == "antigravity" then .context_window.total_input_tokens else null end),
+        (if .product == "antigravity" then .context_window.total_output_tokens else null end),
+        (.cost.total_cost_usd // .cost.total_usd),
+        (.rate_limits.five_hour.used_percentage // agy_quota_pct(true)),
+        (.rate_limits.seven_day.used_percentage // agy_quota_pct(false)),
+        (.rate_limits.five_hour.reset_at // .rate_limits.five_hour.resets_at // .rate_limits.five_hour.resets_in // agy_quota_reset(true)),
+        (.rate_limits.seven_day.reset_at // .rate_limits.seven_day.resets_at // .rate_limits.seven_day.resets_in // agy_quota_reset(false)),
         .prompt_cache.caching_observed,
         .prompt_cache.warm,
         .prompt_cache.ttl,
@@ -61,7 +98,11 @@ bl_read_state() {
     ' 2>/dev/null
   )"
 
-  cw_size=200000
+  if [[ "$bl_product" == "antigravity" ]]; then
+    cw_size=0
+  else
+    cw_size=200000
+  fi
   [[ -n "$hint" && "$hint" -gt 0 ]] 2>/dev/null && cw_size=$hint
 
   # Context comes from the payload (same input + cache-read + cache-write sum);

@@ -16,9 +16,19 @@ cfg_json() { printf '%s' "$MERGED_CFG" | jq -c "$1 // empty" 2>/dev/null; }
 
 bl_load_config() {
   SETTINGS_CFG="$_BL_DIR/settings.json"
-  USER_CFG="$HOME/.claude/bottomline.json"
+  if [[ "${bl_product:-}" == "antigravity" && -f "$HOME/.gemini/antigravity-cli/bottomline.json" ]]; then
+    USER_CFG="$HOME/.gemini/antigravity-cli/bottomline.json"
+  else
+    USER_CFG="$HOME/.claude/bottomline.json"
+  fi
   PROJ_CFG=""
-  [[ -n "$cdir" && -f "$cdir/.claude/bottomline.json" ]] && PROJ_CFG="$cdir/.claude/bottomline.json"
+  if [[ -n "$cdir" ]]; then
+    if [[ "${bl_product:-}" == "antigravity" && -f "$cdir/.agents/bottomline.json" ]]; then
+      PROJ_CFG="$cdir/.agents/bottomline.json"
+    elif [[ -f "$cdir/.claude/bottomline.json" ]]; then
+      PROJ_CFG="$cdir/.claude/bottomline.json"
+    fi
+  fi
 
   # Deep-merge all three config layers: settings < user < project.
   # Objects are merged recursively — a partial object in a higher-priority file
@@ -75,8 +85,12 @@ bl_load_config() {
       _theme_file="${_theme_name/#\~/$HOME}"
     else
       _theme_file=""
-      if [[ -n "$cdir" && -f "$cdir/.claude/bottomline/themes/${_theme_name}.json" ]]; then
+      if [[ "${bl_product:-}" == "antigravity" && -n "$cdir" && -f "$cdir/.agents/bottomline/themes/${_theme_name}.json" ]]; then
+        _theme_file="$cdir/.agents/bottomline/themes/${_theme_name}.json"
+      elif [[ -n "$cdir" && -f "$cdir/.claude/bottomline/themes/${_theme_name}.json" ]]; then
         _theme_file="$cdir/.claude/bottomline/themes/${_theme_name}.json"
+      elif [[ "${bl_product:-}" == "antigravity" && -f "$HOME/.gemini/antigravity-cli/bottomline/themes/${_theme_name}.json" ]]; then
+        _theme_file="$HOME/.gemini/antigravity-cli/bottomline/themes/${_theme_name}.json"
       elif [[ -f "$HOME/.claude/bottomline/themes/${_theme_name}.json" ]]; then
         _theme_file="$HOME/.claude/bottomline/themes/${_theme_name}.json"
       else
