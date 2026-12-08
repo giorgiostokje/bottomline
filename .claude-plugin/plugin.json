@@ -1,6 +1,6 @@
 {
   "name": "bottomline",
-  "version": "0.31.0",
+  "version": "0.31.1",
   "description": "A modular status line for Claude Code, pre-packed with themes, statistics and skills.",
   "author": {
     "name": "Giorgio Stokje",

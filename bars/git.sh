@@ -231,32 +231,79 @@ if [[ -n "$commit_author" && -n "$commit_time" ]]; then
 fi
 
 # ── GitHub ────────────────────────────────────────────────────────────────────
-# gh run list and gh pr view are live GitHub API calls. With refresh_minutes: 0
-# (the default) they fire on every status line refresh. Set refresh_minutes: 5
-# in your bottomline.json git bar config if you notice latency.
+# gh run list and gh pr view are live GitHub API calls. Run them in parallel
+# with a short timeout so slow network responses cannot trip CLI status-line
+# timeouts (e.g. agy's 5s hard limit).
+_bl_gh_timeout() {
+  local secs="$1"; shift
+  if command -v timeout > /dev/null 2>&1; then
+    timeout "$secs" "$@"
+  elif command -v gtimeout > /dev/null 2>&1; then
+    gtimeout "$secs" "$@"
+  elif command -v perl > /dev/null 2>&1; then
+    perl -e 'alarm shift; exec @ARGV' "$secs" "$@"
+  else
+    "$@"
+  fi
+}
+
 if ! $is_detached && command -v gh > /dev/null 2>&1; then
   _remote_url=$(git -C "$PROJ" remote get-url origin 2>/dev/null)
   if [[ "$_remote_url" == *"github.com"* ]]; then
 
-    # CI status — most recent run for this branch
-    _gh_stderr=''
-    if [[ "${BOTTOMLINE_LOG_LEVEL:-off}" != "off" ]]; then
-      _gh_tmp=$(mktemp 2>/dev/null) || _gh_tmp="/tmp/bl_gh_stderr_$$"
-      _ci_json=$(cd "$PROJ" && gh run list --branch "$branch" --limit 1 \
-                 --json status,conclusion 2>"$_gh_tmp")
-      _gh_exit=$?
-      _gh_stderr=$(cat "$_gh_tmp" 2>/dev/null); rm -f "$_gh_tmp"
-    else
-      _ci_json=$(cd "$PROJ" && gh run list --branch "$branch" --limit 1 \
-                 --json status,conclusion 2>/dev/null)
-      _gh_exit=$?
+    _gh_dir=$(mktemp -d 2>/dev/null) || _gh_dir=""
+    _ci_json='' _pr_json='' _ci_exit=1 _pr_exit=1 _ci_stderr='' _pr_stderr=''
+
+    if [[ -n "$_gh_dir" ]]; then
+      _ci_pid='' _pr_pid=''
+      trap '[[ -n "$_ci_pid" ]] && kill "$_ci_pid" 2>/dev/null; [[ -n "$_pr_pid" ]] && kill "$_pr_pid" 2>/dev/null; rm -rf "$_gh_dir"; trap - INT TERM; exit 130' INT
+      trap '[[ -n "$_ci_pid" ]] && kill "$_ci_pid" 2>/dev/null; [[ -n "$_pr_pid" ]] && kill "$_pr_pid" 2>/dev/null; rm -rf "$_gh_dir"; trap - INT TERM; exit 143' TERM
+      (
+        cd "$PROJ" || exit 1
+        if [[ "${BOTTOMLINE_LOG_LEVEL:-off}" != "off" ]]; then
+          _bl_gh_timeout 3 gh run list --branch "$branch" --limit 1 \
+            --json status,conclusion >"$_gh_dir/ci.out" 2>"$_gh_dir/ci.err"
+        else
+          _bl_gh_timeout 3 gh run list --branch "$branch" --limit 1 \
+            --json status,conclusion >"$_gh_dir/ci.out" 2>/dev/null
+        fi
+        printf '%d' "$?" >"$_gh_dir/ci.rc"
+      ) &
+      _ci_pid=$!
+
+      (
+        cd "$PROJ" || exit 1
+        if [[ "${BOTTOMLINE_LOG_LEVEL:-off}" != "off" ]]; then
+          _bl_gh_timeout 3 gh pr view \
+            --json number,isDraft,reviewDecision,state >"$_gh_dir/pr.out" 2>"$_gh_dir/pr.err"
+        else
+          _bl_gh_timeout 3 gh pr view \
+            --json number,isDraft,reviewDecision,state >"$_gh_dir/pr.out" 2>/dev/null
+        fi
+        printf '%d' "$?" >"$_gh_dir/pr.rc"
+      ) &
+      _pr_pid=$!
+
+      wait "$_ci_pid" 2>/dev/null
+      wait "$_pr_pid" 2>/dev/null
+
+      _ci_json=$(cat "$_gh_dir/ci.out" 2>/dev/null)
+      _ci_stderr=$(cat "$_gh_dir/ci.err" 2>/dev/null)
+      _ci_exit=$(cat "$_gh_dir/ci.rc" 2>/dev/null); [[ -z "$_ci_exit" ]] && _ci_exit=1
+      _pr_json=$(cat "$_gh_dir/pr.out" 2>/dev/null)
+      _pr_stderr=$(cat "$_gh_dir/pr.err" 2>/dev/null)
+      _pr_exit=$(cat "$_gh_dir/pr.rc" 2>/dev/null); [[ -z "$_pr_exit" ]] && _pr_exit=1
+      trap - INT TERM
+      rm -rf "$_gh_dir"
     fi
-    bl_log debug git "gh run list exit=${_gh_exit} len=${#_ci_json}"
-    if (( _gh_exit != 0 )); then
-      if [[ -n "$_gh_stderr" ]]; then
-        bl_log warn git "gh run list failed (exit=${_gh_exit}): ${_gh_stderr:0:200}"
+
+    # CI status — most recent run for this branch
+    bl_log debug git "gh run list exit=${_ci_exit} len=${#_ci_json}"
+    if (( _ci_exit != 0 )); then
+      if [[ -n "$_ci_stderr" ]]; then
+        bl_log warn git "gh run list failed (exit=${_ci_exit}): ${_ci_stderr:0:200}"
       else
-        bl_log error git "gh run list failed (exit=${_gh_exit})"
+        bl_log error git "gh run list failed (exit=${_ci_exit})"
       fi
     fi
     _ci_status=$(printf '%s' "$_ci_json" | jq -r '.[0].status // empty' 2>/dev/null)
@@ -271,24 +318,12 @@ if ! $is_detached && command -v gh > /dev/null 2>&1; then
     fi
 
     # PR state — open PR for this branch
-    _gh_stderr=''
-    if [[ "${BOTTOMLINE_LOG_LEVEL:-off}" != "off" ]]; then
-      _gh_tmp=$(mktemp 2>/dev/null) || _gh_tmp="/tmp/bl_gh_stderr_$$"
-      _pr_json=$(cd "$PROJ" && gh pr view \
-                 --json number,isDraft,reviewDecision,state 2>"$_gh_tmp")
-      _gh_exit=$?
-      _gh_stderr=$(cat "$_gh_tmp" 2>/dev/null); rm -f "$_gh_tmp"
-    else
-      _pr_json=$(cd "$PROJ" && gh pr view \
-                 --json number,isDraft,reviewDecision,state 2>/dev/null)
-      _gh_exit=$?
-    fi
-    bl_log debug git "gh pr view exit=${_gh_exit} len=${#_pr_json}"
-    if (( _gh_exit != 0 )); then
-      if [[ -n "$_gh_stderr" ]]; then
-        bl_log warn git "gh pr view failed (exit=${_gh_exit}): ${_gh_stderr:0:200}"
+    bl_log debug git "gh pr view exit=${_pr_exit} len=${#_pr_json}"
+    if (( _pr_exit != 0 )); then
+      if [[ -n "$_pr_stderr" ]]; then
+        bl_log warn git "gh pr view failed (exit=${_pr_exit}): ${_pr_stderr:0:200}"
       else
-        bl_log error git "gh pr view failed (exit=${_gh_exit})"
+        bl_log error git "gh pr view failed (exit=${_pr_exit})"
       fi
     fi
     _pr_state=$(printf '%s' "$_pr_json" | jq -r '.state // empty' 2>/dev/null)
