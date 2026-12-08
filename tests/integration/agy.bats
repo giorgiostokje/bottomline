@@ -149,6 +149,42 @@ _only() {
   [[ "$BL_OUTPUT" == *"1d0h"* ]] || false
 }
 
+@test "agy: selects gemini quota buckets for Gemini models when 3p buckets are also present" {
+  local json='{
+    "product": "antigravity",
+    "model": {"id": "Gemini 4 Neon (Medium)", "display_name": "Gemini 4 Neon (Medium)"},
+    "quota": {
+      "3p-5h": {"remaining_fraction": 1, "reset_time": "1970-01-01T00:00:00Z", "reset_in_seconds": 0},
+      "3p-weekly": {"remaining_fraction": 1, "reset_time": "1970-01-01T00:00:00Z", "reset_in_seconds": 0},
+      "gemini-5h": {"remaining_fraction": 0.91580063, "reset_time": "2026-12-08T03:51:31Z", "reset_in_seconds": 13255},
+      "gemini-weekly": {"remaining_fraction": 0.591952, "reset_time": "2026-12-13T15:04:52Z", "reset_in_seconds": 485656}
+    }
+  }'
+  bl_run "$json" "$(_only usage_5h,usage_7d)"
+  [[ "$BL_OUTPUT" == *"8%"* ]] || false
+  [[ "$BL_OUTPUT" == *"3h40m"* ]] || false
+  [[ "$BL_OUTPUT" == *"41%"* ]] || false
+  [[ "$BL_OUTPUT" == *"5d14h"* ]] || false
+}
+
+@test "agy: selects 3p quota buckets for non-Gemini models when both pools are present" {
+  local json='{
+    "product": "antigravity",
+    "model": {"id": "Claude Opus 4.6", "display_name": "Claude Opus 4.6"},
+    "quota": {
+      "3p-5h": {"remaining_fraction": 0.60, "reset_in_seconds": 3600},
+      "3p-weekly": {"remaining_fraction": 0.25, "reset_in_seconds": 172800},
+      "gemini-5h": {"remaining_fraction": 1, "reset_in_seconds": 0},
+      "gemini-weekly": {"remaining_fraction": 1, "reset_in_seconds": 0}
+    }
+  }'
+  bl_run "$json" "$(_only usage_5h,usage_7d)"
+  [[ "$BL_OUTPUT" == *"40%"* ]] || false
+  [[ "$BL_OUTPUT" == *"1h0m"* ]] || false
+  [[ "$BL_OUTPUT" == *"75%"* ]] || false
+  [[ "$BL_OUTPUT" == *"2d0h"* ]] || false
+}
+
 # ---------------------------------------------------------------------------
 # Config, theme, and bar script resolution
 # ---------------------------------------------------------------------------

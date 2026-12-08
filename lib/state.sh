@@ -43,7 +43,11 @@ bl_read_state() {
     pc_observed pc_warm pc_ttl pc_expires pc_recache <<<"$(
     printf '%s' "$input" | jq -r '
       def agy_quota($hourly):
-        (if .product == "antigravity" and (.quota | type) == "object" then .quota else {} end)
+        ((.model.id // .model.display_name // "") | tostring) as $m
+        | (if ($m | test("gemini"; "i")) then "^gemini"
+           elif ($m != "") then "^3p"
+           else "" end) as $pref
+        | (if .product == "antigravity" and (.quota | type) == "object" then .quota else {} end)
         | to_entries
         | map(select(
             (.value | type) == "object"
@@ -51,7 +55,8 @@ bl_read_state() {
             and (.value.remaining_fraction | type) == "number"
             and ((.key | test("5h|five|hour"; "i")) == $hourly)
           ))
-        | first;
+        | ((if $pref != "" then map(select(.key | test($pref; "i"))) | first else null end)
+           // first);
       def agy_quota_pct($hourly):
         agy_quota($hourly)
         | if . then ([0, ([100, ((1 - .value.remaining_fraction) * 100)] | min)] | max) else null end;
