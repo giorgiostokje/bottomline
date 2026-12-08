@@ -151,8 +151,8 @@ _body=$(jq -n --arg q "$_gql" --arg t "$_team" --arg n "$_branch_issue_num" \
 _response=$(curl -s -X POST "https://api.linear.app/graphql" \
   -H "Authorization: $_api_key" \
   -H "Content-Type: application/json" \
-  --connect-timeout 5 \
-  --max-time 10 \
+  --connect-timeout 2 \
+  --max-time 3 \
   --data "$_body" 2>/dev/null)
 _curl_exit=$?
 bl_log debug linear "curl exit=${_curl_exit} response_len=${#_response}"
