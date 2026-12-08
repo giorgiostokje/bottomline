@@ -51,12 +51,16 @@ bats --verbose-run tests/
 ```
 tests/
 ├── helpers.bash               # Shared helpers (strip_ansi, bl_run, make_transcript)
-├── unit/
-│   ├── fmt.bats               # fmt_n, fmt_k, fmt_remaining
-│   └── decode_icon.bats       # decode_icon (hex codepoint → Unicode char)
+├── unit/                      # One file per pure helper (fmt, gauge, decode_icon,
+│                              #   hex_to_rgb, expand_bg, bl_seg, bl_clean, ...)
 └── integration/
     ├── segments.bats          # Segment rendering, tokens icon fallback
-    └── config.bats            # Three-layer config merge, theme priority, thresholds
+    ├── config.bats            # Three-layer config merge, theme priority, thresholds
+    ├── agy.bats               # Antigravity CLI payload, config, theme and bar resolution
+    ├── auto_bars.bats         # Signal-file detection
+    ├── parallel_bars.bats     # Concurrent bar execution and signal cleanup
+    ├── cache.bats             # Bar output cache
+    └── bars/                  # One file per bar, plus fixtures/
 ```
 
 ## How Integration Tests Work

@@ -4,7 +4,7 @@
 
 ![Bottomline](bottomline.png)
 
-Modular, project-aware status line for Claude Code. Bottomline renders one or more colour-coded **bars** below every response — together they form your **status line**. The built-in bar surfaces model, context, tokens, cost and more; stack on language, git, and custom bars to build the status line that fits your workflow.
+Modular, project-aware status line for [Claude Code](https://claude.ai/code) and the [Antigravity CLI](https://antigravity.google) (`agy`). Bottomline renders one or more colour-coded **bars** below every response — together they form your **status line**. The built-in bar surfaces model, context, tokens, cost and more; stack on language, git, and custom bars to build the status line that fits your workflow.
 
 ---
 
@@ -15,6 +15,7 @@ Add, remove, and reorder bars freely. Each bar is a standalone shell script or i
 
 - **19 built-in bars** — 17 language and ecosystem bars (PHP, JavaScript, Go, Shell, Python, Rust, Ruby, Java, Swift, Elixir, Salesforce, C/C++, Dart, .NET, Kotlin, Lua, Git) plus opt-in Linear (project management) and `random-facts`
 - **Built-in status bar** — model, effort, context usage, directory, git branch, token counts, rate limits, cost
+- **Parallel bars** — script bars run concurrently, so a refresh takes as long as the slowest bar, not the sum
 - **Custom bars** — write any bar as a shell script; place it in `.claude/bottomline/bars/` and reference it by name
 
 ### Themeable
@@ -30,6 +31,9 @@ Bottomline detects your project's ecosystem and activates the right bars automat
 - **Auto-bars** — bars activate when a signal file (e.g. `composer.json`, `go.mod`, `Cargo.toml`) is found in the project root
 - **Per-project config** — place `.claude/bottomline.json` in any project to override colours, segments, or bars for that project only
 - **Three-layer config merge** — shipped defaults → user overrides → project overrides, deep-merged at runtime
+
+### Two harnesses
+One install serves both Claude Code and the Antigravity CLI. Bottomline reads the `product` field of the payload to pick the right config paths, quota source and context size. See [Antigravity CLI](#antigravity-cli-agy).
 
 ### Agent skills
 Five Claude Code skills for installing, configuring, debugging, and extending Bottomline — no manual file editing required.
@@ -107,9 +111,39 @@ echo '{}' | bash ~/.claude/bottomline/bottomline.sh
 
 You should see one line of ANSI status line output. If you see nothing, run `/bottomline:debug`.
 
+### Antigravity CLI (agy)
+
+Bottomline also runs as an `agy` status line. Clone the repository (for example to `~/.gemini/antigravity-cli/bottomline`) and add this to `~/.gemini/antigravity-cli/settings.json`:
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "~/.gemini/antigravity-cli/bottomline/bottomline.sh"
+  }
+}
+```
+
+Or bind it from a session: `/statusline ~/.gemini/antigravity-cli/bottomline/bottomline.sh`. Other `statusLine` keys: `"stack_with_default": true` shows Bottomline below agy's built-in status line, `"padding"` adds blank lines above it, and `"enabled": false` pauses it. `/statusline on|off|delete` manages it from a session. See the [`agy` status line docs](https://antigravity.google/docs/cli/statusline/).
+
+When the payload has `"product": "antigravity"`:
+
+| Item | Behaviour |
+|---|---|
+| User config | `~/.gemini/antigravity-cli/bottomline.json` if it exists, otherwise `~/.claude/bottomline.json` |
+| Project config | `<project>/.agents/bottomline.json` if it exists, otherwise `<project>/.claude/bottomline.json` |
+| Custom bars | `<project>/.agents/bottomline/bars/`, then `<project>/.claude/bottomline/bars/`, then `~/.gemini/antigravity-cli/bottomline/bars/`, then the Claude Code locations |
+| Custom themes | `<project>/.agents/bottomline/themes/`, then `~/.gemini/antigravity-cli/bottomline/themes/`, then `<plugin-dir>/themes/` |
+| `usage_5h` / `usage_7d` | Taken from the payload `quota` pools, matched to the active model family (Gemini or third-party) |
+| `tokens_in` / `tokens_out` / `context` | Taken from the payload `context_window`; the transcript is never read |
+| `cost` | Shown when the payload reports it; never estimated |
+| `prompt_cache` | Hidden (agy sends no prompt cache data) |
+
+`agy` runs the command at most every 300 ms, stops any run longer than 5 seconds, and disables the status line after 30 failures in a row (`/statusline enable` retries). So network calls in bars (`gh` in the `git` bar, the `linear` API) have short timeouts and fall back to cached data. The `/bottomline:*` skills are Claude Code skills; for `agy`, edit the config files directly.
+
 ### Uninstalling
 
-Remove the `statusLine` block from `~/.claude/settings.json`, or restore its `command` value to whatever it pointed to before.
+Remove the `statusLine` block from `~/.claude/settings.json` (or `~/.gemini/antigravity-cli/settings.json` for `agy`), or restore its `command` value to whatever it pointed to before.
 
 ---
 
@@ -171,6 +205,8 @@ Three files are **deep-merged** at runtime, highest priority first:
 | 1 (highest) | `<project>/.claude/bottomline.json` | Project overrides |
 | 2 | `~/.claude/bottomline.json` | User overrides |
 | 3 (lowest) | `<plugin-dir>/settings.json` | Shipped defaults — do not edit |
+
+Under the Antigravity CLI the user and project paths differ; see [Antigravity CLI (agy)](#antigravity-cli-agy).
 
 `<plugin-dir>` is the root of the Bottomline installation. For marketplace installs it is `~/.claude/plugins/marketplaces/bottomline`; for a manual clone to the default location it is `~/.claude/bottomline`.
 
@@ -315,6 +351,8 @@ Override the separator glyph with a 4–5 hex codepoint string or a literal char
 
 A bar is an additional line rendered below the main status line. Bars are defined in the `bars` array. Each entry is either a **script bar** (runs a shell script) or an **inline segment bar** (defined entirely in JSON).
 
+Script bars run concurrently and are printed in their configured order, so total time is that of the slowest bar. Inline bars render afterwards in the main process. The `git` bar runs its `gh` calls (CI status, pull request) in parallel with a 3-second timeout (uses `timeout`, `gtimeout` or `perl`; without any of them the calls run without a limit), and the `linear` bar uses a 2-second connect timeout.
+
 #### Script bars
 
 ```json
@@ -327,7 +365,7 @@ A bar is an additional line rendered below the main status line. Bars are define
 }
 ```
 
-`script` is a bare name (resolved from `<project>/.claude/bottomline/bars/<name>.sh` first, then `<plugin-dir>/bars/<name>.sh`) or a path with `/` (supports `~` expansion).
+`script` is a bare name (resolved from `<project>/.claude/bottomline/bars/<name>.sh` first, then `~/.claude/bottomline/bars/<name>.sh`, then `<plugin-dir>/bars/<name>.sh`; `agy` checks its own `.agents` and `~/.gemini/antigravity-cli` locations first) or a path with `/` (supports `~` expansion).
 
 #### Inline segment bars
 
@@ -626,7 +664,7 @@ bats tests/integration/          # main pipeline (segments, config, themes)
 bats --recursive tests/integration/bars/  # all bar tests
 ```
 
-`tests/unit/` covers pure utility functions. `tests/integration/` covers the main status line and all 19 bars, with shared fixture files under `tests/integration/bars/fixtures/`.
+`tests/unit/` covers pure utility functions. `tests/integration/` covers the main status line, Antigravity CLI support (`agy.bats`), parallel bar execution, auto-bar detection, caching and all 19 bars, with shared fixture files under `tests/integration/bars/fixtures/`. CI runs the suite on pushes and pull requests to `main` (see the Tests badge).
 
 ### Linting
 
@@ -658,4 +696,4 @@ bash --version | head -1 && jq --version
 
 ## Credits
 
-Built for [Claude Code](https://claude.ai/code). Catppuccin themes from the [Catppuccin](https://github.com/catppuccin/catppuccin) project (MIT). Random facts from the [Useless Facts API](https://uselessfacts.jsph.pl) by [lukePeavey](https://github.com/lukePeavey/useless-facts). Nerd Font codepoints from [Nerd Fonts](https://www.nerdfonts.com/) (MIT).
+Built for [Claude Code](https://claude.ai/code) and the [Antigravity CLI](https://antigravity.google). Catppuccin themes from the [Catppuccin](https://github.com/catppuccin/catppuccin) project (MIT). Random facts from the [Useless Facts API](https://uselessfacts.jsph.pl) by [lukePeavey](https://github.com/lukePeavey/useless-facts). Nerd Font codepoints from [Nerd Fonts](https://www.nerdfonts.com/) (MIT).
